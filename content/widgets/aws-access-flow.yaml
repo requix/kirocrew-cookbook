@@ -1,0 +1,33 @@
+title: How AWS access works
+
+labels:
+  step: Step
+
+steps:
+  - id: command
+    label: Agent runs aws
+    short: aws command
+    detail: The agent runs an aws CLI command like 'aws s3 ls' or 'aws ec2 describe-instances'.
+  - id: blocked
+    label: Sandbox blocks
+    short: No ~/.aws
+    detail: The sandbox hides ~/.aws, so the command finds no credentials and fails.
+  - id: asks
+    label: Agent asks
+    short: aws_access tool
+    detail: The agent calls the aws_access tool to request credentials for a specific account and role.
+  - id: approve
+    label: You approve
+    short: Approval card
+    detail: An approval card appears showing the account ID and role. You press Yes.
+  - id: works
+    label: Creds injected
+    short: Session creds
+    detail: Short-lived credentials are injected. Every chat that asks for that account and role gets them until gateway restart.
+
+start:
+  step: 0
+
+notes:
+  - Not for scheduled runs, governed hosts, or Windows.
+  - Three deny rules block credential export commands.

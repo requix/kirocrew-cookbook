@@ -6,7 +6,7 @@ difficulty: beginner
 time: 15 min
 surfaces: [dashboard, cli]
 tags: [memory, lessons]
-updated: 2026-10-29
+updated: 2026-12-02
 featured: false
 prerequisites:
   - Kiro Crew running (see Your first hour)
@@ -35,6 +35,45 @@ Kiro Crew has two memory stores. Know which one you are in.
 | Private | A crew member you create | No — only that member's sessions |
 
 For most people starting out: you are on **Global**. Everything you teach the default agent is shared by every default session. That is usually what you want.
+
+## The Memory page
+
+Since 0.14, memory has its own page at **Settings > Memory**. It used to sit in Settings > Overview and in the Developer memory graph. Everything below lives on that page, so open it before you start guessing what the agent knows.
+
+```widget memory-anatomy
+```
+
+**Graph, search and stores.** The Graph view draws the connections between memories, which helps when a stale fact keeps coming back and you want to see what it hangs on. Topic search narrows the page to one subject. The store switcher moves between Global and a crew member's private store.
+
+**Audit tab.** Every memory write is listed here, whether it was made or refused. You can filter the list and set a date range. Each row shows the before and after values, and a refused write shows the rule that refused it. Use it when something appeared in memory and you do not know where it came from. A Bot's own memory page has the same tab.
+
+**Test recall.** Open More actions > Test recall to see the memory, lessons and provider facts a new session would start with. You can also type a task and see what it would recall. This is faster than opening a new session to check a fix.
+
+**Strength and fade.** Each experience in the main store shows a strength chip and a fade curve. The curve includes the date after which newer memories outrank it. A Strength filter (Strong, Fading soon, Faded) and a sort help you find what is about to drop out. Fading is how old noise leaves on its own, so you rarely need to delete it by hand.
+
+**Tidy and repair.** Ask a Bot to clean up its memory. It proposes deletes and edits of its memories and lessons on one card, you tick the ones you agree with, and apply. Two CLI commands cover the cases the card does not:
+
+```bash
+# forget a list of keys from a file, after one confirmation
+kirocrew memory forget --file keys.txt
+
+# add back only the rows a Bot's store is missing (dry run until --apply)
+kirocrew memory restore --store <bot store> --merge-from <memory.db>
+```
+
+The relevance rule is on by default now, so short shared words no longer pull unrelated findings into a new session. If you want the old behavior, set `memory.relevance_rule` to `off`.
+
+### Two settings that guard what gets learned
+
+**`memory.fact_origin_gate`** stops facts about you from being learned from turns no person sent. That means another session's message, an auto-nudge, or a cron or heartbeat run. It has three values: `off` (default), `shadow` and `enforce`. `shadow` writes everything as before and only counts what the gate would have held back, so you can see the effect first. `enforce` skips those writes. If a span of history has even one message from you, nothing changes. Stored facts, `project.*` facts and episodes are never touched.
+
+**`memory.extraction_instructions`** is free text that tells consolidation what to keep and what to leave out:
+
+```bash
+kirocrew config set memory.extraction_instructions "keep build commands, never store customer names"
+```
+
+It guides the model and does not filter, so check the Audit tab if a topic must never appear. Text past 2,000 characters is ignored.
 
 ## Steps
 
@@ -80,6 +119,8 @@ It drops the bad lesson. Do this the moment you spot drift — stale rules are w
 
 - Start a **new** session. Ask it a question that needs the rule. It should follow the rule without being told again.
 - Ask "what do you remember about X". The answer should be right and short — not a pile of old junk.
+- Open More actions > Test recall on the Memory page. The list a new session would start with should hold your rule and nothing stale.
+- Check the Audit tab. Your write should show up with the before and after values.
 
 ## Gotchas
 

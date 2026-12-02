@@ -1,0 +1,15 @@
+.kw-memory-anatomy .ma-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;
+  background: var(--vc-border-subtle); border: 1px solid var(--vc-border-subtle); }
+.kw-memory-anatomy .ma-region { display: flex; align-items: flex-end; min-height: 72px; padding: 10px 12px;
+  border: 0; border-left: 3px solid transparent; background: var(--vc-layer-2); color: var(--vc-text-body);
+  font: inherit; font-size: 0.8125rem; text-align: left; cursor: pointer;
+  transition: background var(--vc-dur-fast), border-color var(--vc-dur-fast), color var(--vc-dur-fast); }
+.kw-memory-anatomy .ma-region:hover { background: var(--vc-layer-3); }
+.kw-memory-anatomy .ma-region[aria-pressed="true"] { background: var(--vc-accent-soft);
+  border-left-color: var(--vc-accent); color: var(--vc-accent-text); }
+.kw-memory-anatomy .ma-region:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: -2px; }
+.kw-memory-anatomy .ma-detail { min-height: 3em; }
+@media (max-width: 520px) {
+  .kw-memory-anatomy .ma-grid { grid-template-columns: 1fr; }
+  .kw-memory-anatomy .ma-region { min-height: 48px; }
+}

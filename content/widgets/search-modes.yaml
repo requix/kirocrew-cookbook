@@ -1,0 +1,27 @@
+title: How do you want to search?
+
+labels:
+  mode: Search mode
+
+modes:
+  - id: all
+    label: All chats
+    shortcut: Cmd+Shift+F
+    shortcut_win: Ctrl+Shift+F
+    description: Search every message across all your chats
+    result: Results grouped by chat, click to jump
+  - id: this_keyword
+    label: This chat (keyword)
+    shortcut: Cmd+F
+    shortcut_win: Ctrl+F
+    description: Search the whole history of this chat
+    result: Matching messages in order, click to jump
+  - id: this_browse
+    label: This chat (browse)
+    shortcut: Cmd+F then wait
+    shortcut_win: Ctrl+F then wait
+    description: Browse by Date, Images, Files, Links, Videos, PDFs, HTML, Widgets, Pinned
+    result: Items of that type, newest first
+
+start:
+  mode: all
