@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 15 min
 surfaces: [dashboard, cli]
 tags: [bots, crewmates, memory, routing, agents]
-updated: 2026-11-08
+updated: 2026-12-02
 featured: true
 prerequisites:
   - Kiro Crew running (see Your first hour)
@@ -43,13 +43,17 @@ This split matters for three reasons:
 
 The conductor has no `spawn_run` or subagent tools. It hands work to worker sessions using `session_create` and `session_send`, then reads results with `session_read_message`. That is the only delegation path a bot has.
 
-Since 0.13.0 the worker chats a bot opens stay on the bot's own **Sessions** tab and out of your Sessions list. Turn on **Show in my Sessions list** on its profile if you want them there. **Workers at once**, on the same profile, caps how many workers the bot runs at the same time.
+**Workers at once**, on the bot's Profile card, caps how many workers it runs at the same time.
+
+Workers do not split work further by default. Turn on **Workers can conduct** on the Profile card (off by default) and a worker can break its task into tracked items for more of the bot's workers. The cap above still applies.
+
+Since 0.14.0 a bot's sessions appear in your Sessions list, inside the bot's folder. To hide them, turn off **Show <name> in my Sessions** at the top of the bot's **Sessions** tab. Settings > Chat > Sessions has **Show all bots in my Sessions** for the global choice.
 
 ## How work reaches a bot
 
 There are four ways, and they are not interchangeable.
 
-**Its own chat.** Opening a bot on the Bots page opens one durable, pinned thread — the same thread every time, with its history, surviving gateway restarts. This is the point of a bot over an ordinary session: the context you built with it is where you left it. These threads are deliberately kept out of the Sessions list; the Bots page is their only home.
+**Its own chat.** Opening a bot on the Bots page opens one durable, pinned thread — the same thread every time, with its history, surviving gateway restarts. This is the point of a bot over an ordinary session: the context you built with it is where you left it. The Bots page is the main home for these threads, and the bot's sessions also show in your Sessions list unless you turn that off (see the conductor/worker split above).
 
 **Routing by triggers.** An orchestrating agent reads the roster and decides where a task belongs. Triggers are comma-separated phrases; a phrase scores as the fraction of its own words present in the task text, and a bot scores as its best phrase. Anything below a 0.7 overlap is not a match. A phrase prefixed with `!` is a negative — if all its words appear, that bot is excluded. A phrase prefixed with `=` must match case exactly (`=Excel` fires on "Excel", not "excel").
 
@@ -71,6 +75,9 @@ Each bot reads and writes only its own store. What you teach one stays with it; 
 - A bot with a V2 store receives its identity, permanent rules, current briefing, manual anchors and admitted project guides at the start of a conversation. The snapshot refreshes once when something changes, and is restored after compaction or a new provider conversation.
 - The store lives at `<data-home>/memory_stores/<name>/`. A bot's stable identity selects its database, so renaming it or changing its provider does not move its learned memory.
 - The store cannot be repointed or shared after creation.
+- **Make a copy** on the Profile card creates a new bot from an existing one. You pick which rules, goals, schedules and skills the copy keeps.
+- If you delete a bot and later want its memory back, **Advanced settings** in the New bot dialog can take over the kept memory of the deleted bot.
+- **Summarize old messages at**, on the Profile card, sets the bot's own auto-compact threshold, so a long-running bot condenses its history on its own schedule.
 
 Routing records intent; it changes nothing until you spawn. When `route_crew` returns nothing in either `matches` or `unavailable`, no bot claims the task — handle it on the default crew rather than picking the least-bad row.
 
@@ -99,7 +106,7 @@ What goes on the dashboard:
 - What came out — accepted, rejected, still in flight
 - What it needs from you — blocked tasks, open questions, and the lines the bot itself wants you to act on
 
-The bot updates this page using `dashboard_write` and `dashboard_save`. The chat stays focused on findings, handoffs, and questions that need your attention. When you want to inspect activities, the related sessions are available to review.
+The bot updates this page using `dashboard_write` and `dashboard_save`. To keep a copy, use **Download as HTML** on the Dashboard tab. It saves the page as one file that opens offline. The chat stays focused on findings, handoffs, and questions that need your attention. When you want to inspect activities, the related sessions are available to review.
 
 ## Capability changes and how you approve them
 
@@ -185,7 +192,7 @@ Or open its own thread on the Bots page and talk to it directly.
 - **`agent=` is not `crew=`.** `spawn_run(agent="build-watcher")` runs the template on the caller's memory, silently. Only `crew=` moves the run onto the bot's store. This is the most common way one bot's work lands in the wrong memory.
 - **No triggers means no auto-routing.** A bot with empty triggers is omitted from the roster and never ranked. You can still reach it by name with `crew=`; triggers only steer automatic selection.
 - **The memory store is permanent.** You cannot repoint or share a bot's store after creation.
-- **Deleting keeps the data.** **Delete mate** unbinds the bot from new sessions but keeps its workspace, memory store and past transcripts.
+- **Deleting keeps the data.** **Delete mate** unbinds the bot from new sessions but keeps its workspace, memory store and past transcripts. Advanced settings in the New bot dialog can take over that memory later.
 - **A capability card only lets the bot ask.** Enabling the tool-request preview does not grant anything. Each tool still needs its own approval card, and the bot never gets its workspace, store or template that way.
 
 For the memory model behind all this, see [make-it-remember](../recipes/make-it-remember.md). For the layer bots sit on, see [what-kirocrew-is](what-kirocrew-is.md).

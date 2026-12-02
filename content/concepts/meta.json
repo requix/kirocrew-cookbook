@@ -6,6 +6,7 @@
     "security",
     "bots",
     "conductor-mode",
+    "headless-api",
     "software-factory",
     "browser",
     "custom-agents",

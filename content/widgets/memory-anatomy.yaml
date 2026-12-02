@@ -1,0 +1,33 @@
+title: The Memory page
+
+labels:
+  part: Part
+
+parts:
+  - id: graph
+    label: Graph tab
+    region: top-left
+    detail: Shows connections between memories as a network. Click a node to see its content.
+  - id: topics
+    label: Topics search
+    region: top-center
+    detail: Search memories by topic. Type a question to find relevant facts and experiences.
+  - id: switcher
+    label: Store switcher
+    region: top-right
+    detail: Switch between Global memory and each Bot's private store.
+  - id: audit
+    label: Audit tab
+    region: bottom-left
+    detail: Lists every memory write, made or refused. Filter by date, see before/after values, and the rule a refusal broke.
+  - id: strength
+    label: Strength chip
+    region: bottom-center
+    detail: Each experience shows how strong it is. A fade curve shows when newer memories will outrank it.
+  - id: recall
+    label: Test recall
+    region: bottom-right
+    detail: More actions > Test recall shows what a new session would start with and what a task would recall.
+
+start:
+  part: graph

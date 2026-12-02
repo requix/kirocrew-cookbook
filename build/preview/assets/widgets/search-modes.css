@@ -1,0 +1,6 @@
+.kw-search-modes .sm-card { display: grid; gap: 8px; margin-top: 12px; }
+.kw-search-modes .sm-keys { border: 1px solid var(--vc-border); background: var(--vc-layer-2); padding: 8px 12px; }
+.kw-search-modes .sm-shortcut { margin: 0; font-family: var(--vc-font-mono, monospace); font-size: 1rem; font-weight: 600; color: var(--vc-text); }
+.kw-search-modes .sm-desc { margin: 0; font-size: 0.875rem; color: var(--vc-text); }
+.kw-search-modes .sm-result { margin: 0; padding: 8px 12px; border: 1px solid var(--vc-accent); background: var(--vc-accent-soft);
+  font-size: 0.875rem; color: var(--vc-text); }
