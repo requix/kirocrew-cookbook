@@ -1,0 +1,46 @@
+# Crew use cases: different crews a team might start with.
+# Facts: kiro.dev/blog/crew-for-teams standing work section.
+title: Crews you might start with
+
+cases:
+  - id: review
+    name: Code review
+    icon: eye
+    what: Checks each PR against team skills
+    can: Comment, request changes
+    cannot: Approve or merge
+    schedule: On PR open
+
+  - id: dependency
+    name: Dependency
+    icon: package
+    what: Updates dependencies, runs tests
+    can: Open PRs ready for review
+    cannot: Merge without approval
+    schedule: Weekly or on security advisory
+
+  - id: oncall
+    name: On-call
+    icon: bell
+    what: Investigates alerts, prepares fixes
+    can: Access logs, propose changes
+    cannot: Deploy without approval
+    schedule: On alert
+
+  - id: repro
+    name: Bug reproduction
+    icon: bug
+    what: Reproduces reports, prepares fixes
+    can: Clone, build, test, patch
+    cannot: Merge or close issues
+    schedule: On issue open
+
+  - id: feedback
+    name: Feedback triage
+    icon: inbox
+    what: Sorts feedback, links to issues
+    can: Categorize, file bugs
+    cannot: Commit without review
+    schedule: Daily or on new feedback
+
+default: review

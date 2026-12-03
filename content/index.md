@@ -13,6 +13,11 @@ paths:
     title: Bring your setup
     summary: You already have steering files, agents, skills and MCP servers. See what carries over and what changes.
     pages: [start/bring-your-kiro-setup, concepts/how-it-fits, recipes/teach-it-a-skill]
+  - id: team
+    label: I want to share it
+    title: One crew for the team
+    summary: Set up a shared crew so teammates work in the same memory and skills. A correction one person makes applies to everyone.
+    pages: [concepts/crew-for-teams, concepts/bots, recipes/make-it-remember, recipes/schedule-real-work]
   - id: deeper
     label: Kiro Crew is running
     title: Go deeper
@@ -35,6 +40,7 @@ Each recipe is one shape: **problem → steps → verify → gotchas.** You can 
 
 - **New to Kiro:** [Install Kiro Crew step by step](./start/install.md), then [Your first hour](./start/first-hour.md).
 - **I use Kiro CLI or IDE:** [Bring your Kiro setup](./start/bring-your-kiro-setup.md).
+- **I want to share it:** [Shared Kiro Crew](./concepts/crew-for-teams.md) — one crew for the whole team.
 - **Kiro Crew is running:** [Security](./concepts/security.md), [Bots](./concepts/bots.md), [the knowledge library](./concepts/knowledge-base.md).
 
 ## Get started

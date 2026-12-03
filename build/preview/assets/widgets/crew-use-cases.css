@@ -1,0 +1,37 @@
+.kw-crew-use-cases .cu-card {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--vc-border);
+  background: var(--vc-layer-2);
+}
+.kw-crew-use-cases .cu-name {
+  margin: 0;
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--vc-text);
+}
+.kw-crew-use-cases .cu-what {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--vc-text);
+}
+.kw-crew-use-cases .cu-perms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.kw-crew-use-cases .cu-can,
+.kw-crew-use-cases .cu-cannot {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--vc-muted);
+}
+.kw-crew-use-cases .cu-can { color: var(--vc-ok, #22c55e); }
+.kw-crew-use-cases .cu-cannot { color: var(--vc-stop, #ef4444); }
+.kw-crew-use-cases .cu-schedule {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--vc-muted);
+}
