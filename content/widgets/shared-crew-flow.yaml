@@ -1,0 +1,44 @@
+# The shared crew learning flow: Omar's correction becomes a skill Ines uses.
+# Facts: shared-crew.md § Memory changes, § How a lesson spreads in the blog post.
+title: How a lesson spreads
+
+steps:
+  - id: maya
+    actor: Maya
+    action: Asks for a client
+    result: Crew writes the integration
+    note: Opens PR with tests
+
+  - id: omar
+    actor: Omar
+    action: Reviews the PR
+    result: Catches a gap
+    note: Retries can exceed timeout budget
+
+  - id: correction
+    actor: Omar
+    action: Tells the crew the fix
+    result: Crew updates the code
+    note: Compute budget before each retry
+
+  - id: skill
+    actor: Crew
+    action: Creates a skill
+    result: retry-budget.md
+    note: Applies to everyone from now on
+    accent: true
+
+  - id: ines
+    actor: Ines
+    action: Asks for a different client
+    result: Crew applies the skill
+    note: Never mentions retries, still gets it right
+
+flow:
+  - maya
+  - omar
+  - correction
+  - skill
+  - ines
+
+highlight: skill

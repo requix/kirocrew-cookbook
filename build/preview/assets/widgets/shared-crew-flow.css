@@ -1,0 +1,76 @@
+.kw-shared-crew-flow .sf-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid var(--vc-border);
+  background: var(--vc-layer-2);
+  margin-bottom: 12px;
+}
+.kw-shared-crew-flow .sf-step.is-accent {
+  border-color: var(--vc-accent);
+  background: var(--vc-accent-soft);
+}
+.kw-shared-crew-flow .sf-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kw-shared-crew-flow .sf-actor {
+  font-weight: 600;
+  color: var(--vc-text);
+}
+.kw-shared-crew-flow .sf-arrow {
+  color: var(--vc-muted);
+}
+.kw-shared-crew-flow .sf-action {
+  color: var(--vc-text);
+}
+.kw-shared-crew-flow .sf-eq {
+  color: var(--vc-muted);
+}
+.kw-shared-crew-flow .sf-result {
+  font-weight: 500;
+  color: var(--vc-accent);
+}
+.kw-shared-crew-flow .sf-note {
+  flex-basis: 100%;
+  font-size: 0.875rem;
+  color: var(--vc-muted);
+}
+.kw-shared-crew-flow .sf-dots {
+  justify-content: center;
+}
+.kw-shared-crew-flow .sf-dot-btn {
+  cursor: pointer;
+  border: none;
+  padding: 0;
+  background: transparent;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.kw-shared-crew-flow .sf-dot-btn .kw-dot,
+.kw-shared-crew-flow .kw-dot {
+  background: var(--vc-muted, #666);
+  border-color: var(--vc-muted, #666);
+  opacity: 0.5;
+}
+.kw-shared-crew-flow .kw-dot.is-done {
+  background: var(--vc-accent-soft);
+  border-color: var(--vc-accent);
+  opacity: 1;
+}
+.kw-shared-crew-flow .kw-dot.is-current {
+  background: var(--vc-accent);
+  border-color: var(--vc-accent);
+  opacity: 1;
+}
+.kw-shared-crew-flow .sf-dot-btn:hover {
+  transform: scale(1.3);
+}
+.kw-shared-crew-flow .sf-dot-btn:focus-visible {
+  outline: 2px solid var(--vc-accent);
+  outline-offset: 2px;
+}
