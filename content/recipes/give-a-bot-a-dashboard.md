@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 15 min
 surfaces: [dashboard]
 tags: [bots, crewmates, dashboard, goals]
-updated: 2026-11-08
+updated: 2026-12-21
 featured: false
 prerequisites:
   - Kiro Crew running (see Your first hour)
@@ -19,7 +19,7 @@ A dashboard is one page that answers those questions without a scroll. The bot w
 
 ## What the dashboard shows
 
-A bot's Dashboard tab is not a static report. It is a live view over the bot's work:
+A bot's Dashboard tab is not a static report. It is a live view over the bot's work. The bot can write its own page or use a built-in one; the built-in **Project report** page has:
 
 | Block | What it answers |
 |---|---|
@@ -35,19 +35,19 @@ The bot fills these from its work ledger and its own notes. When it finishes a t
 
 ### 1. Make sure the bot has a goal and milestones
 
-The dashboard offer only comes after your bot has a goal and at least one milestone. If you skipped those:
+The bot builds its page around its goal and milestones, and the offer card below only comes once it has a goal and confirmed milestones. If you skipped those:
 
 ```prompt
 Let's set a goal for this bot.
 ```
 
-The bot proposes a goal card. Press it. Then it proposes milestones. Press those too. The dashboard offer comes next.
+The bot proposes a goal card. Press it. Then it proposes milestones. Press those too.
 
 ### 2. Accept the dashboard offer
 
-After milestones are confirmed, the bot offers to write a dashboard page with `offer_dashboard_page`. You see a card in the chat:
+If the Dashboard tab has no page yet, the bot builds its own page when it has progress to report, with no card. If the tab shows a template page you picked, the bot asks once, after milestones are confirmed, with `offer_dashboard_page`. You see a card in the chat:
 
-> Would you like me to create a Dashboard page around this goal?
+> Want me to build a Dashboard page around your goal?
 
 Press the card. The bot writes the page and it goes live on the bot's Dashboard tab.
 
@@ -59,18 +59,18 @@ Build me a dashboard page for this work.
 
 ### 3. Check the Dashboard tab
 
-Open the bot on the Bots page. Switch from Chat to the **Dashboard** tab. You should see:
+Open the bot on the Bots page. Switch from Chat to the **Dashboard** tab. On the Project report page you should see:
 
 - The headline summary
 - Cards for status and spend
 - The needs-you section (empty if nothing is blocked)
 - The work tree (populated as tasks run)
 
-If the page is blank, the bot has not run any tasks yet. Give it something to do and check back.
+If the page is blank, the bot has no page yet or has not run any tasks yet. Give it something to do and check back.
 
 ### 4. Let the bot update it
 
-The bot updates its dashboard using `dashboard_write`. This happens automatically when:
+Numbers on the page come from the bot's crew log, so they update on their own. The bot fills its own fields (the verdict, notes) with `dashboard_write` when:
 
 - A task completes or changes state
 - Something gets blocked
@@ -99,13 +99,14 @@ The dashboard is a template filled from folds in the bot's crew log. That means:
 
 The tools involved:
 
-- `dashboard_write` — writes a value into the page (a verdict, a note, a field)
-- `dashboard_save` — saves the page layout, creating a new version
-- `dashboard_preview` — previews before saving
+- `dashboard_write` — writes one of the bot's own fields (a verdict, a note)
+- `dashboard_save` — saves a draft of the page
+- `dashboard_apply` — puts a page live as a new version
+- `dashboard_preview` — shows you a built-in page to look at, without changing yours
 
 ## The verdict line
 
-At the top of the dashboard is a one-line verdict. The bot writes this to summarize the state:
+At the top of the Project report page is a one-line verdict. The bot writes this to summarize the state:
 
 - **on_track** — work is moving, nothing blocked
 - **needs_you** — something is waiting on your input
@@ -123,12 +124,12 @@ This is the one value that can go stale. If the bot dies mid-run or misses a hea
 
 ## Gotchas
 
-- **No dashboard without a goal.** The offer only comes after goals and milestones are set. If you skip those, there is nothing to build the page around.
+- **No offer without a goal.** The offer card only comes after goals and milestones are set. If you skip those, there is nothing to build the page around.
 - **The offer comes once.** If you dismiss the card, the bot does not offer again automatically. Ask directly if you change your mind.
 - **Agentic values are the bot's opinion.** The verdict, the notes, the priorities — these are what the bot thinks, not what the log records. The page marks them so you know the difference.
-- **A blank page means no work yet.** The dashboard draws from the work ledger. No tasks, no data. Run something first.
+- **A blank page means no page or no work yet.** The dashboard draws from the bot's work. No tasks, no data. Run something first.
 - **The dashboard is per-bot.** Each bot gets its own page. There is no cross-bot rollup.
 
 ## What you learned
 
-A dashboard shows where a bot's work stands without scrolling the transcript. The bot offers to build it after you set goals and milestones. It updates automatically as work happens. The verdict line and notes are the bot's own claims; the numbers come from the log. Check the Dashboard tab to see the state in one glance.
+A dashboard shows where a bot's work stands without scrolling the transcript. The bot builds it, or offers to, around the goals and milestones you set. It updates automatically as work happens. The verdict line and notes are the bot's own claims; the numbers come from the log. Check the Dashboard tab to see the state in one glance.

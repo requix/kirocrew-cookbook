@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 15 min
 surfaces: [dashboard]
 tags: [notifications, approvals, slack, telegram, discord, webex, feishu, sidebar]
-updated: 2026-11-19
+updated: 2026-12-21
 featured: false
 prerequisites:
   - Kiro Crew 0.13.0 or later
@@ -35,13 +35,13 @@ A few cases behave differently:
 - If someone else answered first, you get "Approved elsewhere" or "Denied elsewhere", and a late reply is not sent.
 - Some asks cannot be answered from the card. It then says "Open the session in the list to answer."
 
-If the card gets in your way, turn it off in **Settings → Chat → Sessions**. The switch is **Quick Reply Card on Hover**, and it is on by default.
+If the card gets in your way, turn it off in **Settings > Chat > Sessions**. The switch is **Quick Reply Card on Hover**, and it is on by default.
 
 ### 2. Send the notification to your own DM
 
-Go to **Settings → Notifications** and open **Sources**. Each row is a notification source. The row for approvals is described as "When an agent is stopped until you approve a tool it wants to use." The same page has rows for other sources, such as bot messages, app updates and chat errors.
+Go to **Settings > Notifications** and open **Sources**. Each row is a notification source. The row for approvals is described as "When an agent is stopped until you approve a tool it wants to use." The same page has rows for other sources, such as bot messages, app updates and chat errors.
 
-Under a row you see **Deliver to** and a checkbox for each chat app. The row offers only apps that are connected right now. If you pick an app that later disconnects, it stays checked and reads "(unavailable)", so your choice is not lost.
+Under a row you see **Deliver to** and a checkbox for each chat app. The row offers only apps that are connected right now. If you pick an app that later disconnects, it stays checked and is marked unavailable, so your choice is not lost.
 
 The supported apps are Slack, Discord, Telegram, Webex, WeCom and Feishu. Tick the ones you want for that source. The note arrives in your own DM with the bot, not in a channel. Kiro Crew only sends it when it can tell which single person owns that DM.
 
@@ -68,15 +68,15 @@ Try it below. Pick a note, its priority and where it may go, and see where it la
 
 On the same **Notifications** page, the sound section has a **Mute sounds** menu. It silences notification sounds for a while and then turns them back on by itself. Notifications still arrive, so the sidebar card and your DM keep working. Pick **For 1 hour**, **For 2 hours**, or the last choice, which reads "Until" followed by a time (the morning). While it is active the menu reads "Muted until" followed by the time, and **Off** ends it early.
 
-This is separate from muting a source in **Sources**. A muted source "stays in history but never badges, sounds, or banners".
+This is separate from muting a source in **Sources**. Muted notifications "stay in history but never badge, sound, or banner."
 
 ### 4. Optional preview: answer approvals in the chat app
 
 Step 2 alone carries the notes that Kiro Crew already sends. A tool approval is not one of them by default. To get one, turn on a preview.
 
-> **Preview.** This feature is off by default and may change. It lives under **Settings → Developer → Feature Previews**.
+> **Preview.** This feature is off by default and may change. It lives under **Settings > Developer > Feature Previews**.
 
-Turn on **Send pending approvals to chat apps**. Then, when a tool approval opens, Kiro Crew sends a note about it to the chat apps your approvals source delivers to. The dashboard bell does not ring for it. Make sure the approvals row from step 2 has an app ticked, or there is nowhere for the note to go.
+Turn on **Send pending approvals to chat apps**. Then, when a tool approval opens or an agent asks a question, Kiro Crew sends a note about it to the chat apps your approvals source delivers to. The dashboard bell does not ring for it. Make sure the approvals row from step 2 has an app ticked, or there is nowhere for the note to go.
 
 How you answer depends on the app:
 
@@ -88,7 +88,7 @@ A single-choice question card gets one button per option in Slack. On Telegram, 
 
 Only you can answer. The sender has to be the owner of that DM, and a reply from anyone else changes nothing. If the request was already answered or has expired, the bot says so.
 
-The hint under the switch in the dashboard still says the note "has no buttons yet". The 0.13.0 release notes and the bridge code describe the buttons and reply answers above, so treat that hint as out of date. If you do not see buttons in Slack, answer from the dashboard and check the app's connection in step 2.
+If you do not see buttons in Slack, answer from the dashboard and check the app's connection in step 2.
 
 ### 5. Verify it worked
 
@@ -101,7 +101,7 @@ The hint under the switch in the dashboard still says the note "has no buttons y
 
 **Problem:** The card never opens.
 
-**Fix:** Check that **Quick Reply Card on Hover** is on under **Settings → Chat → Sessions**. The card only appears for a session that is waiting on you, so a session that is merely running shows nothing.
+**Fix:** Check that **Quick Reply Card on Hover** is on under **Settings > Chat > Sessions**. The card only appears for a session that is waiting on you, so a session that is merely running shows nothing.
 
 **Problem:** **Deliver to** is missing from a row.
 

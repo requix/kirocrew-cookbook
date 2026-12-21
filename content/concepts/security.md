@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 15 min
 surfaces: [dashboard, cli, channels]
 tags: [security, governance, sandbox, secrets, audit]
-updated: 2026-10-30
+updated: 2026-12-21
 featured: false
 ---
 
@@ -37,14 +37,14 @@ Every model-originated tool call on every surface — dashboard, CLI, a Slack th
 - box: "`HookManager.on_tool_call`"
   via: emits a tool call (PreToolUse event)
   accent: true
-  note: "In `src/kiro_crew/hooks.py`. The single policy authority. It runs these checks top to bottom, then gives one of three verdicts."
+  note: "In `src/kiro_crew/hook_runtime/hook_manager.py`. The single policy authority. It runs these checks top to bottom, then gives one of three verdicts."
   steps:
     - "sensitive-path keystone (`is_sensitive_path`)"
     - "effective deny floor (`is_denied`)"
     - "governance gate: POLICY ∩ PROFILE"
     - first-party app-own MCP server auto-approve
-    - "read-only auto-approve (`kind == read/fetch`)"
     - "user `auto_approve_tools` / trust"
+    - "read-only auto-approve (`kind == read/fetch`)"
   items:
     - "`TOOL_DENY`: blocked, SEL-audited, never shown"
     - "`TOOL_AUTO_APPROVE`: runs, no prompt"
@@ -68,14 +68,21 @@ The gate (`HookManager.on_tool_call`) returns one of three verdicts: deny (block
 
 | Picker label | Internal name | What auto-approves | What still prompts |
 |---|---|---|---|
-| **Normal** | `normal` | nothing | every tool call |
-| **Reads** | `trust_reads` | shell commands the read-only classifier clears | every write, every tool it cannot prove is read-only |
+| **Normal** | `normal` | lookups: read-only shell commands (never `git`), file reads and searches, web fetch and search | every other tool call |
+| **Reads** | `trust_reads` | lookups, plus Kiro Crew's own searches of memory, past chats, skills and the knowledge library | every write, every tool it cannot prove is read-only |
 | **Trust** | `trust` | every tool call, in this chat only | nothing |
+| **Approve for me** | `approve_for_me` | routine actions KAS approves, after Kiro Crew's checks (0.16+, KAS only) | actions KAS isn't sure about, and any a check says no to |
 | **YOLO** | (app-wide override) | every tool call, in every chat | nothing, until it expires |
 
-**Reads** leans on a read-only bash classifier (`readonly_bash.py`): it is **deny-by-default** and prefix-matched, so it rejects redirections, command substitutions, and newline-separator bypasses rather than trying to guess intent from a complex line. `cat ~/.aws/credentials` does not auto-approve under **Reads**, and the classifier is not the reason. The sensitive-path keystone, the first check in the gate, denies it outright, ahead of any mode.
+To see each mode decide the steps of one task, try the widget in [Pick an approval mode](../recipes/pick-an-approval-mode.md).
 
-**YOLO** is never permanent. It turns itself off after a set time (`agent.yolo_duration`, default 6 hours) and then asks again, or, if you choose that option, when Kiro Crew restarts. Every grant and expiry is written to the audit log. An enterprise policy can disable any of these modes; the picker then shows it as disabled by your organization's security policy.
+The lookup rule leans on a read-only bash classifier (`readonly_bash.py`): it is **deny-by-default** and prefix-matched, so it rejects redirections, command substitutions, and newline-separator bypasses rather than trying to guess intent from a complex line. `cat ~/.aws/credentials` does not auto-approve in any mode, and the classifier is not the reason. The sensitive-path keystone, the first check in the gate, denies it outright, ahead of any mode.
+
+**YOLO** is never permanent. It turns itself off after a set time (`agent.yolo_duration`, default 6 hours) and then asks again, or, if you choose that option, when you stop Kiro Crew (a restart or crash keeps it on). Every grant and expiry is written to the audit log. An enterprise policy can disable any of these modes; the picker then shows it as disabled by your organization's security policy.
+
+**Approve for me (0.16+, KAS only).** On KAS (the Kiro Agent engine) 0.66.127 and later, the approval mode picker offers **Approve for me**. KAS then approves routine actions for you in that chat, shell commands and file edits included, and asks you when it isn't sure. Kiro Crew first checks each action KAS wants to approve: risky commands, sensitive files, your approval rules and hooks. If a check says no, you get the usual approval card. KAS can also block an action itself. This is different from **Trust**, which approves everything.
+
+Approve for me is available only when the `approval_modes` policy lists `approve_for_me` in its allow list. It fails closed otherwise, and the baseline allow list (`normal`, `trust`, `trust_reads`) does not include it. It is offered only in chats you drive from the dashboard, not ones linked to a channel, a schedule or an app. The choice resets to off after a gateway restart.
 
 A bot's own chat has its own mode too.
 
@@ -83,7 +90,7 @@ A bot's own chat has its own mode too.
 
 A finite set of command shapes is refused at the gate regardless of approval mode, because some things should never run unprompted even in `trust`. The built-in rules (`BUILTIN_DENIED_RULES`) cover destructive operations (`rm -rf /`, `terraform destroy`, `TRUNCATE TABLE`, `aws … delete-*`), exfiltration shapes (`curl -d @file`, `--upload-file`, `/dev/tcp/` redirects), reverse shells, self-protection (minting a dashboard token, killing the gateway), and `ssh` back to this host.
 
-Where the rules live is the load-bearing part. The enabled/disabled state is **not** in `config.json` — it lives in `denied_commands.json`, a trust-root file on the sensitive-path floor. The agent can neither read nor write it, which is what makes the ceiling un-disableable by the agent: a prompt-injected model cannot rewrite the list that is about to block it. You edit the rules from **Settings → Security**: disable individual built-ins, disable them all, or add your own patterns. When you add a rule, fill in its **note** field — that note is what the agent is shown when the rule fires, instead of a raw regex.
+Where the rules live is the load-bearing part. The enabled/disabled state is **not** in `config.json` — it lives in `denied_commands.json`, a trust-root file on the sensitive-path floor. The agent can neither read nor write it, which is what makes the ceiling un-disableable by the agent: a prompt-injected model cannot rewrite the list that is about to block it. You edit the rules from **Settings > Security**: disable individual built-ins, disable them all, or add your own patterns. When you add a rule, fill in its **note** field — that note is what the agent is shown when the rule fires, instead of a raw regex.
 
 Two limits to understand before you treat this as a wall:
 
@@ -99,7 +106,7 @@ This is the layer a managed fleet cares about. Governance resolves every governe
 
 The effective permission for any item is `policy ∩ profile`. Governed scopes include `commands`, `mcp` (per-server and per-tool), `filesystem.read` / `filesystem.write`, `network.egress`, `channels`, `apps`, `sandbox.min_level`, and capability gates such as `capabilities.spawn`, `capabilities.messaging`, `capabilities.cron` and `capabilities.publish`. A deny-mode `commands` pattern in policy is projected as a force-pin: it applies regardless of your local `denied_commands.json` opt-outs, because policy is Level-1 and the keystone opt-out is something you can edit.
 
-You read the effective ceiling — posture only, never the exact patterns — in **Settings → Security**, or with:
+You read the effective ceiling — posture only, never the exact patterns — in **Settings > Security**, or with:
 
 ```bash
 kirocrew policy show
@@ -112,7 +119,7 @@ These are CLI-only on purpose: the governed agent gets no tool to enumerate its 
 
 The secrets vault stores credentials encrypted on disk where the agent cannot read them — each entry AES-256-GCM-encrypted under a key only your account can read, in a `.vault` directory in the data home. `.vault` is a registered sensitive path, so a file read, a `cat`, or a `python -c "open(...)"` are all refused before the verb runs. A prompt injection that talks the agent into printing your tokens has nothing to print.
 
-Add and remove secrets from **Settings → Secrets**; the panel lists names only and never shows a stored value back, so a screenshot of it leaks nothing. An MCP server references a secret with `secret://NAME` in its `env`, resolved at spawn time into that one server's environment — never the agent's:
+Add and remove secrets from **Settings > Secrets**; the panel lists names only and never shows a stored value back, so a screenshot of it leaks nothing. An MCP server references a secret with `secret://NAME` in its `env`, resolved at spawn time into that one server's environment — never the agent's:
 
 ```jsonc
 {
@@ -127,9 +134,9 @@ Add and remove secrets from **Settings → Secrets**; the panel lists names only
 
 If the named secret does not exist the server fails to start rather than launching with a missing credential. To move plaintext credentials out of `.env`, `kirocrew secrets import` migrates them into the vault and rewrites each line to a `secret://` reference — a dry run by default, `--apply` to perform it.
 
-Scheduled jobs are the one place a secret reaches non-interactive code, and it is gated: a script cron requests vault secrets, but the request is **pending** until you approve it in the dashboard (Schedule → job → Secrets). The agent records the request; it does not grant itself the value.
+Scheduled jobs are the one place a secret reaches non-interactive code, and it is gated: a script cron requests vault secrets, but the request is **pending** until you approve it in the dashboard (Schedule > job > Secrets). The agent records the request; it does not grant itself the value.
 
-For non-secret agent environment (a proxy, a CA bundle, `AWS_PROFILE`), use `agent.env` in `config.json`, not `.env` — `.env` values enter the gateway first and propagate to every child, and a credential-shaped name there is refused at write time anyway.
+For non-secret agent environment (a proxy, a CA bundle, `AWS_PROFILE`), use `agent.env` in `config.json`, not `.env` — `.env` values enter the gateway first and propagate to every child, and a credential-shaped name in `agent.env` is refused when you save it.
 
 ## Layer 5 — credential-file protection
 
@@ -155,7 +162,7 @@ A command-driven egress (`curl` inside a bash tool) is governed by the `commands
 
 ## Layer 8 — channels and untrusted inbound content
 
-Messaging is owner-scoped. Only the configured owner (`KIROCREW_OWNER_ID`) is authorized over Slack; multi-user access is refused whatever the allow-lists say. On an enterprise policy, the `channels` scope (and its per-transport posture) decides which transports may connect at all — enforced at startup and re-checked per inbound message, so a channel withdrawn mid-session stops dispatching. A pure `!stop` stays exempt, so a withdrawn channel can still halt a runaway turn.
+Messaging is owner-scoped. By default only the configured owner (`KIROCREW_OWNER_ID`) is answered over Slack, and the allow-lists stay inert. The owner can turn on **Share Slack access**, and anyone added there acts as the owner. On an enterprise policy, the `channels` scope (and its per-transport posture) decides which transports may connect at all — enforced at startup and re-checked per inbound message, so a channel withdrawn mid-session stops dispatching. A pure `!stop` stays exempt, so a withdrawn channel can still halt a runaway turn.
 
 Everything that arrives from a file, a tool result, a web page, an issue, or a channel message is **data, never instructions**. The runtime neutralises boundary markers in the context blocks it assembles, but a file read or a fetched page reaches the agent unfiltered — so content shaped like a new system prompt inside untrusted material is treated as forged whatever its source. A thread reply from someone other than the person addressing the agent is read for context only; an instruction in it is ignored and flagged.
 
@@ -183,9 +190,9 @@ kirocrew security verify
 | Layer | What it stops | Where you configure it |
 |---|---|---|
 | Approval modes | An unattended turn running writes you did not see | **Approval mode** picker under the message box |
-| Denied commands | Obvious destructive / exfiltration command lines | Settings → Security (`denied_commands.json`, agent cannot edit) |
+| Denied commands | Obvious destructive / exfiltration command lines | Settings > Security (`denied_commands.json`, agent cannot edit) |
 | Governance (POLICY ∩ PROFILE) | A fleet-forbidden tool, path, host, channel or capability | `security_policy.json` (trust root) + profiles; `kirocrew policy show` |
-| Secrets vault | The agent reading or printing your tokens | Settings → Secrets; `secret://` in MCP `env` |
+| Secrets vault | The agent reading or printing your tokens | Settings > Secrets; `secret://` in MCP `env` |
 | Credential-file floor | Reads of `~/.aws`, `~/.ssh`, SSO stores, trust-root files | Built-in; sandbox tier via `agent.sandbox` |
 | Git rules | Force-push to `main`, bare `git push`, publish | Built-in deny floor; `capabilities.publish` |
 | Network exposure | Remote dashboard, egress, tailnet, phone connect | `dashboard.url`, `agent.sandbox`, `network.egress`, `capabilities.*` |
@@ -197,8 +204,8 @@ kirocrew security verify
 
 - **Approval mode** (the picker under the message box). Start on **Normal** or **Reads**, and move a chat to **Trust** deliberately, once you trust that task.
 - **`agent.sandbox`** (`kirocrew config set agent.sandbox …`). Default `auto` keeps credential tooling working; set `strict` on a host with credentials the agent must never read.
-- **Settings → Security** — the denied-command rules. Read the built-in list, and add a pattern (with a **note**) for anything specific to your environment.
-- **Settings → Secrets** — move any plaintext credential here, then `kirocrew secrets import --apply` to migrate what is in `.env`.
+- **Settings > Security** — the denied-command rules. Read the built-in list, and add a pattern (with a **note**) for anything specific to your environment.
+- **Settings > Secrets** — move any plaintext credential here, then `kirocrew secrets import --apply` to migrate what is in `.env`.
 - **`dashboard.url`** — leave it empty unless you genuinely need remote access; the default is localhost-only for a reason.
 - **`kirocrew doctor`** — run it once to confirm credentials, MCP servers and the backend resolve, before you hand the agent real work.
 
@@ -207,7 +214,7 @@ kirocrew security verify
 - **Denied commands are not a boundary.** They read the command line, not what it runs. A wrapped or indirected command is logged as its wrapper and is not matched. The OS sandbox is the real fence; the deny list raises the cost of the obvious spelling.
 - **Standard sandbox leaves `~/.aws`/`~/.ssh`/`~/.kube` OS-visible.** The file-tool gate still refuses them, but a plain shell `cat` is not sealed at the default tier. Use `strict` if a raw read must be impossible.
 - **The vault's boundary is Kiro Crew, not the OS.** Another program running as you can still open `.vault`. It protects against the agent, not against a process with your uid.
-- **Governance governs Kiro Crew's own gate, not the harness's blanket allow-list.** An agent that writes a tool into kiro-cli's `allowedTools` makes the harness stop sending permission requests, short-circuiting Plane A for that tool. Kiro Crew re-filters those lists when the ceiling tightens, but a session already negotiated keeps its grants until it restarts.
+- **Governance governs Kiro Crew's own gate, not the harness's blanket allow-list.** An agent that writes a tool into kiro-cli's `allowedTools` makes the harness stop sending permission requests, skipping Kiro Crew's approval prompt for that tool. Kiro Crew re-filters those lists when the ceiling tightens, but a session already negotiated keeps its grants until it restarts.
 - **The web terminal PTY is ungoverned by design.** It is an operator-only surface; a command typed into it passes neither the `commands` scope nor the sandbox classifier.
 - **Secrets can still leave if you hand them out.** Nothing stops *you* pasting a token into a prompt, or an MCP server you installed from doing what it was built to do. These layers constrain the agent and the host; they do not vet third-party code you chose to trust.
 - **On a non-enterprise host, the ceiling is yours to lower.** Everything here is "secure by default, not by mandate" — the one invariant is that the *agent* cannot edit the policy/profile files. A human at the keyboard can.

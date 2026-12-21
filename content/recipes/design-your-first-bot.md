@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 20 min
 surfaces: [dashboard]
 tags: [bots, crewmates, goals, delegation]
-updated: 2026-11-08
+updated: 2026-12-21
 featured: true
 prerequisites:
   - Kiro Crew running (see Your first hour)
@@ -57,7 +57,7 @@ Start narrow. A triage bot that can only label and comment is safer than one tha
 
 ### 1. Create the bot
 
-Open the Bots page in the dashboard. Press **Create your first Bot** or **New Bot** from the Add menu.
+Open the Bots page in the dashboard. Press **Create your first bot**, or **New bot** from the **Add…** menu once you have one.
 
 Give it a name that says what it does — `issue-triage`, not `helper-1`.
 
@@ -99,7 +99,7 @@ Review what it proposes. Adjust if the targets do not fit your volume. Press the
 
 ### 5. Turn on the heartbeat
 
-On the bot's Goals tab, find the check-ins section. Turn on **Heartbeat** and pick an interval:
+On the bot's Schedules tab, find the **Proactive** section. Turn on **Heartbeat** and pick an interval:
 
 - 30 minutes for a bot that should catch things fast (build health)
 - 1 hour for most triage work

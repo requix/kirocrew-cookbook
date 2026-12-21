@@ -6,7 +6,7 @@ difficulty: beginner
 time: 10 min
 surfaces: [dashboard, cli]
 tags: [recovery, approvals, doctor]
-updated: 2026-10-29
+updated: 2026-12-21
 featured: false
 ---
 
@@ -33,7 +33,7 @@ A good agent switches tracks after two failures on its own. When it does not, th
 
 ## A command was blocked
 
-**Looks like:** "this command is blocked by policy" or an approval prompt you did not expect.
+**Looks like:** a refusal that says why the command was blocked, or an approval prompt you did not expect.
 
 **Know this first:** a block is a **decision**, not a bug. Kiro Crew checks every tool call at a safety gate. Some blocks are built in (deleting things, force-pushing to main). Some are your own rules. Some are just missing credentials.
 
@@ -102,4 +102,4 @@ Common ones:
 
 ## What you learned
 
-Loop → stop it, demand a root cause. Block → read the reason, never dodge it. Drift → reset, after saving what you need. Won't start → `kirocrew doctor`. And every mistake is a chance to teach it a rule so it does not happen twice.
+For a loop, stop it and demand a root cause. For a block, read the reason and never dodge it. For drift, reset after saving what you need. If it won't start, run `kirocrew doctor`. And every mistake is a chance to teach it a rule so it does not happen twice.

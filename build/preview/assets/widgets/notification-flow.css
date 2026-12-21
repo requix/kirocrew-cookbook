@@ -1,0 +1,115 @@
+/* One night with Do not disturb: controls, a timeline with two lanes, two tallies,
+   a detail strip and the verdict. Kinds: routine = muted grey, exempt = warning,
+   protected = accent, critical = error. List rules carry ".kw" so the page's prose
+   reset for widget lists (padding 0, page line height) does not win. */
+
+[data-widget="notification-flow"] {
+  --nf-routine: var(--vc-text-muted); --nf-exempt: var(--vc-warning);
+  --nf-protected: var(--vc-accent); --nf-critical: var(--vc-error);
+}
+.nf-body { gap: 14px; line-height: 1.4; }
+
+/* ── Controls ── */
+.nf-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; }
+.nf-control { display: grid; gap: 6px; }
+.nf-control .kw-label { margin: 0; }
+.nf-control--switch { padding-bottom: 6px; }
+
+/* ── Timeline ── */
+.nf-stage { display: grid; gap: 8px; }
+.nf-svg { width: 100%; height: auto; display: block; background: var(--vc-layer-2); border: 1px solid var(--vc-border-subtle); }
+.nf-band { fill: var(--vc-accent-soft); fill-opacity: 0.45; }
+.nf-band-label { fill: var(--vc-accent-text); font-family: var(--vc-font-body); font-size: 11px; }
+.nf-band-edge { stroke: var(--vc-accent); stroke-dasharray: 3 3; }
+.nf-lane-sep { stroke: var(--vc-border); }
+.nf-lane-label { font-family: var(--vc-font-body); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+.nf-lane-label.is-ring { fill: var(--vc-text); }
+.nf-lane-label.is-quiet { fill: var(--vc-text-muted); }
+.nf-tick { stroke: var(--vc-border); }
+.nf-tick.is-major { stroke: var(--vc-border-strong); }
+.nf-time { fill: var(--vc-text-muted); font-family: var(--vc-font-code); font-size: 10px; }
+
+.nf-playhead line { stroke: var(--vc-text); stroke-width: 1.25; }
+.nf-clock { fill: var(--vc-text); font-family: var(--vc-font-code); font-size: 10px; }
+
+.nf-ev { cursor: pointer; outline: none; }
+.nf-ev > g { transition: transform var(--vc-dur-moderate) var(--vc-ease-expressive); }
+.nf-stem { stroke: var(--vc-border); stroke-width: 1; transition: all var(--vc-dur-moderate) var(--vc-ease-expressive); }
+.nf-dot { stroke: var(--vc-layer-2); stroke-width: 2; }
+.nf-ev--routine .nf-dot { fill: var(--nf-routine); }
+.nf-ev--exempt .nf-dot { fill: var(--nf-exempt); }
+.nf-ev--protected .nf-dot { fill: var(--nf-protected); }
+.nf-ev--critical .nf-dot { fill: var(--nf-critical); }
+.nf-ev.is-pending .nf-dot { fill: var(--vc-layer-3); stroke: var(--vc-border); }
+.nf-ev.is-pending .nf-ev-label { opacity: 0; }
+.nf-ev.is-quiet .nf-dot { fill-opacity: 0.45; }
+.nf-ev.is-from-muted .nf-dot { stroke: var(--vc-text-muted); stroke-dasharray: 2 2; }
+.nf-glyph { fill: var(--vc-bg); font-family: var(--vc-font-code); font-size: 9px; font-weight: 700; pointer-events: none; }
+.nf-ev.is-quiet .nf-glyph { fill: var(--vc-text); }
+.nf-ev-label { fill: var(--vc-text-body); font-family: var(--vc-font-code); font-size: 10px; pointer-events: none; }
+.nf-ev.is-quiet .nf-ev-label { fill: var(--vc-text-muted); }
+.nf-ripple { fill: none; stroke: transparent; stroke-width: 2; }
+.nf-ripple.is-pulse { animation: nf-ripple 0.9s var(--vc-ease-expressive); }
+@keyframes nf-ripple { 0% { r: 8; stroke: var(--vc-accent); stroke-opacity: 1; } 100% { r: 22; stroke: var(--vc-accent); stroke-opacity: 0; } }
+.nf-ev:hover .nf-dot, .nf-ev:focus-visible .nf-dot { r: 9; }
+.nf-ev:focus-visible .nf-ripple, .nf-ev.is-active .nf-ripple { stroke: var(--vc-text); r: 11; }
+
+.nf-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.75rem; color: var(--vc-text-muted); }
+.nf-key::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; vertical-align: -1px; }
+.nf-key--routine::before { background: var(--nf-routine); }
+.nf-key--exempt::before { background: var(--nf-exempt); }
+.nf-key--protected::before { background: var(--nf-protected); }
+.nf-key--critical::before { background: var(--nf-critical); }
+.nf-key--band::before { border-radius: 0; width: 14px; background: var(--vc-accent-soft); }
+
+/* ── Tallies ── */
+.nf-tallies { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 640px) { .nf-tallies { grid-template-columns: 1fr; } }
+.nf-tally { display: grid; gap: 6px; align-content: start; padding: 10px 12px; background: var(--vc-layer-2); border-top: 2px solid var(--vc-border); }
+.nf-tally--ring { border-top-color: var(--vc-accent); }
+.nf-tally-head { display: flex; justify-content: space-between; align-items: baseline; margin: 0;
+  font-size: 0.75rem; letter-spacing: var(--vc-label-tracking); text-transform: uppercase; color: var(--vc-text-muted); }
+.nf-count { font-family: var(--vc-font-code); font-size: 1.125rem; color: var(--vc-text); letter-spacing: 0; }
+.kw .nf-list { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.kw .nf-list > li { margin: 0; padding: 0; }
+.kw .nf-list > .nf-item { display: grid; grid-template-columns: 3.2em 1fr auto; gap: 8px; align-items: baseline;
+  padding: 5px 8px; border-left: 3px solid var(--nf-routine); background: var(--vc-layer-1);
+  font-size: 0.8125rem; line-height: 1.35; cursor: pointer; }
+.kw .nf-list > .nf-item:hover, .kw .nf-list > .nf-item:focus-visible { background: var(--vc-layer-3); outline: none; }
+.kw .nf-list > .nf-item--exempt { border-left-color: var(--nf-exempt); }
+.kw .nf-list > .nf-item--protected { border-left-color: var(--nf-protected); }
+.kw .nf-list > .nf-item--critical { border-left-color: var(--nf-critical); }
+.nf-tally--quiet .nf-item-text { color: var(--vc-text-muted); }
+.nf-item-time { font-family: var(--vc-font-code); font-size: 0.75rem; color: var(--vc-text-muted); }
+.nf-item-text { color: var(--vc-text-body); }
+.nf-item-chat { font-size: 0.75rem; color: var(--vc-text-subtle); text-align: right; }
+.kw .nf-list > .nf-empty { padding: 5px 8px; font-size: 0.8125rem; color: var(--vc-text-subtle); }
+
+/* ── Detail ── */
+.nf-detail { position: relative; display: flex; flex-wrap: wrap; gap: 12px 24px; padding: 12px 14px;
+  border: 1px solid var(--vc-border-subtle); border-left: 3px solid var(--vc-accent); background: var(--vc-layer-2); }
+.nf-detail[hidden] { display: none; }
+.nf-detail-main { flex: 1 1 300px; display: grid; gap: 6px; }
+.nf-detail-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 0; padding-right: 56px; color: var(--vc-text); }
+.nf-detail-meta { font-size: 0.8125rem; color: var(--vc-text-muted); }
+.nf-detail-rule { margin: 0; color: var(--vc-text); font-size: 0.875rem; }
+.nf-detail-now { margin: 0; color: var(--vc-text-muted); font-size: 0.8125rem; }
+.nf-badge { padding: 1px 8px; font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--vc-bg); }
+.nf-badge--routine { background: var(--nf-routine); }
+.nf-badge--exempt { background: var(--nf-exempt); }
+.nf-badge--protected { background: var(--nf-protected); color: var(--vc-text-on-accent); }
+.nf-badge--critical { background: var(--nf-critical); color: var(--vc-text-on-accent); }
+.nf-modes { flex: 0 1 auto; display: grid; grid-template-columns: repeat(3, minmax(96px, 1fr)); gap: 4px; align-self: center; }
+.nf-mode { display: grid; gap: 2px; padding: 6px 8px; background: var(--vc-layer-1); border-top: 2px solid var(--vc-border); }
+.nf-mode--ring { border-top-color: var(--vc-accent); }
+.nf-mode-name { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--vc-text-muted); }
+.nf-mode-out { font-size: 0.8125rem; color: var(--vc-text); }
+.nf-mode--quiet .nf-mode-out { color: var(--vc-text-muted); }
+.nf-close { position: absolute; top: 8px; right: 8px; padding: 2px 8px; border: 1px solid var(--vc-border);
+  background: transparent; color: var(--vc-text-muted); font: inherit; font-size: 0.75rem; cursor: pointer; }
+.nf-close:hover { color: var(--vc-text); border-color: var(--vc-accent); }
+.nf-close:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-ev > g, .nf-stem { transition: none; }
+}

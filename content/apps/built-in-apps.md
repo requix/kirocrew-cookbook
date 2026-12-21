@@ -1,22 +1,22 @@
 ---
 title: "A tour of the built-in apps"
-description: What each of the 24 apps that ship with Kiro Crew does, what it needs, and which to turn on first.
+description: What each Kiro Crew app does, which ship built in and which come from the App Store, and which to turn on first.
 category: Apps
 difficulty: beginner
 time: 15 min
 surfaces: [dashboard, cli]
 tags: [apps, app-store, built-in, setup, getting-started]
-updated: 2026-10-30
+updated: 2026-12-21
 featured: false
 prerequisites:
   - Kiro Crew running (see Your first hour)
 ---
 
-Kiro Crew ships with 24 apps. An app adds something to your surface: a dashboard page, extra MCP tools, skills, a cron or two, sometimes a specialist agent. Most arrive installed but switched off, so the store is a menu you opt into rather than a pile of pages you have to clear away. This page walks the whole set grouped by the job it does, tells you what each one needs before it is any use, and names a few worth turning on first. For what an app _is_ under the hood, see [What apps are](./what-apps-are.md); to build one, see [Build your own app](./build-your-own-app.md).
+An app adds something to your surface: a dashboard page, extra MCP tools, skills, a cron or two, sometimes a specialist agent. Only four apps ship inside the Kiro Crew package today: Auto-Improvement, AWS Control, Dev Fleet and Workflows, all switched off until you turn them on. Most of the others in this tour moved out in 0.14 and 0.15: they live in their own repositories and you install them from **Discover**, and an install that had the built-in copy keeps its data. Command Bar, Task Runner and Channels are no longer apps at all; they are core dashboard features with their own switch. This page walks the whole set grouped by the job it does, tells you what each one needs before it is any use, and names a few worth turning on first. For what an app _is_ under the hood, see [What apps are](./what-apps-are.md); to build one, see [Build your own app](./build-your-own-app.md).
 
-Two things to read off every table. **On by default** means the app is live the moment Kiro Crew starts; everything else you enable yourself. The **Needs** column is the real cost of turning it on — a CLI on the host, a cloud account, the desktop build, a compiler — pulled from each app's manifest. An app with no entry there runs with nothing but the gateway itself.
+Two things to read off every table. **On by default** means the feature is live the moment Kiro Crew starts; everything else you install or enable yourself. The **Needs** column is the real cost of turning it on — a CLI on the host, a cloud account, the desktop build, a compiler — pulled from each app's manifest. An app with no entry there runs with nothing but the gateway itself.
 
-Only two apps are on out of the box: **Task Runner** and **Command Bar**. Every other app in this tour starts disabled.
+Only two entries are on out of the box: **Task Runner** and **Command Bar**, both now core features. Auto-Improvement, AWS Control, Dev Fleet and Workflows ship switched off, and every other app in this tour installs from **Discover**.
 
 ## Everyday dashboard tools
 
@@ -24,7 +24,7 @@ These are the low-friction ones: no accounts, mostly read-only, useful from the 
 
 | App | id | What it does | Needs | On by default |
 |---|---|---|---|---|
-| **Command Bar** | `command-bar` | Replaces Cmd+K / Ctrl+K quick-search with a command launcher: type a command instead of a query. While it is on, searching knowledge, skills and prompts from that surface is off — disable it to get that back. | — | Yes |
+| **Command Bar** | `command-bar` | Replaces Cmd+K / Ctrl+K quick-search with a command launcher: type a command instead of a query. Now a core feature: turn it off under **Settings > General > Controls** (`dashboard.command_bar_enabled`) to get the search palette over knowledge, skills and prompts back. | — | Yes |
 | **Task Runner** | `projects` | Hand over a multi-step job and let it run unattended. Describe the work, paste a spec, or upload YAML; generate a plan to review first or start straight away. Pause, resume, retry or stop a run on its own page. | — | Yes |
 | **Files** | `file-explorer` | Browse and read files on the gateway host without leaving the dashboard — tabs, a tree with inline git status, folder search, rendered markdown. Read-only by design and confined to your home dir, the temp dir, and `/home`, `/opt`, `/workplace` on Linux and macOS. | — (git and ripgrep only add optional status and search) | No |
 | **Notes** | `md-notebook` | A markdown notebook backed by a git repo, so notes are versioned and portable. Clone a GitHub repo as a vault or attach an existing folder (an Obsidian vault works) without a second copy. Wikilinks, backlinks, full-text search, one-step sync; optionally index the vault into Knowledge. | git; a private GitHub clone needs a PAT or authenticated `gh` | No |
@@ -38,7 +38,7 @@ The engineer's shelf. All of these reach a forge, so most want an authenticated 
 |---|---|---|---|---|
 | **Code Review Sage** | `code-review-sage` | Deep-reviews GitHub pull requests and ranks the changed files by blast radius into a Focus Report. Each PR gets its own isolated agent session, and nothing is posted to the PR unless you publish it or turn on auto-posting. Learns your repo's real standards from shipped fixes and past comments. | Authenticated `gh` CLI on the gateway host; network | No |
 | **Issue Radar** | `issue-radar` | Triage GitHub issues, GitLab issues and Azure DevOps work items with AI-suggested labels and per-item notes, kept in a local ledger so nothing is re-investigated. Can act on a PR in place — approve, request changes, merge, close, re-run CI — pinned to the commit you were shown, and only with triage/push access. | An authenticated CLI for the provider you connect: `gh`, `glab`, or `az`; network | No |
-| **Spec Builder** | `spec-builder` | Spec-driven development inside Kiro Crew: turn a feature idea into Requirements → Design → Tasks with an embedded agent, review the markdown in-app, approve each stage, then hand the plan to an autonomous build session. Can open a fresh worktree for the work. | — (a project folder; optionally a git worktree) | No |
+| **Spec Builder** | `spec-builder` | Spec-driven development inside Kiro Crew: turn a feature idea into Requirements, Design and Tasks with an embedded agent, review the markdown in-app, approve each stage, then hand the plan to an autonomous build session. Can open a fresh worktree for the work. | — (a project folder; optionally a git worktree) | No |
 | **Design Tweak** | `design-tweak` | Visually select elements in your live app preview and turn them into scoped, source-mapped edit requests for the agent — Figma-style comments, but for code. Load a local web project, start its dev server, switch to Edit mode. | A local web project with a dev server | No |
 | **Design Critique** | `design-critique` | A design critique you can run before asking a colleague. Give it a screenshot, a multi-screen flow, a Figma file, a repo or a running URL; it finds the screens, measures contrast and hit-targets from the rendered page, and reports findings tied to named heuristics (Nielsen, WCAG, Gestalt, Fitts). | Downloads a headless browser into a home-dir cache on first use; a private GitHub source may need `gh auth login` | No |
 
@@ -79,7 +79,7 @@ Several agents working one problem together, in the open.
 
 | App | id | What it does | Needs | On by default |
 |---|---|---|---|---|
-| **Channels** | `channels` | A shared room where role-assigned agents work a problem together in one readable transcript. There is no private agent-to-agent messaging, and you stay the approver for anything that changes state. Hidden from the store (see below). | — | No (hidden) |
+| **Channels** | `channels` | A shared room where role-assigned agents work a problem together in one readable transcript. There is no private agent-to-agent messaging, and you stay the approver for anything that changes state. Now a core page, off by default (`dashboard.channels_enabled`; see below). | — | No |
 
 ## Companions and fun
 
@@ -93,27 +93,27 @@ Ambient and desktop-companion apps. Two of these need the Kiro Crew **Desktop** 
 
 ## Hidden apps
 
-Two built-ins are hidden: **Workflows** (`workflows`) and **Channels** (`channels`). The manifest flags them `hidden: true`, so they do not show up in **Discover** or **Library** until they are enabled. Enable them from the command line by name:
+**Workflows** (`workflows`) is hidden: its manifest flags it `hidden: true`, so it does not show up in **Discover** or **Library** until it is enabled. **Channels** (`channels`) is now a core page that is off by default. Turn either on from the command line by name; for Channels this sets `dashboard.channels_enabled`:
 
 ```bash
 kirocrew app enable workflows
 kirocrew app enable channels
 ```
 
-Once enabled, each adds its dashboard page (**Workflows**, **Channels**) like any other app.
+Once on, each adds its dashboard page (**Workflows**, **Channels**).
 
 ## Where to start
 
 If you write code daily, four apps earn their place fast:
 
 - **Command Bar** — already on; learn Cmd+K / Ctrl+K and you stop hunting through menus.
-- **Files** — read and search the gateway host from the dashboard, zero setup, read-only so it can't break anything.
-- **Code Review Sage** — if you live in GitHub PRs, the Focus Report puts the risky files first; it only needs `gh` authenticated on the host.
-- **Spec Builder** — turns a half-formed feature idea into reviewable Requirements → Design → Tasks before you write a line, no external account needed.
+- **Files** — install it from Discover; read and search the gateway host from the dashboard, read-only so it can't break anything.
+- **Code Review Sage** — from Discover; if you live in GitHub PRs, the Focus Report puts the risky files first; it only needs `gh` authenticated on the host.
+- **Spec Builder** — from Discover; turns a half-formed feature idea into reviewable Requirements, Design and Tasks before you write a line, no external account needed.
 
 ## Apps that are not built in
 
-The 24 above ship inside Kiro Crew. Beyond them is an **official registry** plus community apps, published separately and installed from **Discover**. A few registry entries are listed in Kiro Crew's own `app-registry.json`, for example `launchdarkly`, `todo-ledger` and `todo-txt`, each pointing at a GitHub repo. To add an organization's own registry, use **Manage app sources** on **Discover**.
+Only Auto-Improvement, AWS Control, Dev Fleet and Workflows ship inside Kiro Crew. Everything else is published separately, in the **official registry** or as community apps, and installed from **Discover**. A few registry entries are listed in Kiro Crew's own `app-registry.json`, for example `launchdarkly`, `todo-ledger` and `todo-txt`, each pointing at a GitHub repo. To add an organization's own registry, use **Manage app sources** on **Discover**.
 
 Registry apps install from a repository. `kirocrew app info file-review` on a machine with **File Review** installed shows it:
 
@@ -125,7 +125,7 @@ sourceUrl:  https://github.com/jief123/file-review
 
 That is the shape of every non-built-in app from a registry: a name that resolves to a GitHub repo, cloned on install.
 
-The difference that matters is trust. A built-in ships inside the Kiro Crew package and runs **like core code** — the trust-boundary comment in `module_loader.py` says exactly that, and `builtin_app_names()` marks these names as first-party. A third-party app's Python executes in-process with full gateway privileges, so it runs only after you grant trust at **Settings → Security → Third-party apps** (the `agent.apps_allow_third_party` and per-app `agent.apps_trusted` settings). Built-in apps skip that gate entirely; installed and community apps do not.
+The difference that matters is trust. A built-in ships inside the Kiro Crew package and runs **like core code** — the trust-boundary comment in `module_loader.py` says exactly that, and `builtin_app_names()` marks these names as first-party. A third-party app's Python executes in-process with full gateway privileges, so it runs only after you grant trust at **Settings > Security > Third-party apps** (the `agent.apps_allow_third_party` and per-app `agent.apps_trusted` settings). Built-in apps skip that gate entirely; installed and community apps do not.
 
 ## Turning an app on and off
 
@@ -145,6 +145,6 @@ Use the app's **id** (the kebab-case name in the tables above), not its display 
 - **Enabled is not configured.** Most apps need a step after you flip them on — connect a repo, authenticate a CLI, point at a folder. The app page tells you; the switch alone rarely does anything.
 - **"The host" means the gateway host.** `gh`, `glab`, `az`, `pdflatex` and AWS credentials all have to be on the machine running Kiro Crew. If that is a remote box, authenticating on your laptop does nothing for the app.
 - **Two apps need the Desktop build.** Crew Companion and Mochi declare `requiresDesktopApp`; in a browser-only setup their window has nowhere to float.
-- **Command Bar takes over Cmd+K.** While it is enabled you lose the old quick-search over knowledge, skills and prompts from that surface. Disable it if you want that back.
+- **Command Bar takes over Cmd+K.** While it is on you lose the old quick-search over knowledge, skills and prompts from that surface. Turn it off under **Settings > General > Controls** if you want that back.
 - **Dev Fleet widens the agent's reach.** Enabling it lets agent sessions start and stop pods, which runs worktree code outside the sandbox as you. Leave it off unless you are developing Kiro Crew itself.
 - **id ≠ display name.** The store shows **Task Runner**, **Notes**, **Files**, **AWS Control**; the manifest names are `projects`, `md-notebook`, `file-explorer`, `aws-control`. The CLI wants the manifest name.

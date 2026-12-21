@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 20 min
 surfaces: [dashboard, channels, cli]
 tags: [software-factory, agentic-coding, conductor-mode, work-ledger, worktree, governance]
-updated: 2026-11-22
+updated: 2026-12-21
 featured: true
 prerequisites:
   - Kiro Crew 0.13.0 or later
@@ -78,7 +78,7 @@ Work reaches a factory in two ways here:
 
 A conductor's items live in the **work ledger**. The conductor writes each item's title and its acceptance condition before dispatch. The worker writes back a status, a short summary, what it produced and, if it opened one, a pull request number. The conductor reads those fields, not the worker's transcript. A session that owns a ledger has **Crew board** in its session actions menu, which shows the items read-only.
 
-The acceptance condition is one of five kinds: `pr_checks`, `pr_merged`, `edition_check`, `file` or `human_approval`. There is no "run this command" kind, so "the tests pass" is expressed as `pr_checks` on the pull request, and CI's verdict counts.
+The acceptance condition is one of six kinds: `pr_checks`, `pr_merged`, `git_commit`, `edition_check`, `file` or `human_approval`. There is no "run this command" kind, so "the tests pass" is expressed as `pr_checks` on the pull request, and CI's verdict counts.
 
 ```flow
 - box: Work order (ledger item)

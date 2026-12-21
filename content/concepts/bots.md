@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 15 min
 surfaces: [dashboard, cli]
 tags: [bots, crewmates, memory, routing, agents]
-updated: 2026-12-02
+updated: 2026-12-21
 featured: true
 prerequisites:
   - Kiro Crew running (see Your first hour)
@@ -15,21 +15,54 @@ prerequisites:
 
 The default agent carries everything you teach it in one shared memory, works in your default workspace, and runs one standing conversation. That works until two jobs start fighting over it. You tell it your incident runbook and later its notes about a side project leak into an on-call answer. You want a build watcher that wakes on its own schedule without cluttering your main chat. You want one assistant that only reasons about Terraform and never about the frontend.
 
-A bot is a named assistant with its own memory store, so what it learns stays with it. The codebase still calls this object a **mate**, a **crew member**, or a **crewmate** in places — the config key is `crews`, and the routing tools say `member`. The dashboard and the product call them **Bots**. They are one entry in the `agents` map of `~/.kiro/crew/config.json`.
+A bot is a named assistant with its own memory store, so what it learns stays with it. The codebase still calls this object a **mate**, a **crew member**, or a **crewmate** in places — the code also says `crews`, and the routing tools say `member`. The dashboard and the product call them **Bots**. They are one entry in the `agents` map of `~/.kiro/crew/config.json`.
 
 ## What a bot is made of
 
-Creating a bot allocates one new thing — a memory store — and binds four existing things it points at: a workspace, an agent template, a default model, and a name.
+Creating a bot allocates one new thing, a memory store, and binds the things it points at: a name, an agent template, a workspace and a default model. Since 0.16 it can also have a Soul.
 
 | Part | What it controls | Where you set it |
 |---|---|---|
 | Name | Its identity everywhere: the roster row, its chat thread, `crew=` on a delegation | **New Bot** form (Bots page), or `kirocrew agent create --name` |
-| Agent template (`kiro_agent`) | The spec it boots from: system prompt, tools, MCP servers, permissions | **Built from** in the create form; `--kiro-agent` |
+| Agent template (`kiro_agent`) | The spec it boots from: system prompt, tools, MCP servers, permissions | Every new bot starts as the built-in `kirocrew` worker (the only template `--kiro-agent` accepts); add tools, servers and skills in its editor |
 | Memory store | The SQLite database holding its facts, rules, experiences and briefing | Allocated at creation; cannot be repointed or shared later |
 | Workspace | The folder it reads and writes | **Advanced settings**; `--workspace` |
 | Model | Default model for its sessions | **Model** control on the Profile card; `--model` |
+| Soul | Who the Bot is: its personality and how it talks | **Soul** section in the bot editor (0.16+) |
 
 A per-session model or reasoning-effort pick wins over the bot's defaults, and the bot's defaults win over the global ones.
+
+## Soul: the Bot's own voice (0.16+)
+
+Each Bot can have its own **Soul**: who the Bot is in your words, its personality and how it talks, up to 4,000 characters. Write it in the Soul section of the bot editor. The Bot reads its Soul as a description, not as rules, so its permanent rules come first.
+
+Turn on **This Soul sets how it talks** and the Bot replies the way its Soul says instead of following the reply style in Settings. Your reply language still applies. With the switch off, the Bot uses the Settings reply style like every other chat. Only the owner can write a Bot's Soul, and an empty Soul removes it.
+
+The Soul is different from the agent template's system prompt. The template sets what tools and capabilities the Bot has; the Soul sets its personality and how it talks. A concise technical Bot might have a Soul like "Answer in short paragraphs, no preamble, cite file paths". A friendly assistant might say "Warm and encouraging, explain steps, offer to help more".
+
+## Pause and measure a Bot (0.15+)
+
+### Pause a Bot
+
+**Pause**, beside Fresh start on a Bot's Profile card, asks you to confirm, then stops its current turn and running workers and holds its Heartbeat, check-ins, own schedules and waiting messages until you press **Resume**. A paused Bot's row on the Bots page shows **Paused**, and its Usage card tells the owner when it was paused.
+
+To pause or resume several Bots at once, the owner opens **Pause bots…** or **Resume bots…** at the end of the line that counts your Bots on the Bots page, ticks the Bots in the dialog, and confirms. Each paused Bot's row shows **Paused**.
+
+Use pause when you need to stop everything a Bot is doing without deleting it: during an incident, while you rethink its goals, or when you are on vacation and do not want it working unsupervised.
+
+### Bot usage
+
+A Bot's Profile tab has a **Credits used** row. Tapping it opens a page with the Credits used card and a Usage card. The Usage card totals credits or cost, model calls, input tokens and output tokens across the Bot's own chat, its worker sessions and its scheduled jobs. Choose **Today**, **7 days** or **30 days**, and the card shows **Not reported** for any value it did not measure. A **By model** list breaks down what each model cost.
+
+### Bot faces
+
+The owner can press the face on a Bot's Profile card to open **Edit avatar**. **Apply** saves the new avatar without opening the bot editor.
+
+Settings > Display > Bots > **Bot status mark** sets how a Bot's face shows its state. **Moving dot**, the default, circles the face while a Bot is on watch. **Colored dot** is one still dot whose color shows whether the Bot is working, needs you, has failed or is on watch. The choice is saved on this browser only.
+
+### Conversation starters
+
+The owner can set up to four **Conversation starters** in a Bot's Profile settings. The Bot's empty chat shows them as buttons that send that prompt as the first message. Use them to give new users a quick way in without having to know what to ask.
 
 ## The conductor/worker split
 
@@ -47,13 +80,13 @@ The conductor has no `spawn_run` or subagent tools. It hands work to worker sess
 
 Workers do not split work further by default. Turn on **Workers can conduct** on the Profile card (off by default) and a worker can break its task into tracked items for more of the bot's workers. The cap above still applies.
 
-Since 0.14.0 a bot's sessions appear in your Sessions list, inside the bot's folder. To hide them, turn off **Show <name> in my Sessions** at the top of the bot's **Sessions** tab. Settings > Chat > Sessions has **Show all bots in my Sessions** for the global choice.
+A bot's sessions are listed on its own **Sessions** tab. To also show them in your Sessions list, inside the bot's folder, turn on **Show <name>'s sessions in Sessions** at the top of that tab (off by default since 0.15). Settings > Chat > Sessions has **Show every bot's sessions in Sessions** for the global choice.
 
 ## How work reaches a bot
 
 There are four ways, and they are not interchangeable.
 
-**Its own chat.** Opening a bot on the Bots page opens one durable, pinned thread — the same thread every time, with its history, surviving gateway restarts. This is the point of a bot over an ordinary session: the context you built with it is where you left it. The Bots page is the main home for these threads, and the bot's sessions also show in your Sessions list unless you turn that off (see the conductor/worker split above).
+**Its own chat.** Opening a bot on the Bots page opens one durable, pinned thread — the same thread every time, with its history, surviving gateway restarts. This is the point of a bot over an ordinary session: the context you built with it is where you left it. The Bots page is the main home for these threads, and the bot's sessions show in your Sessions list only if you turn that on (see the conductor/worker split above).
 
 **Routing by triggers.** An orchestrating agent reads the roster and decides where a task belongs. Triggers are comma-separated phrases; a phrase scores as the fraction of its own words present in the task text, and a bot scores as its best phrase. Anything below a 0.7 overlap is not a match. A phrase prefixed with `!` is a negative — if all its words appear, that bot is excluded. A phrase prefixed with `=` must match case exactly (`=Excel` fires on "Excel", not "excel").
 
@@ -106,7 +139,7 @@ What goes on the dashboard:
 - What came out — accepted, rejected, still in flight
 - What it needs from you — blocked tasks, open questions, and the lines the bot itself wants you to act on
 
-The bot updates this page using `dashboard_write` and `dashboard_save`. To keep a copy, use **Download as HTML** on the Dashboard tab. It saves the page as one file that opens offline. The chat stays focused on findings, handoffs, and questions that need your attention. When you want to inspect activities, the related sessions are available to review.
+The bot updates this page using `dashboard_write` and `dashboard_save`. To keep a copy, use **Download as HTML** on the Dashboard tab. It saves the page as one file that opens offline. The **Refresh** button beside Download asks the Bot to update its page, and a line above the page says when the Bot last wrote a value. The chat stays focused on findings, handoffs, and questions that need your attention. When you want to inspect activities, the related sessions are available to review.
 
 ## Capability changes and how you approve them
 
@@ -135,7 +168,7 @@ A bot that owns one repo, watches CI, and keeps its notes out of your main memor
 
 ### 1. Open the Bots page
 
-In the dashboard, open **Bots** (the left-rail row under Sessions, route `/members`). On an empty roster press **Create your first Bot**; otherwise use **New Bot** from the roster header's **Add…** menu.
+In the dashboard, open **Bots** (the left-rail row under Sessions, route `/members`). On an empty roster press **Create your first bot**; otherwise use **New bot** from the **+** menu in the roster header.
 
 ### 2. Name it and open Advanced settings
 
@@ -143,7 +176,7 @@ Enter a name — `build-watcher`. Press **Edit avatar** if you want a distinct f
 
 ### 3. Pick its workspace and set triggers
 
-Under Advanced, set **Built from** to a template (leave it as `kirocrew` unless you have a reason). The **workspace** is a named Kiro Crew workspace: the folder that holds its notes and files. Then give it **triggers** that route build work to it:
+Every new bot starts as the built-in `kirocrew` worker. Under Advanced, the **workspace** is a named Kiro Crew workspace: the folder that holds its notes and files. Then give it **triggers** that route build work to it:
 
 ```text
 ci, build, pipeline, failing test, broken build
@@ -192,7 +225,7 @@ Or open its own thread on the Bots page and talk to it directly.
 - **`agent=` is not `crew=`.** `spawn_run(agent="build-watcher")` runs the template on the caller's memory, silently. Only `crew=` moves the run onto the bot's store. This is the most common way one bot's work lands in the wrong memory.
 - **No triggers means no auto-routing.** A bot with empty triggers is omitted from the roster and never ranked. You can still reach it by name with `crew=`; triggers only steer automatic selection.
 - **The memory store is permanent.** You cannot repoint or share a bot's store after creation.
-- **Deleting keeps the data.** **Delete mate** unbinds the bot from new sessions but keeps its workspace, memory store and past transcripts. Advanced settings in the New bot dialog can take over that memory later.
+- **Deleting keeps the data.** **Delete bot** removes the bot, its picture and its goal check-ins, but keeps its workspace, memory store and past chats. Advanced settings in the New bot dialog can take over that memory later.
 - **A capability card only lets the bot ask.** Enabling the tool-request preview does not grant anything. Each tool still needs its own approval card, and the bot never gets its workspace, store or template that way.
 
 For the memory model behind all this, see [make-it-remember](../recipes/make-it-remember.md). For the layer bots sit on, see [what-kirocrew-is](what-kirocrew-is.md).

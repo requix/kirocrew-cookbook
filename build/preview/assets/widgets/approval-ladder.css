@@ -1,0 +1,117 @@
+/* Who says yes to each step: controls, a mode card, three tallies, a checkpoint grid,
+   a detail strip and the verdict. Outcomes: blocked = error, ran = accent, asked = warning. */
+
+[data-widget="approval-ladder"] {
+  --al-blocked: var(--vc-error); --al-ran: var(--vc-accent); --al-asked: var(--vc-warning);
+}
+.al-body { gap: 14px; line-height: 1.4; }
+
+/* ── Controls ── */
+.al-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; }
+.al-control { display: grid; gap: 6px; }
+.al-control .kw-label { margin: 0; }
+.al-control--switch { padding-bottom: 6px; }
+
+/* ── Mode card ── */
+.al-mode { display: flex; flex-wrap: wrap; gap: 10px 24px; padding: 10px 14px;
+  background: var(--vc-layer-2); border-left: 3px solid var(--vc-accent); }
+.al-mode-main { flex: 1 1 280px; display: grid; gap: 6px; align-content: center; }
+.al-mode-desc { margin: 0; color: var(--vc-text); font-size: 0.9375rem; }
+.al-link-note { margin: 0; padding: 6px 8px; font-size: 0.8125rem; color: var(--vc-text);
+  background: var(--vc-layer-1); border-left: 3px solid var(--al-asked); }
+.al-link-note[hidden] { display: none; }
+.al-facts { display: grid; grid-template-columns: repeat(2, minmax(130px, auto)); gap: 4px 16px; margin: 0; align-content: center; }
+.al-fact { display: grid; gap: 1px; }
+.al-fact dt { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--vc-text-muted); }
+.al-fact dd { margin: 0; font-size: 0.8125rem; color: var(--vc-text); }
+
+/* ── Tallies ── */
+.al-tallies { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--vc-border-subtle); }
+.al-tally { display: flex; align-items: baseline; gap: 10px; padding: 10px 14px; border: 0; border-top: 2px solid var(--vc-border);
+  background: var(--vc-layer-2); color: var(--vc-text-muted); font: inherit; text-align: left; cursor: pointer;
+  transition: background var(--vc-dur-fast) var(--vc-ease-productive); }
+.al-tally:hover { background: var(--vc-layer-3); }
+.al-tally:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: -2px; }
+.al-tally--blocked { border-top-color: var(--al-blocked); }
+.al-tally--ran { border-top-color: var(--al-ran); }
+.al-tally--asked { border-top-color: var(--al-asked); }
+.al-tally.is-on { background: var(--vc-layer-3); box-shadow: inset 0 -2px 0 var(--vc-text); }
+.al-count { font-family: var(--vc-font-code); font-size: 1.5rem; line-height: 1; color: var(--vc-text); }
+.al-tally-label { font-size: 0.8125rem; }
+@media (max-width: 560px) { .al-tally { flex-direction: column; gap: 2px; padding: 8px 10px; } }
+
+/* ── Grid ── */
+.al-stage { display: grid; gap: 8px; }
+.al-svg { width: 100%; height: auto; display: block; background: var(--vc-layer-2); border: 1px solid var(--vc-border-subtle); }
+.al-task { fill: var(--vc-text-muted); font-family: var(--vc-font-body); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; }
+.al-task-text { fill: var(--vc-text); font-family: var(--vc-font-body); font-size: 13px; }
+.al-col-band { fill: var(--vc-layer-1); transition: fill-opacity var(--vc-dur-moderate) var(--vc-ease-productive); }
+.al-col-label { fill: var(--vc-text); font-family: var(--vc-font-body); font-size: 11px; transition: fill var(--vc-dur-moderate) var(--vc-ease-productive); }
+.al-col.is-off .al-col-band { fill-opacity: 0; }
+.al-col.is-off .al-col-label { fill: var(--vc-text-subtle); text-decoration: line-through; }
+.al-col--you .al-col-band { fill: var(--vc-accent-soft); fill-opacity: 0.35; }
+
+.al-row { cursor: pointer; outline: none; transition: opacity var(--vc-dur-moderate) var(--vc-ease-productive); }
+.al-row-hit { fill: transparent; }
+.al-row:hover .al-row-hit, .al-row:focus-visible .al-row-hit { fill: var(--vc-layer-3); fill-opacity: 0.6; }
+.al-row.is-active .al-row-hit { fill: var(--vc-layer-3); stroke: var(--vc-border-strong); }
+.al-row.is-dim { opacity: 0.28; }
+.al-call { fill: var(--vc-text-body); font-family: var(--vc-font-code); font-size: 11px; }
+.al-track { stroke: var(--vc-border); stroke-width: 1; stroke-dasharray: 2 3; }
+.al-trail { stroke-width: 2; stroke: var(--vc-border-strong);
+  transition: stroke-dashoffset 0.55s var(--vc-ease-expressive), stroke var(--vc-dur-moderate); }
+.al-row.is-blocked .al-trail { stroke: var(--al-blocked); }
+.al-row.is-ran .al-trail { stroke: var(--al-ran); }
+.al-row.is-asked .al-trail { stroke: var(--al-asked); }
+.al-pin { fill: var(--vc-layer-2); stroke: var(--vc-border-strong); stroke-width: 1; transition: opacity var(--vc-dur-moderate); }
+.al-pin.is-passed { fill: var(--vc-text-muted); stroke: none; }
+.al-pin.is-beyond { opacity: 0.35; }
+.al-marker { transition: transform 0.55s var(--vc-ease-expressive); }
+.al-marker-dot { fill: var(--vc-layer-3); stroke: var(--vc-border-strong); stroke-width: 1.5; }
+.al-row.is-blocked .al-marker-dot { fill: var(--al-blocked); stroke: none; }
+.al-row.is-ran .al-marker-dot { fill: var(--al-ran); stroke: none; }
+.al-row.is-asked .al-marker-dot { fill: var(--al-asked); stroke: none; }
+.al-row.is-pending .al-marker-dot { fill: var(--vc-text-muted); stroke: none; }
+.al-glyph { fill: none; stroke: var(--vc-text-on-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.al-glyph-q { fill: var(--vc-bg); font-family: var(--vc-font-code); font-size: 12px; font-weight: 700; }
+
+.al-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.75rem; color: var(--vc-text-muted); }
+.al-key::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; vertical-align: -1px; }
+.al-key--blocked::before { background: var(--al-blocked); }
+.al-key--ran::before { background: var(--al-ran); }
+.al-key--asked::before { background: var(--al-asked); }
+.al-key--off::before { border-radius: 0; width: 14px; height: 1px; vertical-align: 3px; background: var(--vc-text-subtle); }
+
+/* ── Detail ── */
+.al-detail { position: relative; display: flex; flex-wrap: wrap; gap: 12px 24px; padding: 12px 14px;
+  border: 1px solid var(--vc-border-subtle); border-left: 3px solid var(--vc-accent); background: var(--vc-layer-2); }
+.al-detail[hidden] { display: none; }
+.al-detail-main { flex: 1 1 300px; display: grid; gap: 6px; align-content: start; }
+.al-detail-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 0; padding-right: 56px; }
+.al-detail-head code { font-family: var(--vc-font-code); font-size: 0.875rem; color: var(--vc-text); background: none; padding: 0; }
+.al-detail-rule { margin: 0; color: var(--vc-text); font-size: 0.875rem; }
+.al-detail-note { margin: 0; color: var(--vc-text-body); font-size: 0.8125rem; }
+.al-detail-now { margin: 0; color: var(--vc-text-muted); font-size: 0.8125rem; }
+.al-badge { padding: 1px 8px; font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.05em; background: var(--vc-layer-3); color: var(--vc-text); }
+.al-badge--floor { background: var(--al-blocked); color: var(--vc-text-on-accent); }
+.al-badge--crew_read { background: var(--vc-accent-soft); color: var(--vc-accent-text); }
+.al-cells { flex: 1 1 360px; display: grid; grid-template-columns: repeat(5, minmax(64px, 1fr)); gap: 4px; align-self: center; }
+@media (max-width: 560px) { .al-cells { grid-template-columns: repeat(3, 1fr); } }
+.al-cell { display: grid; gap: 2px; padding: 6px 8px; background: var(--vc-layer-1); border-top: 2px solid var(--vc-border); }
+.al-cell--blocked { border-top-color: var(--al-blocked); }
+.al-cell--ran { border-top-color: var(--al-ran); }
+.al-cell--asked { border-top-color: var(--al-asked); }
+.al-cell.is-current { background: var(--vc-layer-3); outline: 1px solid var(--vc-border-strong); }
+.al-cell-name { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--vc-text-muted); }
+.al-cell-out { font-size: 0.8125rem; color: var(--vc-text); }
+.al-close { position: absolute; top: 8px; right: 8px; padding: 2px 8px; border: 1px solid var(--vc-border);
+  background: transparent; color: var(--vc-text-muted); font: inherit; font-size: 0.75rem; cursor: pointer; }
+.al-close:hover { color: var(--vc-text); border-color: var(--vc-accent); }
+.al-close:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .al-trail, .al-marker, .al-row, .al-col-band, .al-col-label { transition: none; }
+}
+
+/* The page prose gives p margins; keep the detail strip tight. */
+.kw .al-detail p { margin: 0; }

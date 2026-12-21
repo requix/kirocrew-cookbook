@@ -6,7 +6,7 @@ difficulty: beginner
 time: 5 min
 surfaces: [dashboard]
 tags: [navigation, dashboard, where-is, experimental]
-updated: 2026-10-31
+updated: 2026-12-21
 featured: true
 layout: wide
 ---
@@ -26,12 +26,12 @@ Some Kiro Crew names differ from the words people search for. The search box abo
 | You may call it | Kiro Crew calls it | Where |
 |---|---|---|
 | Working directory, cwd | Project | The folder name under the message box |
-| Bot, crewmate, crew member | Bot | **Customize → Bots** |
-| Sign in to GitHub, Google, Notion | Connections | **Settings → Connections** |
-| Agent config, agent JSON | Custom agents | **Customize → Custom agents** |
-| Rules, instructions | Steering | **Customize → Steering** |
+| Bot, crewmate, crew member | Bot | **Customize > Bots** |
+| Sign in to GitHub, Google, Notion | Connections | **Settings > Connections** |
+| Agent config, agent JSON | Custom agents | **Customize > Custom agents** |
+| Rules, instructions | Steering | **Customize > Steering** |
 | Permissions, auto-approve | Approval mode | The **Normal** button in the message box |
-| A long unattended job | Task Runner | Left sidebar, under **Apps** |
+| A long unattended job | Task Runner | Left sidebar |
 | Run history of a job | Executions | **Schedule** |
 
 ## Why things hide
@@ -42,17 +42,17 @@ Every task on this page is there for one of five reasons, shown as a tag on each
 |---|---|
 | Behind a menu | **Skill** and **Upload file** live in **Add files & options**, the **+** in the message box |
 | Shows only sometimes | The memory mode button is there only before the first message of a chat |
-| Needs a switch first | Some features need a switch turned on first (check **Settings → Developer**) |
+| Needs a switch first | Some features need a switch turned on first (check **Settings > Developer**) |
 | Has another name | The working directory is called **Project** |
-| Deep in Settings or Customize | Reply length is **Settings → Chat → Transcript → Response Verbosity** |
+| Deep in Settings or Customize | Reply length is **Settings > Chat > Transcript > Response Verbosity** |
 
 Things you can see on the first screen, like **New**, **Settings** or the search bar, are not on this page.
 
 ## Faster ways to get there
 
-- **Search.** Press Cmd+K on a Mac or Ctrl+K elsewhere. It searches sessions, files and commands. With the **Command Bar** app on, which it is by default, the same keys open a launcher for commands, pages and settings.
+- **Search.** Press Cmd+K on a Mac or Ctrl+K elsewhere. It searches sessions, files and commands. With the **Command Bar** on, which it is by default, the same keys open a launcher for commands, pages and settings.
 - **Ask the agent.** In a dashboard chat, ask "where is the approval-mode picker?" or "how do I change the working directory?". The agent looks the control up in the same map this page uses, and it can point at it in your own tab. Each answer above has a question ready to copy.
-- **Keys.** **Settings → Shortcuts** lists the keyboard shortcuts.
+- **Keys.** **Settings > Shortcuts** lists the keyboard shortcuts.
 
 ## Every answer in one table
 

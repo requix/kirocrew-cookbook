@@ -1,0 +1,107 @@
+/* One turn from your app: scenario chips, three stats, a three-lane sequence diagram,
+   a detail strip and the verdict. App calls = accent, owner calls = warning,
+   events = info, held events = muted dashed. */
+
+[data-widget="turn-timeline"] {
+  --tt-app: var(--vc-accent); --tt-owner: var(--vc-warning); --tt-event: var(--vc-info); --tt-crew: var(--vc-text-muted);
+}
+.tt-body { gap: 14px; line-height: 1.4; }
+
+/* ── Controls ── */
+.tt-controls { display: grid; gap: 6px; }
+.tt-controls .kw-label { margin: 0; }
+.tt-desc { margin: 2px 0 0; color: var(--vc-text); font-size: 0.875rem; }
+
+/* ── Stats ── */
+.tt-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--vc-border-subtle); }
+.tt-stat { display: flex; align-items: baseline; gap: 10px; padding: 10px 14px; background: var(--vc-layer-2);
+  border-top: 2px solid var(--vc-border); }
+.tt-stat:nth-child(1) { border-top-color: var(--tt-event); }
+.tt-stat:nth-child(2) { border-top-color: var(--tt-app); }
+.tt-stat-value { font-family: var(--vc-font-code); font-size: 1.375rem; line-height: 1; color: var(--vc-text); }
+code.tt-stat-result { font-size: 1rem; background: none; padding: 0; border: 0; }
+.tt-stat:nth-child(3):has([data-result="completed"]) { border-top-color: var(--vc-success); }
+.tt-stat:nth-child(3):has([data-result="cancelled"]) { border-top-color: var(--vc-error); }
+.tt-stat-label { font-size: 0.8125rem; color: var(--vc-text-muted); }
+@media (max-width: 560px) { .tt-stat { flex-direction: column; gap: 2px; padding: 8px 10px; } }
+
+/* ── Diagram ── */
+.tt-stage { display: grid; gap: 8px; }
+.tt-svg { width: 100%; height: auto; display: block; background: var(--vc-layer-2); border: 1px solid var(--vc-border-subtle); }
+.tt-lane-label { fill: var(--vc-text); font-family: var(--vc-font-body); font-size: 12px; font-weight: 600; }
+.tt-lane-hint { fill: var(--vc-text-muted); font-family: var(--vc-font-body); font-size: 10px; }
+.tt-lifeline { stroke: var(--vc-border-strong); stroke-width: 1; stroke-dasharray: 2 4; }
+.tt-stream { fill: var(--vc-accent-soft); stroke: var(--tt-app); stroke-width: 1; }
+
+.tt-row { cursor: pointer; outline: none; transition: opacity var(--vc-dur-moderate) var(--vc-ease-productive); }
+.tt-row-hit { fill: transparent; }
+.tt-row:hover .tt-row-hit, .tt-row:focus-visible .tt-row-hit { fill: var(--vc-layer-3); fill-opacity: 0.6; }
+.tt-row:focus-visible .tt-row-hit { stroke: var(--vc-focus); stroke-width: 1.5; }
+.tt-row.is-active .tt-row-hit { fill: var(--vc-layer-3); stroke: var(--vc-border-strong); }
+.tt-row.is-hidden { opacity: 0; }
+.tt-row.is-now .tt-row-hit { fill: var(--vc-accent-soft); fill-opacity: 0.35; }
+
+.tt-line { stroke-width: 1.5; }
+.tt-arrow--app .tt-line { stroke: var(--tt-app); }
+.tt-arrow--app .tt-head { fill: var(--tt-app); }
+.tt-arrow--owner .tt-line { stroke: var(--tt-owner); }
+.tt-arrow--owner .tt-head { fill: var(--tt-owner); }
+.tt-arrow--reply .tt-line { stroke: var(--tt-crew); }
+.tt-arrow--reply .tt-head { fill: var(--tt-crew); }
+.tt-arrow--event .tt-line { stroke: var(--tt-event); stroke-dasharray: 5 3; }
+.tt-arrow--event .tt-head { fill: var(--tt-event); }
+.tt-arrow--held .tt-line { stroke: var(--vc-text-subtle); stroke-dasharray: 2 3; }
+.tt-arrow--held .tt-head { fill: var(--vc-text-subtle); }
+.tt-arrow-label { fill: var(--vc-text-body); font-family: var(--vc-font-code); font-size: 10px; }
+.tt-row--event .tt-arrow-label { fill: var(--vc-text); font-size: 11px; }
+.tt-row.is-held .tt-arrow-label { fill: var(--vc-text-subtle); }
+.tt-seq-box { fill: var(--vc-layer-1); stroke: var(--tt-event); stroke-width: 1; }
+.tt-row.is-held .tt-seq-box { stroke: var(--vc-text-subtle); }
+.tt-seq { fill: var(--vc-text); font-family: var(--vc-font-code); font-size: 9px; }
+.tt-cross { stroke: var(--vc-error); stroke-width: 2; stroke-linecap: round; fill: none; }
+.tt-closed-label { fill: var(--vc-error); font-family: var(--vc-font-body); font-size: 11px; }
+
+.tt-packet { fill: var(--vc-text); opacity: 0; transition: transform 0.5s var(--vc-ease-expressive), opacity var(--vc-dur-fast); }
+.tt-row.is-now .tt-packet { opacity: 1; }
+
+.tt-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.75rem; color: var(--vc-text-muted); }
+.tt-key::before { content: ""; display: inline-block; width: 18px; height: 0; margin-right: 6px; vertical-align: 3px;
+  border-top: 2px solid var(--tt-app); }
+.tt-key--event::before { border-top: 2px dashed var(--tt-event); }
+.tt-key--held::before { border-top: 2px dotted var(--vc-text-subtle); }
+.tt-key--stream::before { width: 8px; height: 12px; vertical-align: -2px; border: 1px solid var(--tt-app); background: var(--vc-accent-soft); }
+
+/* ── Detail ── */
+.tt-hint { margin: 0; font-size: 0.8125rem; color: var(--vc-text-muted); }
+.tt-hint[hidden] { display: none; }
+.tt-detail { position: relative; padding: 12px 14px; border: 1px solid var(--vc-border-subtle);
+  border-left: 3px solid var(--tt-event); background: var(--vc-layer-2); }
+.tt-detail[hidden] { display: none; }
+.tt-detail-main { display: grid; gap: 8px; }
+.tt-detail-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 0; padding-right: 56px; }
+.tt-detail-head code { font-family: var(--vc-font-code); font-size: 0.875rem; color: var(--vc-text); background: none; padding: 0; border: 0; }
+.tt-detail-main-text { margin: 0; color: var(--vc-text); font-size: 0.875rem; }
+.tt-detail-note { margin: 0; color: var(--vc-text-body); font-size: 0.8125rem; }
+.tt-detail-note--held { padding: 6px 8px; background: var(--vc-layer-1); border-left: 3px solid var(--vc-text-subtle); }
+.tt-detail-cause { margin: 0; color: var(--vc-text-muted); font-size: 0.8125rem; }
+.tt-detail-cause code { font-family: var(--vc-font-code); font-size: 0.8125rem; color: var(--vc-text); background: none; padding: 0; border: 0; }
+.tt-badge { padding: 1px 8px; font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.05em; background: var(--vc-layer-3); color: var(--vc-text); }
+.tt-badge--app { background: var(--vc-accent-soft); color: var(--vc-accent-text); }
+.tt-badge--owner { background: var(--tt-owner); color: var(--vc-bg); }
+.tt-badge--event { background: var(--tt-event); color: var(--vc-bg); }
+.kw .tt-fields { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 0; }
+.kw .tt-field { display: contents; }
+.kw .tt-field > dt { font-size: 0.75rem; color: var(--vc-text-muted); font-family: var(--vc-font-code); }
+.kw .tt-field > dd { margin: 0; min-width: 0; }
+.kw .tt-field > dd code { font-family: var(--vc-font-code); font-size: 0.8125rem; color: var(--vc-text); background: none;
+  padding: 0; border: 0; overflow-wrap: anywhere; }
+.tt-close { position: absolute; top: 8px; right: 8px; padding: 2px 8px; border: 1px solid var(--vc-border);
+  background: transparent; color: var(--vc-text-muted); font: inherit; font-size: 0.75rem; cursor: pointer; }
+.tt-close:hover { color: var(--vc-text); border-color: var(--vc-accent); }
+.tt-close:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-row, .tt-packet { transition: none; }
+}
+.kw code.tt-stat-result { white-space: nowrap; background: none; border: 0; padding: 0; }
+.kw .tt-detail p { margin: 0; }

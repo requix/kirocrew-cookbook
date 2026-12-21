@@ -34,7 +34,7 @@ paths:
 
 A hands-on guide to running Kiro Crew for real work. Not reference docs — recipes.
 
-Each recipe is one shape: **problem → steps → verify → gotchas.** You can read one and do the thing. You do not need to read them in order.
+Each recipe is one shape: **problem, steps, verify, gotchas.** You can read one and do the thing. You do not need to read them in order.
 
 ## Pick your path
 
@@ -48,7 +48,7 @@ Each recipe is one shape: **problem → steps → verify → gotchas.** You can 
 1. **[Install Kiro Crew step by step](./start/install.md)** — every prerequisite, the installer, the gateway, keeping it running.
 2. **[Your first hour](./start/first-hour.md)** — install, open the dashboard, get one useful task done.
 3. **[Bring your Kiro setup](./start/bring-your-kiro-setup.md)** — steering, agents, skills, MCP servers and hooks from Kiro CLI or IDE.
-4. **[What's new in 0.13](./start/whats-new-0.13.md)** — conductor mode, answering from anywhere, safety you can review.
+4. **[What's new in 0.16](./start/whats-new-0.16.md)** — Bot Soul, Do not disturb, the agent's browser and what else changed.
 
 ## Concepts
 

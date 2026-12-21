@@ -6,7 +6,7 @@ difficulty: advanced
 time: 60 min
 surfaces: [dashboard, cli]
 tags: [apps, app-kit, scaffold, agent, cron, vite]
-updated: 2026-10-30
+updated: 2026-12-21
 featured: true
 prerequisites:
   - Kiro Crew running, gateway up
@@ -24,7 +24,7 @@ The example is `standup-notes`. It writes your daily standup from a project's gi
 | 2 | A dashboard page with one button | Yes, 22.12+ |
 | 3 | A cron that runs on weekday mornings | No |
 
-The files below start from what `kirocrew app init` writes in Kiro Crew 0.11.0, edited for the task. The manifest checks were run against that release's own validator.
+The files below start from what `kirocrew app init` writes in Kiro Crew 0.16.1, edited for the task. Both manifests on this page pass that release's own validator.
 
 ## Level 1: agent and skill
 
@@ -148,12 +148,12 @@ Kiro Crew will not enable an app that is not built in until you trust it. That h
 kirocrew app enable standup-notes
 ```
 
-It refuses with `blocked by execution policy: third-party app execution is disabled; trust this app alone in Settings (agent.apps_trusted), or set agent.apps_allow_third_party=true ...`.
+It refuses with `blocked by execution policy: third-party app execution is disabled; trust this app alone from the dashboard's App Store, whose install, update and enable prompts ask for it (agent.apps_trusted), or set agent.apps_allow_third_party=true ...`.
 
 Now trust it. You have two ways:
 
 - **This app only.** In the dashboard, open **Library**, find **Standup Notes** and turn it on. The refusal comes back as a consent dialog that names what the app gets. Confirming it trusts this one app and retries the enable.
-- **Every third-party app.** Turn on **Trust every third-party app** in **Settings → Security → Third-party apps**. This covers every app you install from now on, so prefer the first way.
+- **Every third-party app.** Turn on **Trust every third-party app** in **Settings > Security > Third-party apps**. This covers every app you install from now on, so prefer the first way.
 
 Risk: a trusted app's Python, backend and install scripts run inside the gateway process, with no sandbox. Trust only code you have read.
 
@@ -293,7 +293,7 @@ Add a `ui` block to `app.json`, beside the other keys:
 }
 ```
 
-`entry` is relative to `ui/`. The page needs no `permissions` entry. `openChat` does not call a gateway API: it leaves a launch request for the chat page and moves you there. You only declare `permissions.api` and `permissions.events` when the page calls an API path or listens for an event; the SDK throws on any you did not declare. `icon` only works for built-in apps; an installed app's sidebar row shows a generic icon.
+`entry` is relative to `ui/`. The page needs no `permissions` entry. `openChat` does not call a gateway API: it leaves a launch request for the chat page and moves you there. You only declare `permissions.api` and `permissions.events` when the page calls an API path or listens for an event; the SDK throws on any you did not declare. `icon` only works for built-in apps; an installed app's sidebar row shows the image at `iconPath` instead (here the placeholder icon).
 
 ### 5. Build
 
@@ -307,14 +307,13 @@ Check: `ls ~/apps/standup-notes/ui/dist/index.mjs` finds the bundle.
 
 ### 6. Install the new version
 
-Kiro Crew runs the installed copy, so it does not see your edits yet. `kirocrew app install` refuses an app that is already installed, so uninstall and install again:
+Kiro Crew runs the installed copy, so it does not see your edits yet. `kirocrew app install` refuses an app that is already installed. Update it in place instead, from the folder you installed it from:
 
 ```bash
-kirocrew app uninstall standup-notes
-kirocrew app install ~/apps/standup-notes
+kirocrew app update standup-notes
 ```
 
-Uninstall keeps the app's `data/` folder, but it also removes the trust grant. So turn the app on again from **Library** and confirm the consent dialog, as in Level 1 step 7.
+This needs the gateway running. It replaces the app's files, keeps its `data/` folder, its trust and whether it was enabled, and starts it again. If you uninstall and install instead, the trust grant is removed, and you turn the app on again from **Library** and confirm the consent dialog, as in Level 1 step 7.
 
 Check:
 
@@ -379,11 +378,10 @@ What each cron field does:
 ### 2. Install the new version
 
 ```bash
-kirocrew app uninstall standup-notes
-kirocrew app install ~/apps/standup-notes
+kirocrew app update standup-notes
 ```
 
-Turn it on again from **Library** and confirm the consent dialog. The cron is registered when the app is enabled.
+The update registers the new cron with the running scheduler. If you uninstalled and installed instead, turn the app on again from **Library** and confirm the consent dialog; the cron is registered when the app is enabled.
 
 ### 3. Run it once now
 
@@ -430,11 +428,11 @@ ok = verify_proxy_request(
 )
 ```
 
-It fails closed: no secret, a missing or malformed header, a timestamp more than 60 seconds off, or a wrong signature all return `False`. The secret reaches the backend in the `KIROCREW_PROXY_SECRET` environment variable. The health check is called unsigned, so leave `/health` open. A backend is executable code, so it only starts for a trusted app. For simple key-value state, `"storage": true` gives the app storage under `~/.kiro/crew/apps/standup-notes/data/`.
+It fails closed: no secret, a missing or malformed header, a timestamp more than 60 seconds off, or a wrong signature all return `False`. The secret reaches the backend in the `KIROCREW_PROXY_SECRET` environment variable. The health check is called unsigned, so leave `/health` open. A backend is executable code, so it only starts for a trusted app. For simple key-value state, `"storage": true` under `permissions` gives the app storage under `~/.kiro/crew/apps/standup-notes/data/`.
 
 ## Iterate
 
-Changes to `app.json`, the agent or the skill reach Kiro Crew through a new install, as in Level 2 step 6.
+Changes to `app.json`, the agent or the skill reach Kiro Crew through `kirocrew app update`, as in Level 2 step 6.
 
 For UI work, dev mode saves the reinstall. It serves the page with caching off, watches the installed `ui/` folder, and reloads the page when a file changes. Point the installed `ui/` at your source folder with one link for the whole folder. A link to a single file answers `404`.
 
@@ -448,7 +446,7 @@ The flag is needed because the folder now lives outside the install. It records 
 
 ## Publish it
 
-So far the app installs from a path on your machine. Publishing puts it in a registry, so other people install it from **Discover**. The store card, icon and screenshots are read from your repository at a pinned commit, so `iconPath` must point at a real file in the repo. Commit the built `ui/dist/` folder: installs skip `node_modules`, `.git` and `.venv`. The full steps, store metadata and review rules are in the Kiro Crew repository under `docs/app-kit/publishing-guide.md`.
+So far the app installs from a path on your machine. Publishing puts it in a registry, so other people install it from **Discover**. The store card, icon and screenshots are read from your repository, so `iconPath` must point at a real file in the repo. Commit the built `ui/dist/` folder: installs skip `node_modules`, `.git` and `.venv`. The full steps, store metadata and review rules are in the publishing guide, in the Kiro Crew repository under `docs/app-kit/`.
 
 ## Verify
 
@@ -467,13 +465,13 @@ So far the app installs from a path on your machine. Publishing puts it in a reg
 - **The scaffold's agent has no tools.** `"tools": []` mounts nothing. Add `execute_bash` or the agent cannot run git.
 - **A custom agent sees no skills unless you map them.** Name the namespaced path in `resources`.
 - **Enable checks trust first.** An untrusted app is refused with `blocked by execution policy`, even one with no code.
-- **Install refuses an installed app.** It says `already installed` and asks you to uninstall first or update.
+- **Install refuses an installed app.** It says `already installed` and points you to `kirocrew app update`, or to uninstall first.
 - **Uninstall drops the trust grant.** Your data stays, but you confirm trust again on the next enable.
 - **A scheduled run has no project folder.** Name the repository by full path in the cron `message`.
 - **A manifest cron cannot set its approval mode.** Each tool call waits for you unless you set the job to `auto` yourself.
 - **A daily cron starts late without `strict_schedule`.** The random delay can reach 59 minutes.
 - **A cron time without `timezone` is not your local time.** It is the gateway's zone, then UTC.
-- **A UI build is not live until you reinstall** or use dev mode.
+- **A UI build is not live until you update the app** or use dev mode.
 - **Do not bundle React or the SDK.** A second React copy breaks hooks.
 
 ## Undo
@@ -499,7 +497,7 @@ kirocrew app uninstall standup-notes --purge-data
 ## Related
 
 - [What apps are](./what-apps-are.md): the parts, the trust gate and the permission model.
-- [Built-in apps](./built-in-apps.md): the 24 apps Kiro Crew ships, to read as examples.
+- [Built-in apps](./built-in-apps.md): the apps Kiro Crew ships, to read as examples.
 - [Teach it a skill](../recipes/teach-it-a-skill.md): skills without an app.
 - [Schedule real work](../recipes/schedule-real-work.md): crons without an app.
 - [How Kiro Crew keeps you safe](../concepts/security.md): where the trust gate sits.

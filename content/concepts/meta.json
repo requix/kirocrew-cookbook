@@ -11,6 +11,8 @@
     "software-factory",
     "browser",
     "custom-agents",
-    "knowledge-base"
+    "knowledge-base",
+    "memory-graph",
+    "notifications"
   ]
 }

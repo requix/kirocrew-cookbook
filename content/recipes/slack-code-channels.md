@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 20 min
 surfaces: [dashboard, channels]
 tags: [slack, code-channels, worktree, approval-mode, agents]
-updated: 2026-11-19
+updated: 2026-12-21
 featured: false
 prerequisites:
   - Kiro Crew 0.13.0 or later
@@ -31,9 +31,9 @@ With `slack.code_channels` on, the agent can open a code channel for a coding ta
 
 ### 1. Turn on Code channels
 
-Open **Settings → Messaging Channels → Slack** and find the **Slack Code** section. Switch on **Code channels**. It is off by default and applies without a restart. In config terms this is `slack.code_channels`.
+Open **Settings > Messaging Channels > Slack** and find the **Slack Code** section. Switch on **Code channels**. It is off by default and applies without a restart. In config terms this is `slack.code_channels`.
 
-The switch adds five scopes to the generated app manifest: `code_channels:manage`, `chat:write.customize`, `canvases:write`, `channels:write.invites` and `groups:write.invites`. Slack grants scopes only when the app is installed, so the switch does nothing until your installed app has them. Until then Slack works as before, and the page says why under the switch.
+The switch adds six scopes to the generated app manifest: `code_channels:manage`, `chat:write.customize`, `canvases:write`, `channels:write.invites`, `groups:write.invites` and `pins:write`. Slack grants scopes only when the app is installed, so the switch does nothing until your installed app has them. Until then Slack works as before, and the page says why under the switch.
 
 ### 2. Update your Slack app
 
@@ -50,7 +50,7 @@ If the status reads **Workspace not enabled**, the app is fine. A Slack workspac
 
 Under **New code channels start with**, you can set a default folder, agent, model, reasoning effort and approval mode. Anything you leave empty falls through to the folder's setting, then to the agent Slack already uses. A preview below the fields shows what a new code channel will run with.
 
-If you set nothing, a top-level **Code channels** folder is created the first time it is needed, with `kirocrew-conductor` as its default agent. A code channel with no defaults runs the conductor. The agent list offers every agent a chat can run, minus the background-only ones (`kirocrew-lite`, `kirocrew-guest`, `kirocrew-heartbeat`).
+If you set nothing, a top-level **Code channels** folder is created the first time it is needed, with no default agent. A code channel with no defaults runs the agent Slack already uses. The agent list offers every agent a chat can run, minus the background-only ones (`kirocrew-lite`, `kirocrew-guest`, `kirocrew-heartbeat`).
 
 The approval mode has three values. They are stored as `ask`, `trust_reads` and `trust` in `slack.code_channel_defaults.approval_mode`, and the page labels them **Normal**, **Reads** and **Trust**.
 
@@ -95,7 +95,7 @@ A channel answers three more commands: `/summarize`, `/wrap-up` and, when the re
 
 ### 6. Optional: let the channel start helper agents
 
-In the **Slack Code** section, switch on **Let code channels start helper agents** (`slack.code_channel_dispatch`). It is off by default and needs **Code channels** on as well.
+In the **Slack Code** section, check **Let code channels start helper agents** (`slack.code_channel_dispatch`). It is off when unset, but the first time you turn on **Code channels** from the settings page it is turned on with it. It needs **Code channels** on as well.
 
 With it on, the channel's own session can start worker sessions and follow their status. Workers are filed in the channel's folder and work with the channel's approval mode, never a wider one. They ask before changing files unless the channel is on Trust. This only applies to turns you started yourself, and only one level deep.
 

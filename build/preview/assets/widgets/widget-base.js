@@ -71,13 +71,21 @@ export function verdict() {
 
 /** Find every mount for this widget, parse its data, build the card shell, call render. */
 export function mount(name, render) {
-  for (const root of document.querySelectorAll(`[data-widget="${name}"]`)) {
-    const data = JSON.parse(root.querySelector("script[data-widget-data]").textContent);
-    const head = el("div", { class: "kw-head" }, el("p", { class: "kw-title" }, data.title || ""));
-    const body = el("div", { class: "kw-body" });
-    root.querySelector("noscript")?.remove();
-    root.append(head, body);
-    render({ root, head, body, data });
-    root.classList.add("is-ready");
+  function init() {
+    for (const root of document.querySelectorAll(`[data-widget="${name}"]`)) {
+      if (root.classList.contains("is-ready")) continue;
+      const data = JSON.parse(root.querySelector("script[data-widget-data]").textContent);
+      const head = el("div", { class: "kw-head" }, el("p", { class: "kw-title" }, data.title || ""));
+      const body = el("div", { class: "kw-body" });
+      root.querySelector("noscript")?.remove();
+      root.append(head, body);
+      render({ root, head, body, data });
+      root.classList.add("is-ready");
+    }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
   }
 }

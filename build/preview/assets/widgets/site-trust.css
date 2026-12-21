@@ -1,0 +1,122 @@
+/* What does a site grant let the browser do: controls, a grant card, three tallies,
+   a site by step grid, a detail strip and the verdict.
+   Outcomes: runs = accent, asks = warning, refused = error. */
+
+[data-widget="site-trust"] {
+  --st-runs: var(--vc-accent); --st-asks: var(--vc-warning); --st-refused: var(--vc-error);
+}
+.st-body { gap: 14px; line-height: 1.4; }
+
+/* ── Controls ── */
+.st-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; }
+.st-control { display: grid; gap: 6px; }
+.st-control .kw-label { margin: 0; }
+.st-control--switch { padding-bottom: 6px; }
+
+/* ── Grant card ── */
+.st-grant { display: flex; flex-wrap: wrap; gap: 10px 24px; padding: 10px 14px;
+  background: var(--vc-layer-2); border-left: 3px solid var(--vc-accent); }
+.st-grant-main { flex: 1 1 300px; display: grid; gap: 4px; align-content: center; }
+.st-grant-desc { margin: 0; color: var(--vc-text); font-size: 0.9375rem; }
+.st-grant-agent { margin: 0; color: var(--vc-text-muted); font-size: 0.8125rem; }
+.st-facts { display: grid; grid-template-columns: repeat(2, minmax(130px, auto)); gap: 4px 16px; margin: 0; align-content: center; }
+.st-fact { display: grid; gap: 1px; }
+.st-fact dt { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--vc-text-muted); }
+.st-fact dd { margin: 0; font-size: 0.8125rem; color: var(--vc-text); }
+
+/* ── Tallies ── */
+.st-tallies { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--vc-border-subtle); }
+.st-tally { display: flex; align-items: baseline; gap: 10px; padding: 10px 14px; border: 0; border-top: 2px solid var(--vc-border);
+  background: var(--vc-layer-2); color: var(--vc-text-muted); font: inherit; text-align: left; cursor: pointer;
+  transition: background var(--vc-dur-fast) var(--vc-ease-productive); }
+.st-tally:hover { background: var(--vc-layer-3); }
+.st-tally:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: -2px; }
+.st-tally--runs { border-top-color: var(--st-runs); }
+.st-tally--asks { border-top-color: var(--st-asks); }
+.st-tally--refused { border-top-color: var(--st-refused); }
+.st-tally.is-on { background: var(--vc-layer-3); box-shadow: inset 0 -2px 0 var(--vc-text); }
+.st-count { font-family: var(--vc-font-code); font-size: 1.5rem; line-height: 1; color: var(--vc-text); }
+.st-tally-label { font-size: 0.8125rem; }
+@media (max-width: 560px) { .st-tally { flex-direction: column; gap: 2px; padding: 8px 10px; } }
+
+/* ── Grid ── */
+.st-stage { display: grid; gap: 8px; }
+.st-svg { width: 100%; height: auto; display: block; background: var(--vc-layer-2); border: 1px solid var(--vc-border-subtle); }
+.st-colhead { fill: var(--vc-text-muted); font-family: var(--vc-font-body); font-size: 11px; letter-spacing: 0.04em; }
+.st-colhead--site { text-transform: uppercase; font-size: 10px; letter-spacing: 0.06em; }
+.st-headrule { stroke: var(--vc-border); stroke-width: 1; }
+.st-band-bg { fill: transparent; transition: fill var(--vc-dur-moderate) var(--vc-ease-productive); }
+.st-band.is-granted .st-band-bg { fill: var(--vc-accent-soft); fill-opacity: 0.45; }
+.st-band--unlisted .st-band-bg, .st-band--private_ip .st-band-bg { fill: var(--vc-layer-1); }
+.st-host { fill: var(--vc-text); font-family: var(--vc-font-code); font-size: 12px; }
+.st-hint { fill: var(--vc-text-muted); font-family: var(--vc-font-body); font-size: 10.5px; }
+.st-tag { fill: var(--vc-accent-text); font-family: var(--vc-font-body); font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; }
+.st-band--unlisted .st-tag, .st-band--private_ip .st-tag { fill: var(--st-refused); }
+.st-gate-bar { stroke: var(--st-refused); stroke-width: 3; stroke-dasharray: 6 4; stroke-linecap: round; }
+
+.st-cell { cursor: pointer; outline: none; transition: opacity var(--vc-dur-moderate) var(--vc-ease-productive); }
+.st-tile { transform-box: fill-box; transform-origin: center; }
+.st-tile.is-flip { animation: st-flip 0.34s var(--vc-ease-expressive) both; }
+@keyframes st-flip {
+  0% { transform: scaleY(1); }
+  45% { transform: scaleY(0.05); }
+  100% { transform: scaleY(1); }
+}
+.st-tile-bg { fill: var(--vc-layer-1); stroke: var(--vc-border); stroke-width: 1;
+  transition: fill var(--vc-dur-moderate), stroke var(--vc-dur-moderate); }
+.st-cell:hover .st-tile-bg, .st-cell:focus-visible .st-tile-bg { stroke: var(--vc-text-muted); }
+.st-cell:focus-visible .st-tile-bg { stroke: var(--vc-focus); stroke-width: 2; }
+.st-cell.is-active .st-tile-bg { stroke: var(--vc-text); stroke-width: 2; }
+.st-cell.is-dim { opacity: 0.25; }
+.st-dot { fill: var(--vc-text-muted); }
+.st-cell.is-runs .st-dot { fill: var(--st-runs); }
+.st-cell.is-asks .st-dot { fill: var(--st-asks); }
+.st-cell.is-refused .st-dot { fill: var(--st-refused); }
+.st-cell.is-asks .st-tile-bg { stroke: var(--st-asks); }
+.st-cell.is-refused .st-tile-bg { fill: transparent; stroke-dasharray: 3 3; }
+.st-glyph { fill: none; stroke: var(--vc-text-on-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.st-q { fill: var(--vc-bg); font-family: var(--vc-font-code); font-size: 12px; font-weight: 700; }
+.st-word { fill: var(--vc-text); font-family: var(--vc-font-body); font-size: 11px; }
+.st-cell.is-refused .st-word { fill: var(--vc-text-muted); }
+
+.st-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.75rem; color: var(--vc-text-muted); }
+.st-key::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; vertical-align: -1px; }
+.st-key--runs::before { background: var(--st-runs); }
+.st-key--asks::before { background: var(--st-asks); }
+.st-key--refused::before { background: var(--st-refused); }
+
+/* ── Detail ── */
+.st-detail { position: relative; display: flex; flex-wrap: wrap; gap: 12px 24px; padding: 12px 14px;
+  border: 1px solid var(--vc-border-subtle); border-left: 3px solid var(--vc-accent); background: var(--vc-layer-2); }
+.st-detail[hidden] { display: none; }
+.st-detail-main { flex: 1 1 300px; display: grid; gap: 6px; align-content: start; }
+.st-detail-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin: 0; padding-right: 56px;
+  color: var(--vc-text); font-size: 0.9375rem; }
+.st-detail-head code, .st-detail-src code { font-family: var(--vc-font-code); font-size: 0.8125rem; color: var(--vc-text); background: none; padding: 0; }
+.st-detail-rule { margin: 0; color: var(--vc-text); font-size: 0.875rem; }
+.st-detail-note { margin: 0; color: var(--vc-text-body); font-size: 0.8125rem; }
+.st-detail-src { margin: 0; color: var(--vc-text-muted); font-size: 0.75rem; }
+.st-detail-src code { font-size: 0.75rem; color: var(--vc-text-muted); }
+.st-badge { padding: 1px 8px; font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--vc-text-on-accent); }
+.st-badge--runs { background: var(--st-runs); }
+.st-badge--asks { background: var(--st-asks); color: var(--vc-bg); }
+.st-badge--refused { background: var(--st-refused); }
+.st-minis { flex: 1 1 100%; display: grid; grid-template-columns: repeat(5, minmax(64px, 1fr)); gap: 4px; align-self: center; }
+@media (max-width: 560px) { .st-minis { grid-template-columns: repeat(2, 1fr); } }
+.st-mini { display: grid; gap: 2px; padding: 6px 8px; background: var(--vc-layer-1); border-top: 2px solid var(--vc-border); }
+.st-mini--runs { border-top-color: var(--st-runs); }
+.st-mini--asks { border-top-color: var(--st-asks); }
+.st-mini--refused { border-top-color: var(--st-refused); }
+.st-mini.is-current { background: var(--vc-layer-3); outline: 1px solid var(--vc-border-strong); }
+.st-mini-name { overflow-wrap: anywhere; font-size: 0.6875rem; letter-spacing: 0.02em; color: var(--vc-text-muted); }
+.st-mini-out { font-size: 0.8125rem; color: var(--vc-text); }
+.st-close { position: absolute; top: 8px; right: 8px; padding: 2px 8px; border: 1px solid var(--vc-border);
+  background: transparent; color: var(--vc-text-muted); font: inherit; font-size: 0.75rem; cursor: pointer; }
+.st-close:hover { color: var(--vc-text); border-color: var(--vc-accent); }
+.st-close:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .st-tile.is-flip { animation: none; }
+  .st-cell, .st-band-bg, .st-tile-bg { transition: none; }
+}
+.kw .st-detail p { margin: 0; }

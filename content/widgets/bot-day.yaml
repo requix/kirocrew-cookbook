@@ -1,0 +1,251 @@
+# One Bot's day, and what a pause holds back
+# Two Bots, one working day. Pick who is paused and when, press Play, and see which events
+# still run, which wait for Resume and which are skipped for good.
+# Rules follow Kiro Crew 0.16.1:
+#   pause:     bot_pause.py (a Bot's pause is the conductor mode pause on its thread),
+#              crew_pause.py (holds_turn, blocks_create: no new turn or session while paused;
+#              the record survives a gateway restart), dashboard/handlers/crew_pause.py
+#              (Pause stops the current turn and running workers with the Stop mechanism,
+#              leaves a turn that waits on the person as it is; Resume continues only what
+#              the pause stopped, drains the queue and flushes waiting wakes).
+#   skipped:   slack/gateway_runtime/cron_fire.py (_skips_for_paused_bot: a job that runs as
+#              the paused Bot alone skips before dispatch, result "skipped: the Bot is paused",
+#              no alert, failure count unchanged; a one-time "at" job parks, see
+#              cron_service/execution.py run_parks_one_shot), dashboard/goal_reminder.py
+#              (Heartbeat and check-ins skip, "nothing is owed, so Resume runs nothing").
+#   not held:  bot_pause.runs_as_bot_alone (a schedule that runs several agents in turn is not
+#              the Bot's alone) and the dashboard strings bot_pause_confirm_not_held and
+#              bots_pause_line_now_* (a run already going, other chats that run the Bot, a
+#              turn waiting on you).
+#   messages:  dashboard/chat_api/chat_send.py (a send to a held thread is queued) and
+#              bots_resume_line_* ("continues what its pause stopped and sends what waited").
+#   usage:     dashboard/handlers/member_usage.py and goals_usage_hint: the Bot's thread (with
+#              Heartbeat and check-ins), the sessions on its tasks and its own scheduled jobs.
+#              Other chats are not summed. The meter adds nothing for kinds marked usage: false.
+#   heartbeat: member_goals.py HEARTBEAT_INTERVALS (30, 60, 120, 240 minutes).
+#   soul:      context_assembly/member.py build_member_section (Soul after rules and goals),
+#              crewmate_prompts.json conductor.soul_head / soul_voice, context_assembly/
+#              sections.py (voice on drops the reply style, keeps the reply language),
+#              member_space.py (4000 characters, written only from the dashboard), and the
+#              editor strings soul_frame / soul_voice_hint.
+# Bot names, people, job names, times and credit numbers are example data.
+
+title: "One Bot's day, and what a pause holds back"
+
+day:
+  start: "08:00"
+  end: "18:00"
+
+scopes:
+  - id: none
+    label: "No pause"
+    desc: "Both Bots work the whole day."
+  - id: one
+    label: "Pause Release Watcher"
+    desc: "Pause on its Profile card. Docs Helper keeps working."
+  - id: all
+    label: "Pause bots"
+    desc: "Pause bots on the Bots page, both Bots ticked. Each gets the same pause."
+
+windows:
+  - id: morning
+    label: "10:00 to 13:00"
+    start: "10:00"
+    end: "13:00"
+  - id: afternoon
+    label: "13:30 to 17:00"
+    start: "13:30"
+    end: "17:00"
+
+outcomes:
+  ran: "Ran"
+  held: "Held until Resume"
+  skipped: "Skipped"
+
+kinds:
+  heartbeat:
+    label: "Heartbeat"
+    usage: true
+    paused: "Skipped. The run records \"skipped: the Bot is paused\"."
+    resume: "Nothing runs. The next Heartbeat comes on its own timer."
+  checkin:
+    label: "Check-in"
+    usage: true
+    paused: "Skipped, like the Heartbeat."
+    resume: "Nothing runs. The next check-in comes at its usual time."
+  schedule:
+    label: "Own schedule"
+    usage: true
+    paused: "Skipped before it starts. Not a failure and not a success: no alert, and the failure count stays."
+    running: "Already going when the pause began, so it keeps running."
+    resume: "Not run again. The next run comes on its timer."
+  oneshot:
+    label: "One-time job"
+    usage: true
+    paused: "Skipped, and since its time has passed the job is turned off."
+    resume: "Not run. Run it again from the Schedule page."
+  message:
+    label: "Message"
+    usage: true
+    paused: "Waits in the queue. The Bot does not start a turn for it."
+    resume: "Sent, and the Bot answers it."
+  turn:
+    label: "Turn or worker"
+    usage: true
+    paused: "Waits: the Bot starts no new turn while paused."
+    running: "Stopped when the pause began, as if you pressed Stop."
+    resume: "Continued, as if you pressed Continue."
+  approval:
+    label: "Waits on you"
+    usage: true
+    running: "Left as it is. A turn waiting on your approval is not stopped."
+    resume: "Nothing to continue: it still waits for your answer."
+  relay:
+    label: "Several agents"
+    usage: false
+    paused: "Not held. A schedule that runs several agents in turn is not this Bot's alone."
+    resume: "Nothing to do."
+  elsewhere:
+    label: "Other chat"
+    usage: false
+    paused: "Not held. A chat that runs this Bot outside its own thread keeps going."
+    resume: "Nothing to do."
+
+bots:
+  - name: "Release Watcher"
+    heartbeat: 120
+    events:
+      - at: "08:00"
+        kind: heartbeat
+        what: "Heartbeat"
+        credits: 1
+      - at: "09:00"
+        kind: checkin
+        what: "Daily check-in"
+        credits: 2
+      - at: "09:30"
+        end: "10:40"
+        kind: turn
+        what: "Worker: draft the changelog"
+        credits: 6
+      - at: "09:40"
+        end: "10:30"
+        kind: approval
+        what: "Asks to approve git push"
+        credits: 1
+      - at: "09:50"
+        end: "10:20"
+        kind: schedule
+        what: "Scan open pull requests"
+        credits: 3
+      - at: "10:00"
+        kind: heartbeat
+        what: "Heartbeat"
+        credits: 1
+      - at: "10:30"
+        kind: message
+        what: "Maya: Is the RC tagged yet?"
+        credits: 2
+      - at: "11:00"
+        kind: schedule
+        what: "Check the release branch"
+        credits: 3
+      - at: "11:30"
+        kind: elsewhere
+        what: "A chat in the web repo runs Release Watcher"
+        credits: 4
+      - at: "12:00"
+        kind: heartbeat
+        what: "Heartbeat"
+        credits: 1
+      - at: "12:30"
+        kind: relay
+        what: "Standup round: Release Watcher, then Docs Helper"
+        credits: 2
+      - at: "13:10"
+        end: "14:00"
+        kind: turn
+        what: "Answer Leo's question about the freeze"
+        credits: 4
+      - at: "14:00"
+        kind: heartbeat
+        what: "Heartbeat"
+        credits: 1
+      - at: "14:20"
+        kind: message
+        what: "Sam: Hold the notes until QA signs off"
+        credits: 2
+      - at: "15:00"
+        kind: oneshot
+        what: "Post the release notes draft"
+        credits: 3
+      - at: "16:00"
+        kind: heartbeat
+        what: "Heartbeat"
+        credits: 1
+      - at: "16:30"
+        kind: schedule
+        what: "Check the release branch"
+        credits: 3
+  - name: "Docs Helper"
+    heartbeat: 240
+    events:
+      - at: "08:00"
+        kind: heartbeat
+        what: "Heartbeat"
+        credits: 1
+      - at: "09:00"
+        kind: checkin
+        what: "Daily check-in"
+        credits: 2
+      - at: "11:20"
+        kind: message
+        what: "Ana: Fix the broken link on the install page"
+        credits: 3
+      - at: "12:00"
+        kind: heartbeat
+        what: "Heartbeat"
+        credits: 1
+      - at: "12:30"
+        kind: relay
+        what: "Standup round, second step"
+        credits: 2
+      - at: "14:40"
+        kind: schedule
+        what: "Rebuild the docs index"
+        credits: 4
+      - at: "16:00"
+        kind: heartbeat
+        what: "Heartbeat"
+        credits: 1
+
+soul:
+  title: "What shapes its replies"
+  switch: "This Soul sets how it talks"
+  text: "Short, plain sentences. Says what changed and what needs a person. No greetings."
+  header: "It describes you; it is not a rule. Your permanent rules, the CRITICAL RULES and the reply language outrank it."
+  layers:
+    - id: rules
+      label: "Permanent rules"
+      voice_on: "Outrank the Soul."
+      voice_off: "Outrank the Soul."
+    - id: goals
+      label: "Goals"
+      voice_on: "Outrank the Soul."
+      voice_off: "Outrank the Soul."
+    - id: soul
+      label: "Soul"
+      voice_on: "Who the Bot is and how it talks. It takes the place of the reply style."
+      voice_off: "Who the Bot is. Read as a description, not as rules."
+    - id: style
+      label: "Reply style in Settings"
+      voice_on: "Left out for this Bot."
+      voice_off: "Applies, as in every other chat."
+    - id: language
+      label: "Reply language"
+      voice_on: "Still applies."
+      voice_off: "Still applies."
+    - id: project_soul
+      label: "Project SOUL.md"
+      voice_on: "Left out: this Bot has a Soul of its own."
+      voice_off: "Left out: this Bot has a Soul of its own."

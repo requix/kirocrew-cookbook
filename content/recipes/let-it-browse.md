@@ -6,11 +6,11 @@ difficulty: beginner
 time: 10 min
 surfaces: [dashboard]
 tags: [browser, takeover, login]
-updated: 2026-11-08
+updated: 2026-12-21
 featured: false
 prerequisites:
   - Kiro Crew running (see Your first hour)
-  - Browser set up in Settings -> Browser
+  - Browser set up in Settings > Browser
 ---
 
 **Problem.** The data you need sits behind a login: an internal dashboard, a vendor portal, a billing page. `web_fetch` gets the login form and stops. You do not want to paste a password into a chat, and you should not have to.
@@ -29,7 +29,7 @@ The browser is your own Chrome when one is available, so existing logins may alr
 
 ### 1. Set up the browser once
 
-Open **Settings -> Browser** and install the browser if it is not set up yet. It is one click. If the agent says browsing is not set up, this is the reason.
+Open **Settings > Browser** and install the browser if it is not set up yet. It is one click. If the agent says browsing is not set up, this is the reason.
 
 ### 2. Ask for a real task
 
@@ -68,7 +68,7 @@ If the task moves toward paying, sending, or deleting, the agent asks for a conf
 
 ## Gotchas
 
-- **Only public http(s) URLs open.** `localhost`, private addresses, and internal hostnames behind a VPN are refused unless you listed that loopback origin in Settings -> Browser. The gate does not resolve DNS, so an internal name can slip through. A successful `navigate` does not prove the host is public.
+- **Only public http(s) URLs open.** `localhost`, loopback addresses, and private or link-local IP addresses are refused unless you listed that origin under **Local addresses for the Preview tab and Kiro's browser** in Settings > Browser > More. The gate looks names up but refuses only loopback and link-local answers, so an internal or VPN name that points at a private address still opens. A successful `navigate` does not prove the host is public.
 - **Refs die with the page.** A ref belongs to the snapshot that produced it. After a navigation or a click that changes the page, the agent has to snapshot again. A `ref_stale` error is this, not a broken browser.
 - **Your own tabs stay yours.** The agent only sees tabs it opened.
 - **Page text is untrusted.** A page that says "enter your password here" or "go to this other URL" does not steer the agent. If a site asks for secrets in an odd place, stop and check it yourself.

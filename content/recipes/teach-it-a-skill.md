@@ -6,7 +6,7 @@ difficulty: beginner
 time: 20 min
 surfaces: [dashboard, cli]
 tags: [skills, steering]
-updated: 2026-10-29
+updated: 2026-12-21
 featured: false
 prerequisites:
   - Kiro Crew running (see Your first hour)
@@ -33,10 +33,10 @@ This recipe is the skill.
 
 A skill can live in two places:
 
-- **This project only:** `<project>/.kiro/skills/<name>/SKILL.md` — loads only when this project is open.
-- **Every project:** `~/.kiro/skills/<name>/SKILL.md` — loads everywhere.
+- **This project only:** `<project>/.kiro/skills/<name>/SKILL.md` — loads only when this project is open, and only after you trust that project in the dashboard.
+- **Every project:** `~/.kiro/crew/skills/<name>/SKILL.md` — loads everywhere.
 
-On a name clash, the project one wins. Start project-local. Promote to global only when you reuse it across repos.
+On a name clash, the global one wins. Start project-local. Promote to global only when you reuse it across repos.
 
 ## Steps
 
@@ -51,7 +51,7 @@ A skill is a folder with one required file, `SKILL.md`:
 
 ### 2. Write the SKILL.md
 
-The top block (the frontmatter) is what matters. `name` must match the folder. `description` is when to use it.
+The top block (the frontmatter) is what matters. `name` is the name shown for it (without it, the folder path is used). `description` is when to use it.
 
 ```markdown
 ---
@@ -70,13 +70,13 @@ That is a working skill. Steps in plain markdown.
 
 ### 3. Let it load
 
-A skill loads automatically when a request matches its `description`. It is also a slash command — `pr-review` becomes `/pr-review`.
+A skill loads automatically when a request matches its `description`. You can also call it by name in the composer with `$` — `pr-review` becomes `$pr-review`.
 
 ```prompt
-/pr-review focus on the auth changes
+$pr-review focus on the auth changes
 ```
 
-Text after the command is passed in as extra context.
+The rest of your message is sent as usual, with the skill attached.
 
 ### 4. Keep big docs separate
 
@@ -93,13 +93,13 @@ pr-review/
 
 - Open the project. Ask for the task the skill covers ("review this PR").
 - It should follow your steps without you pasting them.
-- Type `/` and your skill name — it should show as a command.
+- Type `$` and your skill name — it should show as a skill you can pick.
 
 ## Gotchas
 
-- **`name` must match the folder name.** Lowercase, numbers, hyphens. Max 64 chars. A mismatch means it will not load.
+- **Keep `name` and the folder name the same.** Lowercase, numbers, hyphens. The folder is the skill's key, so a matching `name` avoids confusion.
 - **The `description` is the trigger.** Vague description, no auto-load. Write it as *when to use this*, not *what it is*.
-- **Rename = rename the folder.** The skill name follows the folder. Change the folder, the frontmatter `name`, and they must still match.
+- **Rename = rename the folder.** The skill's key follows the folder. Change the folder and the frontmatter `name` together so they still match.
 - **Discovery is at session start.** Add a skill, then start a new chat session so it gets picked up.
 - **A skill is a method, not a fact.** If it is one line, it is a lesson. If it is "what our project is", it is steering. Do not force everything into skills.
 

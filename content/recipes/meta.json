@@ -12,9 +12,14 @@
     "add-bedrock-knowledge-base",
     "answer-from-anywhere",
     "search-your-chats",
+    "pick-an-approval-mode",
     "fence-the-agent",
     "trace-agent-turns",
     "slack-code-channels",
+    "trust-a-site",
+    "drive-a-turn-from-your-app",
+    "fix-a-failing-mcp-server",
+    "shape-and-pause-a-bot",
     "when-it-goes-wrong"
   ]
 }

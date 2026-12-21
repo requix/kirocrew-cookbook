@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 15 min
 surfaces: [dashboard, cli]
 tags: [agents, steering, skills, mcp, hooks, migration]
-updated: 2026-10-30
+updated: 2026-12-21
 prerequisites:
   - Kiro Crew running (see Your first hour)
   - An existing ~/.kiro with your agents, steering, skills, or MCP servers
@@ -20,7 +20,7 @@ The short version: Kiro Crew starts `kiro-cli` in ACP mode and drives it, so by 
 
 | Thing | Picked up? | Where it lives | Note |
 |---|---|---|---|
-| Login | Yes | `kiro-cli login` | Used as is. On the default harness you can instead sign in from **Settings → Agent Harness**. |
+| Login | Yes | `kiro-cli login` | Used as is. On the default harness you can instead sign in from **Settings > Kiro account**. |
 | Global steering | Yes | `~/.kiro/steering/**/*.md` | Loaded for every session, as in the terminal. |
 | Project steering | Yes, with a project | `<project>/.kiro/steering/**/*.md` | Needs a project bound to the chat. |
 | Custom agents (JSON) | Yes | `~/.kiro/agents/*.json`, `<project>/.kiro/agents/*.json` | Switch with the agent chip or `/agent <name>`. |
@@ -52,8 +52,8 @@ Your agents in `~/.kiro/agents/*.json` and a project's `.kiro/agents/*.json` are
 A new chat runs Kiro Crew's own `kirocrew` agent, not kiro-cli's `kiro_default`. That is the main reason the same request can get a different answer than it would in `kiro-cli chat`: `kirocrew` has a different system prompt, and Kiro Crew adds context to every turn (memory, learned corrections, the skill catalog, dashboard reply rules). To work on a CLI-style agent instead:
 
 - **Your own agent, per chat.** Pick it with the agent chip or `/agent <name>`. A JSON agent runs on both Kiro harnesses.
-- **kiro-cli's built-in `kiro_default`.** `/agent kiro_default` works only when the harness is **Kiro CLI**: choose it under **Settings → Agent Harness**, or run `kirocrew config set agent.acp_backend kiro`. The default harness (KAS, kiro-cli's v3 engine) does not offer kiro-cli's built-ins, so use your own agent there.
-- **Default for all new chats.** Open **Customize → Custom agents** and set it in **New sessions use**. This writes `agent.default_agent`.
+- **kiro-cli's built-in `kiro_default`.** `/agent kiro_default` works only when the harness is **Kiro CLI**: choose it under **Settings > Agent Harness**, or run `kirocrew config set agent.acp_backend kiro`. The default harness (KAS, kiro-cli's v3 engine) does not offer kiro-cli's built-ins, so use your own agent there. A Kiro CLI pick also runs on KAS once your kiro-cli supports v3; then run `kiro-cli --agent <name>` in a chat's **Terminal** tab instead.
+- **Default for all new chats.** Open **Customize > Custom agents** and set it in **New sessions use**. This writes `agent.default_agent`.
 
 You can also pin an agent per cron job (at creation time) and per crew member.
 
@@ -81,7 +81,7 @@ Skill sources and precedence, highest first:
 2. `skills.extra_paths` — read-only extra directories; a global skill wins on a duplicate name.
 3. `<active-project>/.kiro/skills/` — loaded last, only when project skills are enabled and you have granted that exact project directory trust.
 
-To use your existing `~/.kiro/skills` with the default agent, add it under **Settings → Skills → Extra skill paths** (one path per line), or from a terminal:
+To use your existing `~/.kiro/skills` with the default agent, add it under **Settings > Skills > Extra skill paths** (one path per line), or from a terminal:
 
 ```bash
 kirocrew config set skills.extra_paths '["/home/me/.kiro/skills"]'
@@ -112,11 +112,11 @@ Two things to know:
 
 Reference tokens as `${ENV_VAR}` in a server entry, never a literal value. On the KAS wire, `headers` are withheld from every entry and `env` is filtered per key, because those routinely hold credentials.
 
-Manage all of this from **Customize → MCP Servers**. Changes there do not restart sessions by default; scope changes take effect at the next session spawn, or use Apply & Restart to drain the warm pool.
+Manage all of this from **Customize > MCP Servers**. Changes there do not restart sessions by default; scope changes take effect at the next session spawn, or use Apply & Restart to drain the warm pool.
 
 ## Hooks
 
-Chat lifecycle hooks live on the **Hooks** tab (`~/.kiro/crew/hooks.json`) and fire on five events: `AgentSpawn`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop`. `PreToolUse` is the only event whose exit code decides anything, and only where the gateway is the one approving the call: exit 0 allows, exit 2 denies (stderr goes to the model), anything else resolves to deny. Where kiro-cli already approved the call, the hook is informational.
+Chat lifecycle hooks live on the **Hooks** tab (`~/.kiro/crew/hooks.json`) and fire on six events: `AgentSpawn`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop` and `SessionLaneChanged`. `PreToolUse` is the only event whose exit code decides anything, and only where the gateway is the one approving the call: exit 0 allows, exit 2 denies (stderr goes to the model), anything else resolves to deny. Where kiro-cli already approved the call, the hook is informational.
 
 If you keep kiro-cli hooks that should survive `kirocrew update`, put them in `agent.kiro_hooks` in `~/.kiro/crew/config.json`:
 
@@ -124,13 +124,13 @@ If you keep kiro-cli hooks that should survive `kirocrew update`, put them in `a
 {"agent": {"kiro_hooks": {"preToolUse": [{"matcher": "*", "command": "/path/to/hook.sh"}]}}}
 ```
 
-This field also accepts the array of hook documents a kiro-agent profile uses, so a spec written for either tool loads. Twelve triggers are accepted in any spelling, but only five map onto kiro-cli's own events (`PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `SessionStart` → `agentSpawn`, `Stop`). A hook on the other seven triggers — the file and task triggers the Kiro IDE uses — stays in your config and is not installed. An `action` of type `agent` has no kiro-cli slot either.
+This field also accepts the array of hook documents a kiro-agent profile uses, so a spec written for either tool loads. Fifteen triggers are accepted in any spelling, but only five map onto kiro-cli's own events (`PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `SessionStart` as `agentSpawn`, `Stop`). A hook on the other ten triggers (the file and task triggers the Kiro IDE uses, plus `SessionEnd`, `Manual`, `PreCompact`, `PostCompact` and `SubagentStop`) stays in your config and is not installed. An `action` of type `agent` has no kiro-cli slot either.
 
 A hook does not inherit the gateway's environment. It gets an allowlisted slice (`PATH`, home, temp, locale, TLS trust, `KIROCREW_HOME`), so a command that works in your terminal can fail as a hook when something like `VIRTUAL_ENV`, `PYTHONPATH` or `AWS_PROFILE` is not forwarded. Set what you need inside the command, or use absolute paths.
 
 ## Settings and config
 
-Everything Kiro Crew remembers lives in `~/.kiro/crew/config.json`, created on the first `kirocrew gateway` run. Most keys are editable from the Settings pages; the full set is in the config schema, rendered under **Developer → Config**.
+Everything Kiro Crew remembers lives in `~/.kiro/crew/config.json`, created on the first `kirocrew gateway` run. Most keys are editable from the Settings pages; the full set is in the config schema, rendered under **Developer > Config**.
 
 ```bash
 kirocrew config get agent.acp_backend     # which harness
@@ -154,7 +154,7 @@ Verify each piece is actually seen before you trust it.
 kirocrew config get agent.acp_backend
 ```
 
-Empty or `kas` is the default (KAS); `kiro` is kiro-cli. Pick `kiro` if you need kiro-cli's built-in agents such as `kiro_default`. Stay on `kas` if you have markdown-only agents, because kiro-cli loads JSON specs only.
+Empty or `kas` is the default (KAS); `kiro` is kiro-cli. Pick `kiro` if you need kiro-cli's built-in agents such as `kiro_default` (once your kiro-cli supports v3, a `kiro` pick runs on KAS too; use the chat's **Terminal** tab for the built-ins then). Stay on `kas` if you have markdown-only agents, because kiro-cli loads JSON specs only.
 
 ### 2. Confirm a steering file loaded
 
@@ -182,7 +182,7 @@ Search your skills for "<name of one of my skills>" and tell me where it loaded 
 
 ### 4. Confirm your MCP servers merged
 
-Open **Customize → MCP Servers** and check the **Servers** list: the servers from your `~/.kiro/settings/mcp.json` should be listed beside Kiro Crew's own. A red "0 tools" row on a server that works in your terminal is usually a probe limitation on a host with no OS sandbox, not a broken server — the error text says so.
+Open **Customize > MCP Servers** and check the **Servers** list: the servers from your `~/.kiro/settings/mcp.json` should be listed beside Kiro Crew's own. A red "0 tools" row on a server that works in your terminal is usually a probe limitation on a host with no OS sandbox, not a broken server — the error text says so.
 
 ### 5. Run your own agent
 
