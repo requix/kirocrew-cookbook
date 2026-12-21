@@ -1,0 +1,81 @@
+# Do not disturb notification flow
+# Shows how notifications route through DND states
+title: Notification Flow
+
+states:
+  - id: normal
+    label: Normal
+    desc: All notifications come through
+    icon: bell
+
+  - id: dnd
+    label: Do not disturb
+    desc: Routine notifications held
+    icon: bell-slash
+
+  - id: muted
+    label: Show muted
+    desc: View held notifications
+    icon: inbox
+
+sources:
+  - id: turn-done
+    label: Turn finished
+    type: routine
+    icon: check
+
+  - id: approval
+    label: Approval needed
+    type: critical
+    icon: shield
+
+  - id: error
+    label: Chat failed
+    type: critical
+    icon: alert
+
+  - id: bot-work
+    label: Bot routine work
+    type: routine
+    icon: bot
+
+  - id: question
+    label: Waiting for answer
+    type: critical
+    icon: question
+
+outcomes:
+  - source: turn-done
+    normal: shows
+    dnd: held
+    note: Routine turn completions
+
+  - source: approval
+    normal: shows
+    dnd: shows
+    note: Always comes through
+
+  - source: error
+    normal: shows
+    dnd: shows
+    note: Always comes through
+
+  - source: bot-work
+    normal: shows
+    dnd: held
+    note: Muted with Silence chats opened by Bots
+
+  - source: question
+    normal: shows
+    dnd: shows
+    note: Always comes through
+
+durations:
+  - label: 1 hour
+    value: 1h
+  - label: 2 hours
+    value: 2h
+  - label: Until 8:00
+    value: until-morning
+  - label: Until turned off
+    value: manual

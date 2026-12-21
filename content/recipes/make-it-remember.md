@@ -6,7 +6,7 @@ difficulty: beginner
 time: 15 min
 surfaces: [dashboard, cli]
 tags: [memory, lessons]
-updated: 2026-12-02
+updated: 2026-12-21
 featured: false
 prerequisites:
   - Kiro Crew running (see Your first hour)
@@ -45,6 +45,12 @@ Since 0.14, memory has its own page at **Settings > Memory**. It used to sit in 
 
 **Graph, search and stores.** The Graph view draws the connections between memories, which helps when a stale fact keeps coming back and you want to see what it hangs on. Topic search narrows the page to one subject. The store switcher moves between Global and a crew member's private store.
 
+**Memory graph improvements (0.15/0.16).** Since 0.15, the Graph tab draws every memory as a dot at every zoom level, over a dim round for each topic. Memories light up when a recall or a new session reads them. Since 0.16, the graph opens at once from a cached picture and places new memories in the background. A mouse drag pans the graph, and the **Select an area** switch draws a selection box on desktop — one finger does the same on a touch screen.
+
+**Pin memories to a chat (0.15 Preview).** Turn on **Pinned memory** in the Settings tab of Settings > Memory. Then ask the agent to pin memories you already have. With Pinned memory on, a chat's side panel gains a **Pinned memory** item that shows the full text of every pin. Pinned memories survive compaction — the chat gets the current text of every pin again after each compaction. A rule the agent saves when you correct it is pinned for the rest of that chat.
+
+**Send memories between Bots (0.16).** A chat can offer a card that sends a set of its memories to another Bot. The receiving Bot learns only the counts, not the content, until it reads the memories itself.
+
 **Audit tab.** Every memory write is listed here, whether it was made or refused. You can filter the list and set a date range. Each row shows the before and after values, and a refused write shows the rule that refused it. Use it when something appeared in memory and you do not know where it came from. A Bot's own memory page has the same tab.
 
 **Test recall.** Open More actions > Test recall to see the memory, lessons and provider facts a new session would start with. You can also type a task and see what it would recall. This is faster than opening a new session to check a fix.
@@ -66,6 +72,8 @@ The relevance rule is on by default now, so short shared words no longer pull un
 ### Two settings that guard what gets learned
 
 **`memory.fact_origin_gate`** stops facts about you from being learned from turns no person sent. That means another session's message, an auto-nudge, or a cron or heartbeat run. It has three values: `off` (default), `shadow` and `enforce`. `shadow` writes everything as before and only counts what the gate would have held back, so you can see the effect first. `enforce` skips those writes. If a span of history has even one message from you, nothing changes. Stored facts, `project.*` facts and episodes are never touched.
+
+**`memory.lesson_origin_gate`** (0.16+) does the same for lessons. Since 0.16 it defaults to `enforce`, so a lesson learned only from turns no person sent is stored as an on-topic finding instead of a standing rule. Set it to `off` to keep the previous behavior. This prevents a scheduled job or a Bot's heartbeat from teaching rules you never saw.
 
 **`memory.extraction_instructions`** is free text that tells consolidation what to keep and what to leave out:
 

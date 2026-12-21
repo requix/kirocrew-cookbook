@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 15 min
 surfaces: [dashboard, cli]
 tags: [bots, crewmates, memory, routing, agents]
-updated: 2026-12-02
+updated: 2026-12-21
 featured: true
 prerequisites:
   - Kiro Crew running (see Your first hour)
@@ -28,8 +28,33 @@ Creating a bot allocates one new thing — a memory store — and binds four exi
 | Memory store | The SQLite database holding its facts, rules, experiences and briefing | Allocated at creation; cannot be repointed or shared later |
 | Workspace | The folder it reads and writes | **Advanced settings**; `--workspace` |
 | Model | Default model for its sessions | **Model** control on the Profile card; `--model` |
+| Focus | How the Bot talks — its personality and reply style | **Focus** section in the bot editor (0.16+) |
 
 A per-session model or reasoning-effort pick wins over the bot's defaults, and the bot's defaults win over the global ones.
+
+## Focus: the Bot's own voice (0.16+)
+
+Each Bot can have its own **Focus** — a description of how it should talk. In the bot editor, write what matters in the Focus section and turn on **This Focus sets how it talks**. The Bot then replies the way its Focus says instead of following the reply style in Settings. Your reply language still applies.
+
+The Focus is different from the agent template's system prompt. The template sets what tools and capabilities the Bot has; the Focus sets its personality, tone and reply format. A concise technical Bot might have a Focus like "Answer in short paragraphs, no preamble, cite file paths". A friendly assistant might say "Warm and encouraging, explain steps, offer to help more".
+
+A Bot's Dashboard tab has a **Refresh** button beside Download that asks the Bot to update its page, and a line above the page says when the Bot last wrote a value.
+
+## Pause and measure a Bot (0.15+)
+
+### Pause a Bot
+
+**Pause**, beside Fresh start on a Bot's Profile card, asks you to confirm, then stops its current turn and running workers and holds its Heartbeat, check-ins, own schedules and waiting messages until you press **Resume**. A paused Bot's row on the Bots page shows **Paused**, and its Usage card tells the owner when it was paused.
+
+Use pause when you need to stop everything a Bot is doing without deleting it — during an incident, while you rethink its goals, or when you are on vacation and do not want it working unsupervised.
+
+### Bot usage
+
+A Bot's Profile tab has a **Credits used** row. Tapping it opens a page with the Credits used card and a Usage card. The Usage card totals credits or cost, model calls, input tokens and output tokens across the Bot's own chat, its worker sessions and its scheduled jobs. Choose **Today**, **7 days** or **30 days**, and the card shows **Not reported** for any value it did not measure. A **By model** list breaks down what each model cost.
+
+### Conversation starters
+
+The owner can set up to four **Conversation starters** in a Bot's Profile settings. The Bot's empty chat shows them as buttons that send that prompt as the first message. Use them to give new users a quick way in without having to know what to ask.
 
 ## The conductor/worker split
 

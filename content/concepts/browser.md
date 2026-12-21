@@ -6,7 +6,7 @@ difficulty: beginner
 time: 10 min
 surfaces: [dashboard]
 tags: [browser, live-view, sign-in, settings, takeover]
-updated: 2026-11-08
+updated: 2026-12-21
 featured: false
 prerequisites:
   - Kiro Crew 0.12.0 or later
@@ -25,11 +25,23 @@ The agent works in a loop: open a URL, read the page as an outline with element 
 
 The agent can only open public http(s) URLs. Local and private addresses are refused unless you listed that exact address under **Settings > Browser**. Plain reading of a static page does not need the browser at all, and the agent uses a cheaper fetch for that.
 
+## Private network access (0.16+)
+
+Since 0.16, pages in Kiro's Chromium can send requests to private-network addresses by default. This means a page you open can fetch from servers on your local network. If you do not want that, turn it off under **Settings > Security > Browser** with `browser.local_network_access`. Loopback addresses (127.0.0.1) and cloud metadata endpoints stay blocked regardless.
+
+This is different from the agent navigating to a private address, which is still refused unless you list it. The setting controls what a page you already opened can reach in the background.
+
 ## Taking over
 
 You can take the browser at any time. Click the live view, do what you need, and hand it back. If the agent tries an operation while you hold the browser, that operation waits until you hand it back, for up to 10 minutes, and then runs. You do not need to tell the agent to continue.
 
 If you take over while an operation is in flight, the agent sees that it was interrupted and takes a fresh snapshot before repeating anything.
+
+## Trust a site for the chat (0.16+)
+
+The browser's upload approval card now has a **Trust** choice for the site beside Allow and Deny. Trusting a site lets the agent read, click, type in and script that site for the rest of the chat without asking again for each action. The trust ends when the chat ends.
+
+This is useful when you are working with a site the agent needs to interact with repeatedly — a dashboard, an admin panel, a documentation site. Instead of approving each click, trust it once and let the agent work.
 
 ## The sign-in sheet
 
@@ -58,6 +70,11 @@ The same page is where you add a local preview address, for example a dev server
 
 - The old browser tool is gone. The live browser described here replaces it.
 - Browser setup no longer fails on some Python installs.
+
+## What changed in 0.16.0
+
+- **Private network access** is on by default. Pages can fetch from your local network. Turn it off in Settings > Security > Browser.
+- **Trust a site** in the approval card lets the agent work a site without repeated approvals.
 
 If you had automation or prompts that named the old browser tool, they now go through the live browser instead.
 

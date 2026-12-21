@@ -1,0 +1,76 @@
+# Interactive memory graph visualization
+# Shows how memories cluster into topics and light up on recall
+title: Memory Graph
+
+topics:
+  - id: projects
+    label: Projects
+    color: violet
+    memories:
+      - id: az-pet
+        label: az-pet Terraform modules
+        type: fact
+        strength: strong
+      - id: main-stack
+        label: We own cloud and infra
+        type: fact
+        strength: strong
+      - id: deploy-rule
+        label: Always deploy to staging first
+        type: lesson
+        strength: strong
+
+  - id: git
+    label: Git workflow
+    color: cyan
+    memories:
+      - id: ssh-only
+        label: Use SSH for git remotes
+        type: lesson
+        strength: strong
+      - id: sign-commits
+        label: Always sign commits
+        type: lesson
+        strength: fading
+      - id: branch-pattern
+        label: "feat/, fix/, chore/ prefixes"
+        type: fact
+        strength: strong
+
+  - id: style
+    label: Code style
+    color: amber
+    memories:
+      - id: no-any
+        label: No any in TypeScript
+        type: lesson
+        strength: strong
+      - id: test-first
+        label: Write test before fix
+        type: lesson
+        strength: fading
+
+modes:
+  - id: words
+    label: Words
+    desc: Search by exact words
+  - id: meaning
+    label: Meaning
+    desc: Search by similarity
+  - id: exact
+    label: Exact
+    desc: Find by identifier
+  - id: latest
+    label: Latest
+    desc: Newest on a subject
+  - id: browse
+    label: Browse
+    desc: List keys under a prefix
+
+demo:
+  query: "git workflow"
+  mode: words
+  recalls:
+    - ssh-only
+    - sign-commits
+    - branch-pattern

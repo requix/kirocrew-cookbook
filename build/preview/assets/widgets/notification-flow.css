@@ -1,0 +1,93 @@
+.kw-notification-flow .nf-state-desc {
+  font-size: 0.875rem;
+  color: var(--vc-muted);
+  margin: 0 0 12px 0;
+  min-height: 1.5em;
+}
+
+.kw-notification-flow .nf-duration-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  background: var(--vc-layer-2);
+  border: 1px solid var(--vc-border);
+}
+
+.kw-notification-flow .nf-duration-label {
+  font-size: 0.875rem;
+  color: var(--vc-muted);
+}
+
+.kw-notification-flow .nf-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kw-notification-flow .nf-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--vc-layer-2);
+  border: 1px solid var(--vc-border);
+  transition: opacity 0.2s, border-color 0.2s;
+}
+
+.kw-notification-flow .nf-row--held {
+  opacity: 0.5;
+  border-style: dashed;
+}
+
+.kw-notification-flow .nf-row--critical {
+  border-left: 3px solid var(--vc-accent);
+}
+
+.kw-notification-flow .nf-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.kw-notification-flow .nf-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kw-notification-flow .nf-label {
+  flex: 1;
+  font-size: 0.9375rem;
+}
+
+.kw-notification-flow .nf-badge {
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.kw-notification-flow .nf-badge--shows {
+  background: var(--vc-accent-soft);
+  color: var(--vc-accent);
+}
+
+.kw-notification-flow .nf-badge--held {
+  background: var(--vc-layer-3);
+  color: var(--vc-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kw-notification-flow .nf-row {
+    transition: none;
+  }
+}
