@@ -527,7 +527,7 @@ def landing(site: dict) -> str:
     home, docs = site["home"], site["docs"]
     m = home["meta"]
     order = {p["slug"]: i for i, p in enumerate(docs)}
-    newest = sorted(docs, key=lambda p: (-p["meta"]["updated"].toordinal(), order[p["slug"]]))[:6]
+    newest = sorted(docs, key=lambda p: (-p["meta"]["updated"].toordinal(), order[p["slug"]]))[:8]
     new_items = "".join(f'<li><a href="{href(p, 0)}"><span>{esc(p["meta"]["title"])}</span><small>{esc(str(p["meta"]["time"]))}</small></a></li>' for p in newest)
     paths = "".join(path_tile(p) for p in site["paths"])
     sec_tiles = "".join(
