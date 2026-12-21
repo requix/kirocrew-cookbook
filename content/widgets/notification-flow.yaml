@@ -63,7 +63,7 @@ outcomes:
   - source: bot-work
     normal: shows
     dnd: held
-    note: Muted with Silence chats opened by Bots
+    note: Held like any routine note
 
   - source: question
     normal: shows
@@ -71,11 +71,15 @@ outcomes:
     note: Always comes through
 
 durations:
-  - label: 1 hour
+  - label: For 1 hour
     value: 1h
-  - label: 2 hours
+    held: Routine notes stay silent for 1 hour, then new ones notify again.
+  - label: For 2 hours
     value: 2h
+    held: Routine notes stay silent for 2 hours, then new ones notify again.
   - label: Until 8:00
-    value: until-morning
-  - label: Until turned off
+    value: morning
+    held: Routine notes stay silent until the next 8:00, then new ones notify again.
+  - label: Until I turn it off
     value: manual
+    held: Routine notes stay silent until you turn Do not disturb off.

@@ -71,14 +71,16 @@ The gate (`HookManager.on_tool_call`) returns one of three verdicts: deny (block
 | **Normal** | `normal` | nothing | every tool call |
 | **Reads** | `trust_reads` | shell commands the read-only classifier clears | every write, every tool it cannot prove is read-only |
 | **Trust** | `trust` | every tool call, in this chat only | nothing |
-| **Approve for me** | `kas_approve` | routine actions, as judged by Kiro Agent (0.16+, Kiro Agent only) | unusual or destructive operations |
+| **Approve for me** | `approve_for_me` | routine actions KAS approves, after Kiro Crew's checks (0.16+, KAS only) | actions KAS isn't sure about, and any a check says no to |
 | **YOLO** | (app-wide override) | every tool call, in every chat | nothing, until it expires |
 
 **Reads** leans on a read-only bash classifier (`readonly_bash.py`): it is **deny-by-default** and prefix-matched, so it rejects redirections, command substitutions, and newline-separator bypasses rather than trying to guess intent from a complex line. `cat ~/.aws/credentials` does not auto-approve under **Reads**, and the classifier is not the reason. The sensitive-path keystone, the first check in the gate, denies it outright, ahead of any mode.
 
 **YOLO** is never permanent. It turns itself off after a set time (`agent.yolo_duration`, default 6 hours) and then asks again, or, if you choose that option, when Kiro Crew restarts. Every grant and expiry is written to the audit log. An enterprise policy can disable any of these modes; the picker then shows it as disabled by your organization's security policy.
 
-**Approve for me (0.16+, Kiro Agent only).** On KAS engine 0.66.127 and later, the approval mode picker offers **Approve for me**. Kiro Agent then approves routine actions itself and asks you when it is unsure. The choice resets to off after a gateway restart. This is different from **Trust** — Trust approves everything; Approve for me uses the agent's own judgment, which may still prompt you for unusual or destructive operations.
+**Approve for me (0.16+, KAS only).** On KAS (the Kiro Agent engine) 0.66.127 and later, the approval mode picker offers **Approve for me**. KAS then approves routine actions for you in that chat, shell commands and file edits included, and asks you when it isn't sure. Kiro Crew first checks each action KAS wants to approve: risky commands, sensitive files, your approval rules and hooks. If a check says no, you get the usual approval card. KAS can also block an action itself. This is different from **Trust**, which approves everything.
+
+Approve for me is available only when the `approval_modes` policy lists `approve_for_me` in its allow list. It fails closed otherwise, and the baseline allow list (`normal`, `trust`, `trust_reads`) does not include it. It is offered only in chats you drive from the dashboard, not ones linked to a channel, a schedule or an app. The choice resets to off after a gateway restart.
 
 A bot's own chat has its own mode too.
 

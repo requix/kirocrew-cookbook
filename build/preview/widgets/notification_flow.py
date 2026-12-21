@@ -63,6 +63,12 @@ def load(project: Path) -> dict:
     durations = spec["durations"]
     if not isinstance(durations, list) or len(durations) < 2:
         raise _err("'durations' must have at least 2 entries")
+    for i, d in enumerate(durations):
+        if not isinstance(d, dict):
+            raise _err(f"duration {i+1} must be a mapping")
+        for k in ("label", "value", "held"):
+            if not isinstance(d.get(k), str) or not d[k].strip():
+                raise _err(f"duration {i+1} needs '{k}'")
 
     data = {
         "title": spec["title"],
@@ -78,7 +84,9 @@ def load(project: Path) -> dict:
             {"source": o["source"], "normal": o["normal"], "dnd": o["dnd"], "note": o.get("note", "")}
             for o in outcomes
         ],
-        "durations": [{"label": d["label"], "value": d["value"]} for d in durations],
+        "durations": [
+            {"label": d["label"], "value": d["value"], "held": d["held"]} for d in durations
+        ],
     }
     check_text(NAME, data)
     return data

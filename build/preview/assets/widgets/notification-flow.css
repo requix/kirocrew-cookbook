@@ -8,11 +8,22 @@
 .kw-notification-flow .nf-duration-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 12px;
   padding: 8px 12px;
   background: var(--vc-layer-2);
   border: 1px solid var(--vc-border);
+}
+
+.kw-notification-flow .nf-duration[hidden] {
+  display: none;
+}
+
+.kw-notification-flow .nf-held {
+  font-size: 0.875rem;
+  color: var(--vc-muted);
+  margin: 0 0 12px 0;
 }
 
 .kw-notification-flow .nf-duration-label {

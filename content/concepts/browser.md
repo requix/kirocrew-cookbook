@@ -27,7 +27,7 @@ The agent can only open public http(s) URLs. Local and private addresses are ref
 
 ## Private network access (0.16+)
 
-Since 0.16, pages in Kiro's Chromium can send requests to private-network addresses by default. This means a page you open can fetch from servers on your local network. If you do not want that, turn it off under **Settings > Security > Browser** with `browser.local_network_access`. Loopback addresses (127.0.0.1) and cloud metadata endpoints stay blocked regardless.
+Since 0.16, pages in Kiro's Chromium can send requests to private-network addresses by default. This means a page you open can fetch from servers on your local network. If you do not want that, turn it off under **Settings > Security > Browser** with `browser.local_network_access`. Loopback addresses (127.0.0.1) and cloud metadata endpoints stay blocked regardless. The setting applies only to Kiro's built-in Chromium; your own Chrome or Edge is unchanged. A change takes effect at the next browser start.
 
 This is different from the agent navigating to a private address, which is still refused unless you list it. The setting controls what a page you already opened can reach in the background.
 
@@ -41,7 +41,7 @@ If you take over while an operation is in flight, the agent sees that it was int
 
 The browser's upload approval card now has a **Trust** choice for the site beside Allow and Deny. Trusting a site lets the agent read, click, type in and script that site for the rest of the chat without asking again for each action. The trust ends when the chat ends.
 
-This is useful when you are working with a site the agent needs to interact with repeatedly — a dashboard, an admin panel, a documentation site. Instead of approving each click, trust it once and let the agent work.
+This is useful when you are working with a site the agent needs to interact with repeatedly, such as a dashboard, an admin panel or a documentation site. Instead of approving each click, trust it once and let the agent work.
 
 ## The sign-in sheet
 
@@ -66,15 +66,15 @@ Open **Settings > Browser** to control the setup. It covers three things:
 
 The same page is where you add a local preview address, for example a dev server you want the agent to open, and where you install the built-in browser if it is not set up on your host. Until it is set up, the agent falls back to fetch and search and tells you to install it from this page.
 
-## What changed in 0.12.0
-
-- The old browser tool is gone. The live browser described here replaces it.
-- Browser setup no longer fails on some Python installs.
-
 ## What changed in 0.16.0
 
 - **Private network access** is on by default. Pages can fetch from your local network. Turn it off in Settings > Security > Browser.
 - **Trust a site** in the approval card lets the agent work a site without repeated approvals.
+
+## What changed in 0.12.0
+
+- The old browser tool is gone. The live browser described here replaces it.
+- Browser setup no longer fails on some Python installs.
 
 If you had automation or prompts that named the old browser tool, they now go through the live browser instead.
 

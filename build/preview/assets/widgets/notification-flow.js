@@ -1,4 +1,4 @@
-import { mount, el, chips, verdict, reducedMotion } from "./widget-base.js";
+import { mount, el, chips } from "./widget-base.js";
 
 mount("notification-flow", ({ body, head, data }) => {
   const states = data.states;
@@ -7,6 +7,7 @@ mount("notification-flow", ({ body, head, data }) => {
   const durations = data.durations;
 
   let currentState = "normal";
+  let currentDuration = durations[0].value;
 
   // State selector chips
   const stateChips = chips(
@@ -16,23 +17,35 @@ mount("notification-flow", ({ body, head, data }) => {
       label: "Notification state",
       onchange: (val) => {
         currentState = val;
+        updateStateDesc();
         updateDisplay();
       }
     }
   );
 
-  // Duration selector (shows only when DND)
-  const durationRow = el("div", { class: "nf-duration-row", hidden: true });
+  // Duration selector and its held line (shown only in DND)
+  const durationBox = el("div", { class: "nf-duration", hidden: true });
+  const durationRow = el("div", { class: "nf-duration-row" });
   const durationLabel = el("span", { class: "nf-duration-label" }, "Duration:");
+  const heldText = el("p", { class: "nf-held", "aria-live": "polite" });
   const durationChips = chips(
     durations.map(d => ({ value: d.value, label: d.label })),
     {
-      value: "1h",
+      value: currentDuration,
       label: "DND duration",
-      onchange: () => {}
+      onchange: (val) => {
+        currentDuration = val;
+        updateHeldText();
+      }
     }
   );
   durationRow.append(durationLabel, durationChips);
+  durationBox.append(durationRow, heldText);
+
+  function updateHeldText() {
+    const d = durations.find(x => x.value === currentDuration);
+    heldText.textContent = d ? d.held : "";
+  }
 
   // Notification flow display
   const flowGrid = el("div", { class: "nf-grid" });
@@ -74,7 +87,7 @@ mount("notification-flow", ({ body, head, data }) => {
 
   function updateDisplay() {
     flowGrid.innerHTML = "";
-    durationRow.hidden = currentState !== "dnd";
+    durationBox.hidden = currentState !== "dnd";
 
     for (const source of sources) {
       flowGrid.append(buildSourceRow(source));
@@ -88,15 +101,10 @@ mount("notification-flow", ({ body, head, data }) => {
     stateDesc.textContent = state ? state.desc : "";
   }
 
-  // Wire up state changes
-  const originalOnchange = stateChips.querySelector("button").onclick;
-  stateChips.querySelectorAll("button").forEach(btn => {
-    btn.addEventListener("click", updateStateDesc);
-  });
-
   head.append(stateChips);
-  body.append(stateDesc, durationRow, flowGrid);
+  body.append(stateDesc, durationBox, flowGrid);
 
   updateDisplay();
   updateStateDesc();
+  updateHeldText();
 });

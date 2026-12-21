@@ -1,76 +1,75 @@
-# Interactive memory graph visualization
-# Shows how memories cluster into topics and light up on recall
-title: Memory Graph
+title: "Memory Graph"
 
 topics:
-  - id: projects
-    label: Projects
+  - id: git
+    label: Git Workflow
     color: violet
     memories:
-      - id: az-pet
-        label: az-pet Terraform modules
-        type: fact
-        strength: strong
-      - id: main-stack
-        label: We own cloud and infra
-        type: fact
-        strength: strong
-      - id: deploy-rule
-        label: Always deploy to staging first
+      - id: "pref.git_ssh"
+        text: "Use SSH for git remotes, not HTTPS"
         type: lesson
         strength: strong
+        date: "2026-11-28"
+      - id: "pref.sign_commits"
+        text: "Always sign commits with GPG"
+        type: lesson
+        strength: fading
+        date: "2026-08-14"
+      - id: "pref.branch_prefix"
+        text: "Branch names use feat/, fix/, chore/ prefixes"
+        type: fact
+        strength: strong
+        date: "2026-10-03"
 
-  - id: git
-    label: Git workflow
+  - id: code
+    label: Code Style
     color: cyan
     memories:
-      - id: ssh-only
-        label: Use SSH for git remotes
+      - id: "pref.no_any"
+        text: "Never use 'any' in TypeScript"
         type: lesson
         strength: strong
-      - id: sign-commits
-        label: Always sign commits
+        date: "2026-12-09"
+      - id: "pref.test_first"
+        text: "Write a failing test before fixing a bug"
         type: lesson
         strength: fading
-      - id: branch-pattern
-        label: "feat/, fix/, chore/ prefixes"
-        type: fact
-        strength: strong
+        date: "2026-07-22"
 
-  - id: style
-    label: Code style
+  - id: projects
+    label: Projects
     color: amber
     memories:
-      - id: no-any
-        label: No any in TypeScript
+      - id: "fact.main_stack"
+        text: "Main project uses TypeScript, React, PostgreSQL"
+        type: fact
+        strength: strong
+        date: "2026-12-15"
+      - id: "ep.deploy_outage"
+        text: "Deployed without staging on March 5; caused 2h outage"
+        type: episode
+        strength: fading
+        date: "2026-03-05"
+      - id: "pref.staging_first"
+        text: "Always deploy to staging before production"
         type: lesson
         strength: strong
-      - id: test-first
-        label: Write test before fix
-        type: lesson
-        strength: fading
+        date: "2026-03-06"
 
+modes_caption: "How the agent's memory_recall searches (example data)"
 modes:
   - id: words
     label: Words
-    desc: Search by exact words
+    hint: "Finds memories that hold these words, newest first"
   - id: meaning
     label: Meaning
-    desc: Search by similarity
+    hint: "Finds memories with a similar meaning"
   - id: exact
     label: Exact
-    desc: Find by identifier
+    hint: "Finds memories that name an identifier"
   - id: latest
     label: Latest
-    desc: Newest on a subject
+    hint: "Newest memories on a subject"
   - id: browse
     label: Browse
-    desc: List keys under a prefix
-
-demo:
-  query: "git workflow"
-  mode: words
-  recalls:
-    - ssh-only
-    - sign-commits
-    - branch-pattern
+    hint: "Lists memory keys under a prefix"

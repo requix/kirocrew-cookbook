@@ -16,7 +16,7 @@ The agent remembers things you teach it. But what exactly does it remember? The 
 
 ## Open the graph
 
-Go to **Settings > Memory** and choose the **Graph** tab. Every memory — facts, lessons and experiences — appears as a dot. Related memories cluster into topics, shown as circles.
+Go to **Settings > Memory** and choose the **Graph** tab. Every memory (facts, lessons and experiences) appears as a dot. Related memories cluster into topics, shown as circles.
 
 ```widget memory-graph
 ```
@@ -25,61 +25,62 @@ Go to **Settings > Memory** and choose the **Graph** tab. Every memory — facts
 
 Each dot is one memory:
 
-- **Facts** — stable truths about you and your work (your stack, your projects).
-- **Lessons** — rules the agent learned ("always use SSH", "never commit secrets").
-- **Experiences** — episodes it remembers from past work.
+- **Facts**: stable truths about you and your work (your stack, your projects).
+- **Lessons**: rules the agent learned ("always use SSH", "never commit secrets").
+- **Experiences**: episodes it remembers from past work.
 
 The dots glow when a recall or a new session reads them. Watch the graph while you chat and you can see which memories the agent is using.
 
 ### Strength and fade
 
-Since 0.15, each memory shows its **strength** — how firmly the agent holds it:
+Since 0.14, each experience in the main store shows a **strength** chip, a fade curve and the date newer memories outrank it. The Memories list has a Strength filter and sort with three labels: **Strong**, **Fading soon** and **Faded**.
 
-- **Strong** — fresh and certain.
-- **Fading** — older, may be outranked by newer memories soon.
-- **Faded** — will drop out unless reinforced.
-
-Fading is how old noise leaves on its own. You rarely need to delete memories by hand; they fade when they stop being relevant.
+Fading is how old experiences leave on their own. You rarely need to delete them by hand.
 
 ## Navigate the graph
 
-Since 0.16, the graph opens instantly from a cached picture. As you interact:
+Since 0.16, the graph opens at once from the picture the browser kept and places new memories in the background. As you interact:
 
-- **Pan** — drag with the mouse (or one finger on touch).
-- **Select** — turn on the **Select an area** switch and draw a box around memories. The selected ones appear in the Memories list.
-- **Zoom** — scroll wheel or pinch (every memory stays visible as a dot at every zoom level).
-- **Click** — tap a dot to see the full memory text.
+- **Pan**: drag with the mouse.
+- **Select**: on desktop, turn on the **Select an area** switch and draw a box around memories. On a touch screen, one finger draws the selection box. The selected ones appear in the Memories list.
+- **Zoom**: scroll wheel or pinch (every memory stays visible as a dot at every zoom level).
+- **Click**: tap a dot to open that memory's details.
+- **Search**: the graph's search has the same **Words** and **Meaning** switch as the Memories list.
 
-## Search modes
+## How the agent searches: recall modes
 
-The agent's `memory_recall` tool has a **mode** parameter that controls how it searches:
+Since 0.15, the agent's `memory_recall` tool takes a **mode** that controls how it searches. These are the agent's modes, not buttons on the graph:
 
 | Mode | What it does |
 |---|---|
-| **auto** | Default ranking, balances words and meaning |
-| **words** | Search by exact words, good for identifiers |
-| **meaning** | Search by similarity, good for describing what you want |
-| **exact** | Find memories that name a specific identifier |
-| **latest** | List the newest memories on a subject |
-| **browse** | List keys under a prefix |
+| **auto** | The default: ranks as recall always has |
+| **words** | Searches by word; memories that hold a named identifier come first, newest first |
+| **meaning** | Searches by meaning, closest first |
+| **exact** | Finds memories that name an identifier (a PR number, a SHA, a version) |
+| **latest** | Lists the newest memories on a subject |
+| **browse** | Lists memory keys under a prefix |
 
-You can test these modes yourself in **More actions > Test recall** on the Memory page. Type a question and see what the agent would recall.
+**More actions > Test recall** on the Memory page shows what a new session would start with and what a task you type would recall.
 
 ## Pin memories to a chat (Preview)
 
 Since 0.15, with **Pinned memory** on (Settings tab of Settings > Memory), you can ask the agent to pin memories to the current chat. Pinned memories:
 
 - Show in the chat's side panel under **Pinned memory**
-- Survive compaction — the chat gets the current text of every pin again
-- Stay visible in the chat transcript when the agent uses them
+- Survive compaction: the chat gets the current text of every pin again
+- A pin's line in the chat opens the Pinned memory panel at that pin
 
 A rule the agent saves when you correct it is pinned for the rest of that chat.
 
+## Copy to another Bot
+
+Since 0.15, select memories in the **Settings > Memory** list or on the graph and choose **Copy to…** to copy them into another Bot's memory. **Undo** takes the copy back.
+
 ## Send memories between Bots
 
-Since 0.16, a chat can send a set of its memories to another Bot. The Bot proposes this on a card; you see what will be sent and press Send. The receiving Bot learns only the counts, not the content, until it reads the memories itself.
+Since 0.16, a chat can offer a card that sends a set of its memories to another Bot. You see what will be sent and press **Send**; **Undo** takes it back. The receiving Bot is told only the counts.
 
-This is useful when you want one Bot to inherit what another learned, without manually copying.
+This is useful when you want one Bot to inherit what another learned.
 
 ## Fix and tidy
 
@@ -89,7 +90,7 @@ When you spot a wrong or stale memory:
 2. Open its details.
 3. Delete or edit it.
 
-Or ask a Bot to clean up its memory — it proposes deletes and edits on one card, you tick the ones to apply.
+Or ask a Bot to clean up its memory: it proposes deletes and edits on one card, you tick the ones to apply.
 
 Two CLI commands cover bulk cleanup:
 
@@ -97,7 +98,7 @@ Two CLI commands cover bulk cleanup:
 # forget a list of keys from a file, after one confirmation
 kirocrew memory forget --file keys.txt
 
-# add back only rows a Bot's store is missing
+# add back only rows a Bot's store is missing (a dry run unless you add --apply)
 kirocrew memory restore --store <bot store> --merge-from <memory.db>
 ```
 

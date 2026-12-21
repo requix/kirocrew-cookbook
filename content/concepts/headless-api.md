@@ -59,7 +59,7 @@ One request to `/v1/responses` is one turn with no memory of the previous one. T
 1. Create it with `POST /v1/conversations`.
 2. Pass its id as `conversation` on `POST /v1/responses`, or pass `previous_response_id` to continue from an earlier response.
 
-The owner can also list, read, update and delete conversations. `GET /v1/crew/events` serves the events of one conversation to the owner, which is how a client follows what the agent is doing while a turn runs.
+The owner can also list, read, update and delete conversations. `GET /v1/crew/events` serves the events of one conversation, which is how a client follows what the agent is doing while a turn runs. The owner reads it for any conversation; since 0.16 a local app reads it for its own conversations (see Local apps below).
 
 ## Cancel a turn (0.15+)
 
@@ -73,9 +73,9 @@ This returns the Response as it stands. A tool call that was still waiting for a
 
 ## Event stream (0.15+)
 
-The owner can call `GET /v1/crew/events` without a conversation to read the whole instance's stream — created and deleted conversations, revoked grants, and more. Use `Accept: text/event-stream` for Server-Sent Events that resume from `Last-Event-ID`. If the client's cursor is older than the oldest kept event, the API tells it to read the current state and continue from `latest_seq`.
+The owner can call `GET /v1/crew/events` without a conversation to read the whole instance's stream of created and deleted conversations and revoked grants. Use `Accept: text/event-stream` for Server-Sent Events that resume from `Last-Event-ID`. If the client's cursor is older than the oldest kept event, the API tells it to read the current state and continue from `latest_seq`.
 
-A Crew API client can also watch for tool approvals without polling: the event stream sends `approval.requested` when an answer is needed and `approval.decided` once it is given. `GET /v1/crew/approvals` lists the tool approvals of Crew API turns, filtered by state and conversation and paged with `after` and `limit`.
+A Crew API client can also watch for tool approvals without polling: the event stream sends `approval.requested` when an answer is needed and `approval.decided` once it is given. The owner can list tool approvals of Crew API turns with `GET /v1/crew/approvals`, filtered by `state` and `conversation` and paged with `after` and `limit`, and read one with `GET /v1/crew/approvals/{approval_id}`.
 
 ## Artifacts through the Crew API (0.15+)
 
@@ -87,7 +87,7 @@ POST /v1/crew/artifacts
 
 An app holding `artifacts:read` can list and read them with `GET /v1/crew/artifacts` and `GET /v1/crew/artifacts/{artifact_id}`. An app sees only the artifacts it saved.
 
-`PATCH` and `DELETE /v1/crew/artifacts/{artifact_id}` change and delete an artifact with `artifacts:write`. `GET /v1/crew/artifacts/{artifact_id}/versions` lists its versions. An app can also list and add comments on its own artifacts with `GET` and `POST /v1/crew/artifacts/{artifact_id}/comments`.
+`PATCH` and `DELETE /v1/crew/artifacts/{artifact_id}` change and delete an artifact with `artifacts:write`. `GET /v1/crew/artifacts/{artifact_id}/versions` lists its versions with `artifacts:read`. An app can also list and add comments on its own artifacts with `GET` and `POST /v1/crew/artifacts/{artifact_id}/comments`.
 
 ## Bots and retries (0.15+)
 
@@ -100,7 +100,28 @@ GET /v1/crew/bots/{bot_id}/reports
 
 An app holding `bots:read` can do the same for its own Bots.
 
-The Crew API honors an `Idempotency-Key` header on `POST /v1/responses`, on the conversation routes and on the artifact routes. Retry the same request with the same key within 24 hours to get the original result without running the work again or paying twice.
+The Crew API honors an `Idempotency-Key` header on `POST /v1/responses`, on the conversation routes, and on the `POST` routes for artifacts and artifact comments. Retry the same request with the same key within 24 hours to get the original result without running the work again or paying twice.
+
+## Pause an app (0.15+)
+
+The machine owner can pause an app's grant and resume it later:
+
+```
+PATCH /v1/crew/owner/grants/{grant_id}
+POST /v1/crew/owner/grants/{grant_id}/resume
+```
+
+The `PATCH` pauses the grant. While it is paused, the app's requests are refused with `grant_paused`.
+
+## Local apps (0.16+)
+
+A local app with its own Crew API credential can do more for its own work:
+
+- Create, list, read, update and delete the conversations its own turns ran in, read back their responses, and cancel its own turns with `POST /v1/responses/{response_id}/cancel`.
+- Read its own turns' tool approvals with `GET /v1/crew/approvals`. It cannot answer them.
+- With the `chats:list` scope, page through chat names with `GET /v1/crew/chats`, `after` and `limit`.
+- With `bots:chat`, run a turn with a Bot it is allowed to use through `/v1/responses`. Each tool call waits for the owner.
+- With `conversations:read`, read the event stream of its own conversations through `GET /v1/crew/events`, as paged JSON or a live stream.
 
 ## Unattended chats from the terminal
 
