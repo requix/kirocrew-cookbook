@@ -1,387 +1,300 @@
-import { mount, el, reducedMotion } from "./widget-base.js";
+// Memory lab: one dot per memory over a dim round per topic, with three tabs.
+//   Recall  pick a moment, press Play, watch memories light up in the order recall returns them.
+//   Search  type a query, switch Words or Meaning, see which dots match.
+//   Copy    drag a box (or click dots), pick a Bot, copy, then Undo.
+// Clicking a memory in Recall or Search opens its detail strip under the graph.
+import { mount, el, chips, iconButton, verdict, reducedMotion } from "./widget-base.js";
 
-mount("memory-graph", ({ body, head, data }) => {
-  const { topics, modes } = data;
-  
-  let activeMode = "words";
-  let query = "";
-  let selectedMem = null;
-  let matchedIds = new Set();
-  let orderedMatches = [];
+const SVG = "http://www.w3.org/2000/svg";
+const W = 600, H = 360;
+const svgEl = (tag, attrs = {}) => {
+  const n = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  return n;
+};
+const fmtDate = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const words = (s) => s.toLowerCase().split(/[^a-z0-9_.]+/).filter(Boolean);
 
-  // Build flat memory lookup
-  const allMemories = [];
-  topics.forEach(t => {
-    t.memories.forEach(m => {
-      allMemories.push({ ...m, topic: t });
+mount("memory-graph", ({ root, head, body, data }) => {
+  const byId = new Map(data.memories.map((m) => [m.id, m]));
+  const topicOf = new Map(data.topics.map((t) => [t.id, t]));
+  let tab = "recall";
+
+  // Layout: topic centres on an ellipse, memories in a sunflower inside each round.
+  const n = data.topics.length;
+  const centres = data.topics.map((t, i) => {
+    const a = (-3 * Math.PI) / 4 + (i * 2 * Math.PI) / n;
+    return { x: W / 2 + 190 * Math.cos(a), y: H / 2 + 105 * Math.sin(a) };
+  });
+  const pos = new Map();
+  data.topics.forEach((t, i) => {
+    data.memories.filter((m) => m.topic === t.id).forEach((m, k) => {
+      const r = 19 * Math.sqrt(k + 0.6);
+      const a = k * 2.39996 + i;
+      pos.set(m.id, { x: centres[i].x + r * Math.cos(a), y: centres[i].y + 8 + r * Math.sin(a) });
     });
   });
+  const CORE = { x: W / 2, y: H / 2 };
 
-  // ═══════════════════════════════════════════
-  // LAYOUT: Two columns — graph left, panel right
-  // ═══════════════════════════════════════════
-  
-  const layout = el("div", { class: "mg-layout" });
-  const graphCol = el("div", { class: "mg-graph-col" });
-  const panelCol = el("div", { class: "mg-panel-col" });
-  layout.append(graphCol, panelCol);
+  // ── Graph ──
+  const svg = svgEl("svg", { class: "mg-svg", viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": "Memory graph, example data" });
+  const gRounds = svgEl("g"), gLinks = svgEl("g", { class: "mg-links" }), gDots = svgEl("g"), gOverlay = svgEl("g");
+  svg.append(gRounds, gLinks, gDots, gOverlay);
 
-  // ═══════════════════════════════════════════
-  // SEARCH BAR
-  // ═══════════════════════════════════════════
-  
-  const searchBox = el("div", { class: "mg-search" });
-  const searchIcon = el("span", { class: "mg-search-icon", "aria-hidden": "true" }, "⌕");
-  const searchInput = el("input", {
-    type: "text",
-    class: "mg-search-input",
-    placeholder: "Search memories…",
-    "aria-label": "Search memories",
-    oninput: (e) => {
-      query = e.target.value.trim().toLowerCase();
-      runSearch();
-    }
-  });
-  searchBox.append(searchIcon, searchInput);
-
-  // ═══════════════════════════════════════════
-  // MODE TABS
-  // ═══════════════════════════════════════════
-  
-  // Caption: these are the agent's memory_recall modes, not graph buttons
-  const modeCaption = el("p", { class: "mg-modes-caption", id: "mg-modes-caption" },
-    data.modes_caption || "How the agent's memory_recall searches (example data)");
-  const modeTabs = el("div", {
-    class: "mg-modes",
-    role: "tablist",
-    "aria-labelledby": "mg-modes-caption"
-  });
-  
-  modes.forEach((m, i) => {
-    const tab = el("button", {
-      type: "button",
-      class: "mg-mode",
-      role: "tab",
-      "aria-selected": m.id === activeMode ? "true" : "false",
-      "data-mode": m.id,
-      onclick: () => selectMode(m.id)
-    }, m.label);
-    modeTabs.append(tab);
+  data.topics.forEach((t, i) => {
+    const c = centres[i];
+    gRounds.append(svgEl("circle", { class: "mg-round", cx: c.x, cy: c.y + 8, r: 62 }));
+    const label = svgEl("text", { class: "mg-round-label", x: c.x, y: c.y - 62, "text-anchor": "middle" });
+    label.textContent = t.label;
+    gRounds.append(label);
   });
 
-  function selectMode(id) {
-    activeMode = id;
-    modeTabs.querySelectorAll(".mg-mode").forEach(btn => {
-      btn.setAttribute("aria-selected", btn.dataset.mode === id ? "true" : "false");
+  const core = svgEl("g", { class: "mg-core", transform: `translate(${CORE.x} ${CORE.y})` });
+  core.append(svgEl("rect", { x: -7, y: -7, width: 14, height: 14, transform: "rotate(45)" }));
+  gOverlay.append(core);
+
+  const dotNodes = new Map();
+  for (const m of data.memories) {
+    const p = pos.get(m.id);
+    const g = svgEl("g", {
+      class: `mg-dot mg-dot--${m.type}` + (m.strength ? ` mg-dot--${m.strength}` : ""),
+      transform: `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`,
+      tabindex: "0", role: "button", "data-id": m.id,
+      "aria-label": `${data.types[m.type]}: ${m.text}`,
     });
-    updateModeHint();
-    runSearch();
+    g.append(svgEl("circle", { class: "mg-dot-ring", r: 13 }), svgEl("circle", { class: "mg-dot-core", r: 7 }));
+    const rank = svgEl("text", { class: "mg-dot-rank", y: -12, "text-anchor": "middle" });
+    g.append(rank);
+    g.addEventListener("click", (e) => { e.stopPropagation(); onDot(m.id); });
+    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onDot(m.id); } });
+    gDots.append(g);
+    dotNodes.set(m.id, { g, rank });
   }
 
-  // Mode hint
-  const modeHint = el("p", { class: "mg-mode-hint" });
-  function updateModeHint() {
-    const mode = modes.find(m => m.id === activeMode);
-    modeHint.textContent = mode?.hint || "";
+  const marquee = svgEl("rect", { class: "mg-marquee", visibility: "hidden" });
+  gOverlay.append(marquee);
+
+  const legend = el("div", { class: "mg-legend", "aria-hidden": "true" },
+    ...Object.entries(data.types).map(([k, v]) => el("span", { class: `mg-key mg-key--${k}` }, v)),
+    el("span", { class: "mg-key mg-key--faded" }, `${data.strengths.faded} experience`));
+  const stage = el("div", { class: "mg-stage" }, svg, legend, el("p", { class: "mg-caption" }, data.caption));
+
+  // ── Detail strip ──
+  const detail = el("div", { class: "mg-detail", hidden: true, "aria-live": "polite" });
+  function showDetail(id) {
+    const m = byId.get(id);
+    dotNodes.forEach(({ g }, k) => g.classList.toggle("is-active", k === id));
+    detail.replaceChildren();
+    const meta = el("dl", { class: "mg-meta" },
+      el("dt", {}, "Topic"), el("dd", {}, topicOf.get(m.topic).label),
+      el("dt", {}, "Recorded"), el("dd", {}, fmtDate(m.date)),
+      el("dt", {}, "Recalled"), el("dd", {}, `${m.recalls} time${m.recalls === 1 ? "" : "s"}` + (m.last_recalled ? `, last on ${fmtDate(m.last_recalled)}` : "")));
+    detail.append(el("div", { class: "mg-detail-main" },
+      el("p", { class: "mg-detail-head" }, el("span", { class: `mg-badge mg-badge--${m.type}` }, data.types[m.type]), el("code", { class: "mg-key-id" }, m.id)),
+      el("p", { class: "mg-detail-text" }, m.text), meta));
+    if (m.strength) detail.append(fadeCurve(m));
+    detail.append(el("button", { type: "button", class: "mg-close", "aria-label": "Close details", onclick: closeDetail }, "Close"));
+    detail.hidden = false;
+  }
+  function closeDetail() {
+    detail.hidden = true;
+    dotNodes.forEach(({ g }) => g.classList.remove("is-active"));
   }
 
-  // ═══════════════════════════════════════════
-  // GRAPH CANVAS (SVG)
-  // ═══════════════════════════════════════════
-  
-  const svgNS = "http://www.w3.org/2000/svg";
-  const graphWrap = el("div", { class: "mg-graph-wrap" });
-  const svg = document.createElementNS(svgNS, "svg");
-  svg.setAttribute("class", "mg-svg");
-  svg.setAttribute("viewBox", "0 0 400 280");
-  svg.setAttribute("aria-label", "Memory graph visualization");
-  
-  // Topic positions (spread nicely)
-  const topicPositions = [
-    { x: 100, y: 80 },
-    { x: 300, y: 80 },
-    { x: 200, y: 200 },
-  ];
-
-  // Connection lines (drawn first, behind nodes)
-  const linesGroup = document.createElementNS(svgNS, "g");
-  linesGroup.setAttribute("class", "mg-lines");
-  svg.append(linesGroup);
-
-  // Draw connections between topics
-  for (let i = 0; i < topicPositions.length; i++) {
-    for (let j = i + 1; j < topicPositions.length; j++) {
-      const line = document.createElementNS(svgNS, "line");
-      line.setAttribute("x1", topicPositions[i].x);
-      line.setAttribute("y1", topicPositions[i].y);
-      line.setAttribute("x2", topicPositions[j].x);
-      line.setAttribute("y2", topicPositions[j].y);
-      line.setAttribute("class", "mg-line");
-      linesGroup.append(line);
-    }
+  // A small fade curve: strength falls with age; the marker sits where this memory is today.
+  function fadeCurve(m) {
+    const age = (Date.parse(data.today) - Date.parse(m.date)) / 864e5;
+    const w = 180, h = 56, span = 180;
+    const x = Math.min(w - 6, 6 + (age / span) * (w - 12));
+    const yAt = (px) => 8 + (h - 16) * (1 - Math.exp(-(px - 6) / 50));
+    let d = "M6 8";
+    for (let px = 8; px <= w - 6; px += 4) d += ` L${px} ${yAt(px).toFixed(1)}`;
+    const s = svgEl("svg", { class: "mg-fade", viewBox: `0 0 ${w} ${h}`, "aria-hidden": "true" });
+    s.append(svgEl("path", { class: "mg-fade-line", d }), svgEl("circle", { class: `mg-fade-dot mg-fade-dot--${m.strength}`, cx: x, cy: yAt(x), r: 4 }));
+    return el("div", { class: "mg-strength" },
+      el("span", { class: `mg-chip-strength mg-chip-strength--${m.strength}` }, data.strengths[m.strength]),
+      s, el("span", { class: "mg-fade-note" }, `${Math.round(age)} days old. Newer memories on the same subject outrank it as it fades.`));
   }
 
-  // Topic nodes group
-  const nodesGroup = document.createElementNS(svgNS, "g");
-  nodesGroup.setAttribute("class", "mg-nodes");
-  svg.append(nodesGroup);
+  // ── Shared dot state ──
+  function resetDots() {
+    dotNodes.forEach(({ g, rank }) => { g.classList.remove("is-lit", "is-dim", "is-match", "is-selected"); rank.textContent = ""; });
+    gLinks.replaceChildren();
+    core.classList.remove("is-on");
+  }
+  const dimAllBut = (ids) => dotNodes.forEach(({ g }, k) => g.classList.toggle("is-dim", !ids.has(k)));
+  const hitItem = (m, extra) => el("li", { class: `mg-hit mg-hit--${m.type}` + (m.strength === "faded" ? " is-faded" : ""), tabindex: "0",
+    onclick: () => showDetail(m.id), onkeydown: (e) => { if (e.key === "Enter") showDetail(m.id); } },
+    el("span", { class: "mg-hit-text" }, m.text), extra);
 
-  // Create topic nodes
-  const topicEls = [];
-  topics.forEach((topic, i) => {
-    const pos = topicPositions[i % topicPositions.length];
-    const g = document.createElementNS(svgNS, "g");
-    g.setAttribute("class", "mg-topic-node");
-    g.setAttribute("data-topic", topic.id);
-    g.setAttribute("transform", `translate(${pos.x}, ${pos.y})`);
+  // ════════════ RECALL ════════════
+  const recall = el("div", { class: "mg-panel" });
+  let scenario = data.scenarios[0], timer = null, step = 0, playing = false;
+  const queryLine = el("p", { class: "mg-query" });
+  const hitList = el("ol", { class: "mg-hits" });
+  const recallNote = verdict();
+  const scenarioChips = chips(data.scenarios.map((s) => ({ value: s.id, label: s.label })), {
+    value: scenario.id, label: "Moment to recall for",
+    onchange: (v) => { scenario = data.scenarios.find((s) => s.id === v); startRecall(); },
+  });
+  recall.append(el("p", { class: "kw-label" }, "Pick a moment"), scenarioChips, queryLine, hitList, recallNote.node);
 
-    // Topic circle (background)
-    const circle = document.createElementNS(svgNS, "circle");
-    circle.setAttribute("r", "45");
-    circle.setAttribute("class", `mg-topic-bg mg-topic-bg--${topic.color}`);
-    g.append(circle);
-
-    // Topic label
-    const label = document.createElementNS(svgNS, "text");
-    label.setAttribute("class", "mg-topic-label");
-    label.setAttribute("y", "-28");
-    label.setAttribute("text-anchor", "middle");
-    label.textContent = topic.label;
-    g.append(label);
-
-    // Memory dots inside the topic
-    const dotPositions = getDotPositions(topic.memories.length);
-    topic.memories.forEach((mem, j) => {
-      const dp = dotPositions[j];
-      const dot = document.createElementNS(svgNS, "circle");
-      dot.setAttribute("cx", dp.x);
-      dot.setAttribute("cy", dp.y);
-      dot.setAttribute("r", "8");
-      dot.setAttribute("class", `mg-dot mg-dot--${mem.type}`);
-      dot.setAttribute("data-id", mem.id);
-      dot.setAttribute("tabindex", "0");
-      dot.setAttribute("role", "button");
-      dot.setAttribute("aria-label", mem.text);
-      
-      dot.addEventListener("click", () => selectMemory(mem, topic));
-      dot.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          selectMemory(mem, topic);
-        }
-      });
-      
-      g.append(dot);
-    });
-
-    nodesGroup.append(g);
-    topicEls.push({ el: g, topic, pos });
+  function renderQuery() {
+    queryLine.replaceChildren(
+      el("span", { class: "mg-mode" }, scenario.mode === "start" ? "session start" : `mode: ${scenario.mode}`),
+      el("code", {}, scenario.query));
+  }
+  function lightHit(i) {
+    const id = scenario.hits[i], m = byId.get(id), p = pos.get(id), { g, rank } = dotNodes.get(id);
+    gLinks.append(svgEl("line", { class: "mg-link", x1: CORE.x, y1: CORE.y, x2: p.x.toFixed(1), y2: p.y.toFixed(1) }));
+    g.classList.add("is-lit"); g.classList.remove("is-dim");
+    rank.textContent = String(i + 1);
+    hitList.append(hitItem(m, el("code", { class: "mg-hit-id" }, id)));
+  }
+  function stop() { clearInterval(timer); timer = null; playing = false; }
+  function finish() { stop(); recallNote.set(scenario.note, "info"); play.setIcon("replay", "Replay"); }
+  function tick() { if (step >= scenario.hits.length) return finish(); lightHit(step++); }
+  function run() { playing = true; play.setIcon("pause", "Pause"); timer = setInterval(tick, 650); }
+  function startRecall() {
+    stop(); resetDots(); closeDetail();
+    hitList.replaceChildren(); recallNote.set("Reading memories...", "info");
+    renderQuery(); step = 0;
+    dimAllBut(new Set());
+    core.classList.add("is-on");
+    if (reducedMotion()) { while (step < scenario.hits.length) lightHit(step++); return finish(); }
+    run();
+  }
+  const play = iconButton("play", "Play", () => {
+    if (playing) { stop(); play.setIcon("play", "Play"); return; }
+    if (step === 0 || step >= scenario.hits.length) return startRecall();
+    run();
   });
 
-  graphWrap.append(svg);
+  // ════════════ SEARCH ════════════
+  const search = el("div", { class: "mg-panel" });
+  let searchMode = "words", query = "";
+  const input = el("input", { type: "search", class: "mg-input", placeholder: data.search.placeholder, "aria-label": "Search memories",
+    oninput: (e) => { query = e.target.value; runSearch(); } });
+  const searchHint = el("p", { class: "mg-hint" });
+  const searchList = el("ul", { class: "mg-hits" });
+  const searchCount = verdict();
+  search.append(input,
+    chips([{ value: "words", label: "Words" }, { value: "meaning", label: "Meaning" }], { value: "words", label: "Search by", onchange: (v) => { searchMode = v; runSearch(); } }),
+    searchHint, searchCount.node, searchList);
 
-  // Helper: arrange dots in a small cluster
-  function getDotPositions(count) {
-    const positions = [];
-    if (count === 1) {
-      positions.push({ x: 0, y: 5 });
-    } else if (count === 2) {
-      positions.push({ x: -12, y: 5 }, { x: 12, y: 5 });
-    } else if (count === 3) {
-      positions.push({ x: -15, y: 0 }, { x: 15, y: 0 }, { x: 0, y: 18 });
-    } else {
-      // Grid layout for more
-      const cols = Math.ceil(Math.sqrt(count));
-      for (let i = 0; i < count; i++) {
-        const col = i % cols;
-        const row = Math.floor(i / cols);
-        positions.push({
-          x: (col - (cols - 1) / 2) * 18,
-          y: row * 18 - 5
-        });
-      }
-    }
-    return positions;
+  function matches(m, q) {
+    const qs = words(q);
+    if (!qs.length) return false;
+    const text = words(m.text);
+    if (searchMode === "words") return qs.every((w) => text.some((t) => t.startsWith(w)));
+    const pool = [...text, ...m.tags, topicOf.get(m.topic).label.toLowerCase()];
+    return qs.some((w) => pool.some((t) => t.startsWith(w) || (w.length > 3 && t.length > 3 && w.startsWith(t))));
   }
-
-  // ═══════════════════════════════════════════
-  // LEGEND
-  // ═══════════════════════════════════════════
-  
-  const legend = el("div", { class: "mg-legend" });
-  const legendItems = [
-    { type: "fact", label: "Fact" },
-    { type: "lesson", label: "Lesson" },
-    { type: "episode", label: "Episode" },
-  ];
-  legendItems.forEach(item => {
-    const li = el("span", { class: "mg-legend-item" },
-      el("span", { class: `mg-legend-dot mg-legend-dot--${item.type}` }),
-      item.label
-    );
-    legend.append(li);
-  });
-
-  // ═══════════════════════════════════════════
-  // DETAIL PANEL
-  // ═══════════════════════════════════════════
-  
-  const panel = el("div", { class: "mg-panel" });
-  const panelTitle = el("h4", { class: "mg-panel-title" }, "Select a memory");
-  const panelContent = el("div", { class: "mg-panel-content" });
-  panel.append(panelTitle, panelContent);
-
-  function selectMemory(mem, topic) {
-    selectedMem = mem;
-    
-    // Update dots selection
-    svg.querySelectorAll(".mg-dot").forEach(d => {
-      d.classList.toggle("is-selected", d.dataset.id === mem.id);
-    });
-
-    // Update panel
-    panelTitle.textContent = mem.text;
-    panelContent.innerHTML = "";
-    
-    const badge = el("span", { class: `mg-panel-badge mg-panel-badge--${mem.type}` }, mem.type);
-    const topic_el = el("p", { class: "mg-panel-meta" }, `Topic: ${topic.label}`);
-    const strength = el("p", { class: "mg-panel-meta" }, `Strength: ${mem.strength}`);
-    const id_el = el("p", { class: "mg-panel-id" }, `ID: ${mem.id}`);
-    
-    panelContent.append(badge, topic_el, strength);
-    if (mem.date) {
-      panelContent.append(el("p", { class: "mg-panel-meta" }, `Date: ${mem.date}`));
-    }
-    panelContent.append(id_el);
-  }
-
-  // ═══════════════════════════════════════════
-  // SEARCH LOGIC
-  // ═══════════════════════════════════════════
-  
-  // Identifier tokens: runs of letters, digits and . _ - / (trailing dots trimmed)
-  function tokens(str) {
-    return str.toLowerCase().split(/[^a-z0-9_.\-\/]+/)
-      .map(t => t.replace(/\.+$/, ""))
-      .filter(Boolean);
-  }
-
-  function holdsWords(mem, words) {
-    const hay = (mem.text + " " + mem.topic.label).toLowerCase();
-    return words.every(w => hay.includes(w));
-  }
-
-  function newestFirst(a, b) {
-    return (b.date || "").localeCompare(a.date || "");
-  }
-
   function runSearch() {
-    matchedIds.clear();
-    orderedMatches = [];
-
-    if (query) {
-      const qWords = query.split(/\s+/).filter(Boolean);
-      let found = allMemories.filter(mem => {
-        switch (activeMode) {
-          case "words":
-          case "latest":
-            // Memories that hold every word of the query
-            return holdsWords(mem, qWords);
-          case "meaning": {
-            // Stand-in for meaning: any word overlap
-            const hay = (mem.text + " " + mem.topic.label).toLowerCase();
-            return qWords.some(w => hay.includes(w));
-          }
-          case "exact": {
-            // Memories that name the identifier as a whole token, in text or key
-            const q = query.replace(/\.+$/, "");
-            return mem.id.toLowerCase() === q ||
-                   tokens(mem.text).includes(q) ||
-                   tokens(mem.id).includes(q);
-          }
-          case "browse":
-            // Memory keys under a prefix, such as "pref."
-            return mem.id.toLowerCase().startsWith(query);
-          default:
-            return false;
-        }
-      });
-
-      if (activeMode === "browse") {
-        found.sort((a, b) => a.id.localeCompare(b.id));
-      } else if (activeMode !== "meaning") {
-        found.sort(newestFirst);
-      }
-      orderedMatches = found;
-      found.forEach(mem => matchedIds.add(mem.id));
-    }
-
-    // Update visual state
-    const newestId = activeMode === "latest" && orderedMatches.length
-      ? orderedMatches[0].id : null;
-    svg.querySelectorAll(".mg-dot").forEach(dot => {
-      const isMatch = matchedIds.has(dot.dataset.id);
-      dot.classList.toggle("is-matched", isMatch);
-      dot.classList.toggle("is-dimmed", Boolean(query) && !isMatch);
-      dot.classList.toggle("is-newest", dot.dataset.id === newestId);
-    });
-
-    svg.querySelectorAll(".mg-topic-node").forEach(node => {
-      const topicId = node.dataset.topic;
-      const topic = topics.find(t => t.id === topicId);
-      const hasMatch = topic?.memories.some(m => matchedIds.has(m.id));
-      node.classList.toggle("has-match", Boolean(hasMatch));
-    });
-
-    // Update result count and list
-    updateResultCount();
-    updateResultList();
+    resetDots(); searchList.replaceChildren();
+    searchHint.textContent = data.search[searchMode];
+    if (!query.trim()) { searchCount.set(`${data.memories.length} memories. Type to search.`, "info"); return; }
+    const hits = data.memories.filter((m) => matches(m, query));
+    const ids = new Set(hits.map((m) => m.id));
+    dimAllBut(ids);
+    ids.forEach((id) => dotNodes.get(id).g.classList.add("is-match"));
+    const label = searchMode === "words" ? "Words" : "Meaning";
+    if (hits.length) searchCount.set(`${hits.length} match${hits.length === 1 ? "" : "es"} with ${label}.`, "ok");
+    else searchCount.set(searchMode === "words" ? "No match with Words. Try Meaning." : "No match with Meaning.", "stop");
+    hits.forEach((m) => searchList.append(hitItem(m)));
   }
 
-  // Ordered result list (newest first for words and latest, by key for browse)
-  const resultList = el("ol", { class: "mg-results", "aria-label": "Matching memories" });
-  function updateResultList() {
-    resultList.innerHTML = "";
-    orderedMatches.forEach(mem => {
-      const label = activeMode === "browse" ? mem.id : mem.text;
-      const item = el("li", {},
-        el("button", {
-          type: "button",
-          class: "mg-result",
-          onclick: () => selectMemory(mem, mem.topic)
-        },
-          mem.date ? el("span", { class: "mg-result-date" }, mem.date) : null,
-          el("span", { class: "mg-result-text" }, label)
-        )
-      );
-      resultList.append(item);
-    });
+  // ════════════ COPY ════════════
+  const copy = el("div", { class: "mg-panel" });
+  const selected = new Set();
+  const store = new Map(data.copy.bots.map((b) => [b, new Set()]));
+  let bot = data.copy.bots[0], lastCopy = null;
+  const selInfo = el("p", { class: "mg-sel" });
+  const selList = el("ul", { class: "mg-sel-list" });
+  const copyBtn = el("button", { type: "button", class: "mg-btn", onclick: doCopy });
+  const clearBtn = el("button", { type: "button", class: "mg-btn mg-btn--ghost", onclick: () => { selected.clear(); syncSel(); } }, "Clear");
+  const copyNote = verdict();
+  const undoBtn = el("button", { type: "button", class: "mg-btn mg-btn--ghost", hidden: true, onclick: undoCopy }, "Undo");
+  const storeView = el("ul", { class: "mg-store" });
+  copy.append(el("p", { class: "mg-hint" }, data.copy.hint), selInfo, selList,
+    el("p", { class: "kw-label" }, "Copy to"),
+    chips(data.copy.bots.map((b) => ({ value: b, label: b })), { value: bot, label: "Bot to copy to", onchange: (v) => { bot = v; syncSel(); } }),
+    el("div", { class: "mg-actions" }, copyBtn, clearBtn),
+    el("div", { class: "mg-copy-result" }, copyNote.node, undoBtn), storeView);
+  copyNote.set("Copied memories land in the Bot's own memory.", "info");
+
+  function syncSel() {
+    dotNodes.forEach(({ g }, k) => { g.classList.toggle("is-selected", selected.has(k)); g.classList.toggle("is-dim", selected.size > 0 && !selected.has(k)); });
+    selInfo.textContent = selected.size ? `${selected.size} selected` : "Nothing selected yet.";
+    selList.replaceChildren(...[...selected].map((id) => el("li", {}, el("code", {}, id))));
+    copyBtn.textContent = `Copy to ${bot}`;
+    copyBtn.disabled = !selected.size;
+    clearBtn.disabled = !selected.size;
+    storeView.replaceChildren(...[...store].map(([b, s]) => el("li", { class: b === bot ? "is-target" : "" },
+      el("span", {}, b), el("span", { class: "mg-store-count" }, `${s.size} memor${s.size === 1 ? "y" : "ies"} copied`))));
+  }
+  function doCopy() {
+    const target = store.get(bot);
+    const added = [...selected].filter((id) => !target.has(id));
+    added.forEach((id) => target.add(id));
+    lastCopy = added.length ? { bot, added } : null;
+    copyNote.set(added.length ? `Copied ${added.length} memor${added.length === 1 ? "y" : "ies"} to ${bot}.` : `${bot} already has these memories.`, added.length ? "ok" : "info");
+    undoBtn.hidden = !added.length;
+    selected.clear(); syncSel();
+  }
+  function undoCopy() {
+    if (!lastCopy) return;
+    const target = store.get(lastCopy.bot);
+    lastCopy.added.forEach((id) => { target.delete(id); selected.add(id); });
+    copyNote.set(`Undone. ${lastCopy.bot} no longer has those ${lastCopy.added.length}.`, "info");
+    lastCopy = null; undoBtn.hidden = true; syncSel();
   }
 
-  // Result count
-  const resultCount = el("p", { class: "mg-result-count" });
-  function updateResultCount() {
-    if (!query) {
-      resultCount.textContent = `${allMemories.length} memories`;
-    } else if (matchedIds.size === 0) {
-      resultCount.textContent = "No matches";
-    } else {
-      resultCount.textContent = `${matchedIds.size} match${matchedIds.size === 1 ? "" : "es"}`;
-    }
+  // Box select: drag on the graph in the Copy tab (mouse or one finger).
+  let dragFrom = null;
+  const toSvg = (e) => { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); };
+  const setBox = (o) => Object.entries(o).forEach(([k, v]) => marquee.setAttribute(k, v));
+  svg.addEventListener("pointerdown", (e) => {
+    if (tab !== "copy" || e.target.closest(".mg-dot")) return;
+    dragFrom = toSvg(e); svg.setPointerCapture(e.pointerId);
+    setBox({ x: dragFrom.x, y: dragFrom.y, width: 0, height: 0, visibility: "visible" });
+  });
+  svg.addEventListener("pointermove", (e) => {
+    if (!dragFrom) return;
+    const p = toSvg(e);
+    setBox({ x: Math.min(p.x, dragFrom.x), y: Math.min(p.y, dragFrom.y), width: Math.abs(p.x - dragFrom.x), height: Math.abs(p.y - dragFrom.y) });
+  });
+  svg.addEventListener("pointerup", (e) => {
+    if (!dragFrom) return;
+    const p = toSvg(e);
+    const x1 = Math.min(p.x, dragFrom.x), x2 = Math.max(p.x, dragFrom.x), y1 = Math.min(p.y, dragFrom.y), y2 = Math.max(p.y, dragFrom.y);
+    if (x2 - x1 > 4 || y2 - y1 > 4) pos.forEach((q, id) => { if (q.x >= x1 && q.x <= x2 && q.y >= y1 && q.y <= y2) selected.add(id); });
+    dragFrom = null; setBox({ visibility: "hidden" }); syncSel();
+  });
+  svg.addEventListener("pointercancel", () => { dragFrom = null; setBox({ visibility: "hidden" }); });
+
+  function onDot(id) {
+    if (tab === "copy") { selected.has(id) ? selected.delete(id) : selected.add(id); syncSel(); return; }
+    showDetail(id);
   }
 
-  // ═══════════════════════════════════════════
-  // ASSEMBLE
-  // ═══════════════════════════════════════════
-  
-  graphCol.append(searchBox, modeCaption, modeTabs, modeHint, graphWrap, legend, resultCount, resultList);
-  panelCol.append(panel);
+  // ── Tabs ──
+  const panels = { recall, search, copy };
+  function setTab(v) {
+    tab = v; stop(); resetDots(); closeDetail();
+    Object.entries(panels).forEach(([k, p]) => { p.hidden = k !== v; });
+    root.classList.toggle("mg-is-copy", v === "copy");
+    play.hidden = v !== "recall";
+    if (v === "recall") { hitList.replaceChildren(); renderQuery(); recallNote.set("Press Play to watch recall read your memories.", "info"); step = 0; play.setIcon("play", "Play"); }
+    if (v === "search") runSearch();
+    if (v === "copy") syncSel();
+  }
+  const tabs = chips([{ value: "recall", label: "Recall" }, { value: "search", label: "Search" }, { value: "copy", label: "Copy" }],
+    { value: "recall", label: "What to try", onchange: setTab });
+  tabs.classList.add("mg-tabs");
+  head.append(tabs, play);
 
-  head.innerHTML = "";
-  head.append(el("p", { class: "kw-title" }, data.title));
-  body.append(layout);
-
-  // Initialize
-  updateModeHint();
-  updateResultCount();
+  body.classList.add("mg-body");
+  body.append(el("div", { class: "mg-layout" }, stage, el("div", { class: "mg-side" }, recall, search, copy)), detail);
+  setTab("recall");
 });

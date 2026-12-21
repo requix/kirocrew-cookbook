@@ -1,85 +1,104 @@
-# Do not disturb notification flow
-# Shows how notifications route through DND states
-title: Notification Flow
+# One night with Do not disturb.
+# A clock runs from 21:00 to 09:00. Do not disturb starts at 22:00 and ends where the
+# reader's choice ends it. Each note lands in "Reached you" or "Waited in the bell".
+# Rules follow notification_coordinator.deliver and notifications/dnd.py (0.16.1):
+#   protected: approvals and agent questions (channel system.approval), always ring
+#   critical:  notes the producer marks critical, always ring
+#   exempt:    a failed chat or a Bot reply that offers choices; ring through Do not
+#              disturb, but a muted chat silences them
+#   routine:   everything else; quiet under Do not disturb or in a muted chat
+# Every time, chat and Bot name here is example data.
 
-states:
-  - id: normal
-    label: Normal
-    desc: All notifications come through
-    icon: bell
-
-  - id: dnd
-    label: Do not disturb
-    desc: Routine notifications held
-    icon: bell-slash
-
-  - id: muted
-    label: Show muted
-    desc: View held notifications
-    icon: inbox
-
-sources:
-  - id: turn-done
-    label: Turn finished
-    type: routine
-    icon: check
-
-  - id: approval
-    label: Approval needed
-    type: critical
-    icon: shield
-
-  - id: error
-    label: Chat failed
-    type: critical
-    icon: alert
-
-  - id: bot-work
-    label: Bot routine work
-    type: routine
-    icon: bot
-
-  - id: question
-    label: Waiting for answer
-    type: critical
-    icon: question
-
-outcomes:
-  - source: turn-done
-    normal: shows
-    dnd: held
-    note: Routine turn completions
-
-  - source: approval
-    normal: shows
-    dnd: shows
-    note: Always comes through
-
-  - source: error
-    normal: shows
-    dnd: shows
-    note: Always comes through
-
-  - source: bot-work
-    normal: shows
-    dnd: held
-    note: Held like any routine note
-
-  - source: question
-    normal: shows
-    dnd: shows
-    note: Always comes through
+title: "One night with Do not disturb"
+start: "21:00"
+end: "09:00"
+dnd_on: "22:00"
 
 durations:
-  - label: For 1 hour
-    value: 1h
-    held: Routine notes stay silent for 1 hour, then new ones notify again.
-  - label: For 2 hours
-    value: 2h
-    held: Routine notes stay silent for 2 hours, then new ones notify again.
-  - label: Until 8:00
-    value: morning
-    held: Routine notes stay silent until the next 8:00, then new ones notify again.
-  - label: Until I turn it off
-    value: manual
-    held: Routine notes stay silent until you turn Do not disturb off.
+  - id: "off"
+    label: "Off"
+  - id: "1h"
+    label: "For 1 hour"
+    until: "23:00"
+  - id: "2h"
+    label: "For 2 hours"
+    until: "00:00"
+  - id: "morning"
+    label: "Until 8:00"
+    until: "08:00"
+  - id: "manual"
+    label: "Until I turn it off"
+
+mute:
+  chat: "Release Watcher"
+  label: "Mute the Release Watcher chat"
+
+lanes:
+  ring: "Reached you"
+  quiet: "Waited in the bell"
+
+outcomes:
+  ring: "Badge, sound, banner, and push to your phone and chat apps, as your settings allow."
+  quiet: "Kept in the bell under Show muted. No badge, sound, banner, push or chat app message."
+
+kinds:
+  routine:
+    label: "Routine"
+    rule: "Do not disturb and a muted chat both keep it quiet."
+  exempt:
+    label: "Needs you soon"
+    rule: "Comes through Do not disturb, but a muted chat keeps it quiet."
+  protected:
+    label: "Blocks work"
+    rule: "Always comes through, even from a muted chat."
+  critical:
+    label: "Critical"
+    rule: "Marked critical, so it always comes through."
+
+events:
+  - time: "21:30"
+    label: "Turn finished"
+    chat: "Docs chat"
+    kind: routine
+  - time: "22:15"
+    label: "Heartbeat report"
+    chat: "Release Watcher"
+    kind: routine
+  - time: "22:40"
+    label: "Turn finished"
+    chat: "Docs chat"
+    kind: routine
+  - time: "23:05"
+    label: "Approval needed"
+    chat: "Docs chat"
+    kind: protected
+  - time: "23:40"
+    label: "Bot offers choices"
+    chat: "Release Watcher"
+    kind: exempt
+  - time: "23:30"
+    label: "Nightly job result"
+    chat: "Scheduled job"
+    kind: routine
+  - time: "02:15"
+    label: "Chat failed"
+    chat: "Release Watcher"
+    kind: exempt
+  - time: "03:10"
+    label: "Memory running low"
+    chat: "Kiro Crew"
+    kind: critical
+  - time: "06:05"
+    label: "Agent asks a question"
+    chat: "Docs chat"
+    kind: protected
+  - time: "07:30"
+    label: "Turn finished"
+    chat: "Docs chat"
+    kind: routine
+  - time: "08:20"
+    label: "Morning report"
+    chat: "Release Watcher"
+    kind: routine
+
+summary_note: "Notes that waited are not replayed when Do not disturb ends. Open the bell and choose Show muted to read them."

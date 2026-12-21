@@ -1,75 +1,208 @@
-title: "Memory Graph"
+# Memory lab: a small, made-up memory store drawn as a graph.
+# Three tabs: Recall (watch memories light up as recall reads them),
+# Search (Words or Meaning), Copy (box-select, copy to a Bot, Undo).
+# Every memory, date and count here is example data.
+
+title: "Memory lab: recall, search and copy"
+caption: "Example data. Your own graph is under Settings > Memory > Graph."
+today: "2026-12-21"
+
+types:
+  fact: Fact
+  lesson: Lesson
+  experience: Experience
+
+strengths:
+  strong: Strong
+  fading: Fading soon
+  faded: Faded
 
 topics:
+  - id: deploys
+    label: Deploys
+  - id: style
+    label: Code style
   - id: git
-    label: Git Workflow
-    color: violet
-    memories:
-      - id: "pref.git_ssh"
-        text: "Use SSH for git remotes, not HTTPS"
-        type: lesson
-        strength: strong
-        date: "2026-11-28"
-      - id: "pref.sign_commits"
-        text: "Always sign commits with GPG"
-        type: lesson
-        strength: fading
-        date: "2026-08-14"
-      - id: "pref.branch_prefix"
-        text: "Branch names use feat/, fix/, chore/ prefixes"
-        type: fact
-        strength: strong
-        date: "2026-10-03"
+    label: Git workflow
+  - id: project
+    label: Project
 
-  - id: code
-    label: Code Style
-    color: cyan
-    memories:
-      - id: "pref.no_any"
-        text: "Never use 'any' in TypeScript"
-        type: lesson
-        strength: strong
-        date: "2026-12-09"
-      - id: "pref.test_first"
-        text: "Write a failing test before fixing a bug"
-        type: lesson
-        strength: fading
-        date: "2026-07-22"
+memories:
+  - id: lesson.staging_first
+    topic: deploys
+    type: lesson
+    text: "Deploy to staging before production."
+    date: "2026-11-15"
+    recalls: 14
+    last_recalled: "2026-12-19"
+    tags: [release, ship, rollout, production]
+  - id: ep.deploy_outage
+    topic: deploys
+    type: experience
+    strength: strong
+    text: "The November 14 deploy failed because a migration ran twice."
+    date: "2026-11-14"
+    recalls: 6
+    last_recalled: "2026-12-18"
+    tags: [release, incident, rollback, migration, outage]
+  - id: fact.deploy_tool
+    topic: deploys
+    type: fact
+    text: "Deploys run through deploy.sh in the infra repo."
+    date: "2026-10-20"
+    recalls: 9
+    last_recalled: "2026-12-18"
+    tags: [release, ship, script]
+  - id: ep.friday_release
+    topic: deploys
+    type: experience
+    strength: faded
+    text: "A Friday release in July had to be rolled back."
+    date: "2026-07-03"
+    recalls: 1
+    last_recalled: "2026-07-20"
+    tags: [release, rollback, incident]
 
-  - id: projects
-    label: Projects
-    color: amber
-    memories:
-      - id: "fact.main_stack"
-        text: "Main project uses TypeScript, React, PostgreSQL"
-        type: fact
-        strength: strong
-        date: "2026-12-15"
-      - id: "ep.deploy_outage"
-        text: "Deployed without staging on March 5; caused 2h outage"
-        type: episode
-        strength: fading
-        date: "2026-03-05"
-      - id: "pref.staging_first"
-        text: "Always deploy to staging before production"
-        type: lesson
-        strength: strong
-        date: "2026-03-06"
+  - id: pref.no_any
+    topic: style
+    type: lesson
+    text: "Never use the any type in TypeScript."
+    date: "2026-09-02"
+    recalls: 22
+    last_recalled: "2026-12-20"
+    tags: [typescript, types, typing]
+  - id: pref.test_first
+    topic: style
+    type: lesson
+    text: "Write a failing test before the fix."
+    date: "2026-08-30"
+    recalls: 18
+    last_recalled: "2026-12-20"
+    tags: [testing, tests, bugfix]
+  - id: fact.formatter
+    topic: style
+    type: fact
+    text: "The repo formats code with Prettier on commit."
+    date: "2026-08-12"
+    recalls: 4
+    last_recalled: "2026-11-30"
+    tags: [format, lint, style]
+  - id: ep.lint_cleanup
+    topic: style
+    type: experience
+    strength: fading
+    text: "A lint cleanup in September touched 400 files and was split into five PRs."
+    date: "2026-09-22"
+    recalls: 2
+    last_recalled: "2026-10-14"
+    tags: [lint, refactor, cleanup]
 
-modes_caption: "How the agent's memory_recall searches (example data)"
-modes:
-  - id: words
-    label: Words
-    hint: "Finds memories that hold these words, newest first"
-  - id: meaning
-    label: Meaning
-    hint: "Finds memories with a similar meaning"
-  - id: exact
-    label: Exact
-    hint: "Finds memories that name an identifier"
+  - id: pref.git_ssh
+    topic: git
+    type: lesson
+    text: "Use SSH remotes, not HTTPS."
+    date: "2026-06-11"
+    recalls: 11
+    last_recalled: "2026-12-17"
+    tags: [remote, clone, push]
+  - id: pref.sign_commits
+    topic: git
+    type: lesson
+    text: "Sign every commit."
+    date: "2026-06-11"
+    recalls: 16
+    last_recalled: "2026-12-20"
+    tags: [commit, security, signature]
+  - id: fact.branch_prefix
+    topic: git
+    type: fact
+    text: "Feature branches start with feat/."
+    date: "2026-07-01"
+    recalls: 12
+    last_recalled: "2026-12-19"
+    tags: [branch, naming]
+  - id: ep.force_push
+    topic: git
+    type: experience
+    strength: fading
+    text: "A force push in August overwrote a teammate's commits."
+    date: "2026-08-11"
+    recalls: 3
+    last_recalled: "2026-11-02"
+    tags: [push, incident, history]
+
+  - id: fact.main_stack
+    topic: project
+    type: fact
+    text: "The API is Python 3.12 with FastAPI."
+    date: "2026-05-20"
+    recalls: 25
+    last_recalled: "2026-12-20"
+    tags: [python, backend, api, stack]
+  - id: fact.retry_backoff
+    topic: project
+    type: fact
+    text: "retry_backoff in client.py caps retries at five."
+    date: "2026-10-08"
+    recalls: 5
+    last_recalled: "2026-12-09"
+    tags: [retries, network, timeout, client]
+  - id: ep.retry_fix
+    topic: project
+    type: experience
+    strength: strong
+    text: "On December 2, retry_backoff went from three to five retries after timeouts."
+    date: "2026-12-02"
+    recalls: 3
+    last_recalled: "2026-12-12"
+    tags: [retries, network, timeout, incident]
+  - id: fact.billing_owner
+    topic: project
+    type: fact
+    text: "Maya owns the billing service."
+    date: "2026-09-15"
+    recalls: 7
+    last_recalled: "2026-12-04"
+    tags: [owner, team, billing, payments]
+
+# Recall tab. hits are in the order recall returns them.
+scenarios:
+  - id: start
+    label: A new session starts
+    mode: start
+    query: "(before your first message)"
+    hits: [pref.no_any, pref.test_first, pref.git_ssh, pref.sign_commits, lesson.staging_first, fact.main_stack, fact.branch_prefix]
+    note: "A new session starts with your lessons and the facts it needs about you. Each one lights up as it is read."
+  - id: task
+    label: "Task: fix the deploy script"
+    mode: auto
+    query: "fix the deploy script"
+    hits: [fact.deploy_tool, lesson.staging_first, ep.deploy_outage, ep.friday_release]
+    note: "The default auto mode ranks by meaning and by words. The faded July rollback still matches, but newer memories outrank it."
   - id: latest
-    label: Latest
-    hint: "Newest memories on a subject"
+    label: "Agent: latest on retries"
+    mode: latest
+    query: "retries"
+    hits: [ep.retry_fix, fact.retry_backoff]
+    note: "latest lists the newest memories on a subject first, so the December fix comes before the older fact."
+  - id: exact
+    label: "Agent: who names retry_backoff"
+    mode: exact
+    query: "retry_backoff"
+    hits: [fact.retry_backoff, ep.retry_fix]
+    note: "exact finds memories that name an identifier. Only memories with retry_backoff in them come back."
   - id: browse
-    label: Browse
-    hint: "Lists memory keys under a prefix"
+    label: "Agent: browse pref."
+    mode: browse
+    query: "pref."
+    hits: [pref.git_ssh, pref.no_any, pref.sign_commits, pref.test_first]
+    note: "browse lists keys under a prefix. It reads the key, not the text."
+
+search:
+  placeholder: "Try: rollback, typescript, release, retries"
+  words: "Words: every word you type must be in the memory."
+  meaning: "Meaning: memories about the same thing match, even with other words."
+
+copy:
+  hint: "Drag a box around memories, or click them one by one."
+  bots: [Release Watcher, Docs Bot]

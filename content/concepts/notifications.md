@@ -33,10 +33,13 @@ Turn on **Do not disturb** in Settings > Notifications to hold routine notificat
 ```widget notification-flow
 ```
 
+Press Play to run one night, then change how long Do not disturb lasts or mute one chat and watch where each note lands. Click a note to see its route in every mode.
+
 While DND is on:
-- Routine notifications (turn finished, Bot work) go to the bell under **Show muted**
-- Critical notifications (approvals, errors, questions) still show and make a sound
-- Push notifications to your phone and chat app messages are also held
+- Routine notifications (turn finished, Bot work, job results) stay in the bell under **Show muted**, with no badge, sound, banner, push or chat app message
+- A failed chat and a Bot reply that offers choices still come through
+- Approvals, agent questions and critical alerts always come through
+- Nothing is replayed when Do not disturb ends: read what waited under **Show muted**
 
 ## Silence Bot chats
 

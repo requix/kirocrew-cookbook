@@ -1,110 +1,207 @@
-import { mount, el, chips } from "./widget-base.js";
+// One night with Do not disturb.
+// A timeline from start to end. Do not disturb runs from dnd_on to the chosen end (a shaded
+// band). Each note drops into "Reached you" (above the line, with a ripple) or "Waited in the
+// bell" (below). Play sweeps a clock across the night; changing a control redraws the result
+// at once. Clicking a note explains its route in all three modes.
+import { mount, el, chips, pillSwitch, iconButton, verdict, reducedMotion } from "./widget-base.js";
 
-mount("notification-flow", ({ body, head, data }) => {
-  const states = data.states;
-  const sources = data.sources;
-  const outcomes = data.outcomes;
-  const durations = data.durations;
+const SVG = "http://www.w3.org/2000/svg";
+const W = 720, H = 236, PADL = 112, PADR = 18, AXIS = 118, RING_Y = 66, QUIET_Y = 172;
+const svgEl = (tag, attrs = {}) => {
+  const n = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  return n;
+};
 
-  let currentState = "normal";
-  let currentDuration = durations[0].value;
+// The routing rule from notification_coordinator.deliver (0.16.1).
+function routes(kind, dnd, mutedChat) {
+  if (kind === "protected" || kind === "critical") return "ring";
+  if (kind === "exempt") return mutedChat ? "quiet" : "ring";
+  return dnd || mutedChat ? "quiet" : "ring";
+}
 
-  // State selector chips
-  const stateChips = chips(
-    states.map(s => ({ value: s.id, label: s.label })),
-    {
-      value: currentState,
-      label: "Notification state",
-      onchange: (val) => {
-        currentState = val;
-        updateStateDesc();
-        updateDisplay();
-      }
-    }
-  );
+mount("notification-flow", ({ root, head, body, data }) => {
+  const toMin = (hhmm) => {
+    const [h, m] = hhmm.split(":").map(Number), [sh, sm] = data.start.split(":").map(Number);
+    return ((h * 60 + m) - (sh * 60 + sm) + 1440) % 1440;
+  };
+  const span = toMin(data.end);
+  const x = (min) => PADL + (min / span) * (W - PADL - PADR);
+  const fmt = (min) => { const abs = (Number(data.start.slice(0, 2)) * 60 + Number(data.start.slice(3)) + min) % 1440; return `${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`; };
+  const dndStart = toMin(data.dnd_on);
 
-  // Duration selector and its held line (shown only in DND)
-  const durationBox = el("div", { class: "nf-duration", hidden: true });
-  const durationRow = el("div", { class: "nf-duration-row" });
-  const durationLabel = el("span", { class: "nf-duration-label" }, "Duration:");
-  const heldText = el("p", { class: "nf-held", "aria-live": "polite" });
-  const durationChips = chips(
-    durations.map(d => ({ value: d.value, label: d.label })),
-    {
-      value: currentDuration,
-      label: "DND duration",
-      onchange: (val) => {
-        currentDuration = val;
-        updateHeldText();
-      }
-    }
-  );
-  durationRow.append(durationLabel, durationChips);
-  durationBox.append(durationRow, heldText);
+  let duration = data.durations.find((d) => d.id === "morning") || data.durations[1];
+  let muted = false, clock = span, raf = null, playing = false, activeIdx = -1;
 
-  function updateHeldText() {
-    const d = durations.find(x => x.value === currentDuration);
-    heldText.textContent = d ? d.held : "";
+  const dndEnd = () => duration.id === "off" ? dndStart : duration.until ? toMin(duration.until) : span;
+  const dndAt = (min) => duration.id !== "off" && min >= dndStart && min < dndEnd();
+  const events = data.events.map((e, i) => ({ ...e, i, min: toMin(e.time) }));
+  const outcomeOf = (e) => routes(e.kind, dndAt(e.min), muted && e.chat === data.mute.chat);
+
+  // ── Controls ──
+  const durChips = chips(data.durations.map((d) => ({ value: d.id, label: d.label })), {
+    value: duration.id, label: "Do not disturb",
+    onchange: (v) => { duration = data.durations.find((d) => d.id === v); redraw(); },
+  });
+  const muteSwitch = pillSwitch(data.mute.label, false, (v) => { muted = v; redraw(); });
+  const controls = el("div", { class: "nf-controls" },
+    el("div", { class: "nf-control" }, el("p", { class: "kw-label" }, `Do not disturb from ${data.dnd_on}`), durChips),
+    el("div", { class: "nf-control nf-control--switch" }, muteSwitch));
+
+  // ── Timeline ──
+  const svg = svgEl("svg", { class: "nf-svg", viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": "Timeline of notes over one night" });
+  const band = svgEl("rect", { class: "nf-band", y: 18, height: H - 50 });
+  const bandLabel = svgEl("text", { class: "nf-band-label", y: 32 });
+  const bandEdge = svgEl("line", { class: "nf-band-edge", y1: 18, y2: H - 32 });
+  svg.append(band, bandLabel, bandEdge);
+
+  svg.append(svgEl("line", { class: "nf-lane-sep", x1: PADL, x2: W - PADR, y1: AXIS, y2: AXIS }));
+  const laneLabel = (y, text, cls) => { const t = svgEl("text", { class: `nf-lane-label ${cls}`, x: 10, y }); t.textContent = text; svg.append(t); };
+  laneLabel(RING_Y + 4, data.lanes.ring, "is-ring");
+  laneLabel(QUIET_Y + 4, data.lanes.quiet, "is-quiet");
+  for (let m = 0; m <= span; m += 60) {
+    const tx = x(m), major = m % 180 === 0;
+    svg.append(svgEl("line", { class: major ? "nf-tick is-major" : "nf-tick", x1: tx, x2: tx, y1: AXIS - (major ? 5 : 3), y2: AXIS + (major ? 5 : 3) }));
+    if (major) { const t = svgEl("text", { class: "nf-time", x: tx, y: H - 12, "text-anchor": "middle" }); t.textContent = fmt(m); svg.append(t); }
   }
 
-  // Notification flow display
-  const flowGrid = el("div", { class: "nf-grid" });
+  const gLinks = svgEl("g"), gEvents = svgEl("g");
+  svg.append(gLinks, gEvents);
+  const head_ = svgEl("g", { class: "nf-playhead" });
+  const headLine = svgEl("line", { y1: 14, y2: H - 30 });
+  const headClock = svgEl("text", { class: "nf-clock", y: 12, "text-anchor": "middle" });
+  head_.append(headLine, headClock);
+  svg.append(head_);
 
-  function getIcon(name) {
-    const icons = {
-      bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
-      "bell-slash": '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/><line x1="1" y1="1" x2="23" y2="23"/>',
-      inbox: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
-      check: '<polyline points="20 6 9 17 4 12"/>',
-      shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
-      alert: '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
-      bot: '<rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/>',
-      question: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>'
-    };
-    return icons[name] || icons.check;
+  const nodes = events.map((e) => {
+    const g = svgEl("g", { class: `nf-ev nf-ev--${e.kind}`, tabindex: "0", role: "button", "aria-label": `${e.time} ${e.label}, ${e.chat}` });
+    const stem = svgEl("line", { class: "nf-stem", x1: x(e.min), x2: x(e.min), y1: AXIS, y2: AXIS });
+    const ripple = svgEl("circle", { class: "nf-ripple", r: 9 });
+    const dot = svgEl("circle", { class: "nf-dot", r: 7 });
+    const glyph = svgEl("text", { class: "nf-glyph", "text-anchor": "middle", y: 3.5 });
+    const label = svgEl("text", { class: "nf-ev-label", "text-anchor": "middle" });
+    label.textContent = e.time;
+    const body_ = svgEl("g");
+    body_.style.transform = `translate(${x(e.min)}px, ${AXIS}px)`;
+    body_.append(ripple, dot, glyph, label);
+    g.append(stem, body_);
+    g.addEventListener("click", () => showDetail(e.i));
+    g.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); showDetail(e.i); } });
+    gEvents.append(g);
+    return { g, stem, body: body_, ripple, glyph, label };
+  });
+
+  const legend = el("div", { class: "nf-legend", "aria-hidden": "true" },
+    ...Object.entries(data.kinds).map(([k, v]) => el("span", { class: `nf-key nf-key--${k}` }, v.label)),
+    el("span", { class: "nf-key nf-key--band" }, "Do not disturb on"));
+
+  // ── Tallies ──
+  const ringList = el("ol", { class: "nf-list" }), quietList = el("ol", { class: "nf-list" });
+  const ringCount = el("span", { class: "nf-count" }), quietCount = el("span", { class: "nf-count" });
+  const tallies = el("div", { class: "nf-tallies" },
+    el("section", { class: "nf-tally nf-tally--ring" }, el("p", { class: "nf-tally-head" }, data.lanes.ring, ringCount), ringList),
+    el("section", { class: "nf-tally nf-tally--quiet" }, el("p", { class: "nf-tally-head" }, data.lanes.quiet, quietCount), quietList));
+  const summary = verdict();
+
+  // ── Detail ──
+  const detail = el("div", { class: "nf-detail", hidden: true, "aria-live": "polite" });
+  function showDetail(i) {
+    activeIdx = i;
+    const e = events[i], k = data.kinds[e.kind], now = outcomeOf(e);
+    nodes.forEach((n, j) => n.g.classList.toggle("is-active", j === i));
+    const fromMuteChat = e.chat === data.mute.chat;
+    const cell = (label, out) => el("div", { class: `nf-mode nf-mode--${out}` }, el("span", { class: "nf-mode-name" }, label), el("span", { class: "nf-mode-out" }, out === "ring" ? "Reaches you" : "Waits"));
+    detail.replaceChildren(
+      el("div", { class: "nf-detail-main" },
+        el("p", { class: "nf-detail-head" }, el("span", { class: `nf-badge nf-badge--${e.kind}` }, k.label), el("strong", {}, e.label), el("span", { class: "nf-detail-meta" }, `${e.time}, ${e.chat}`)),
+        el("p", { class: "nf-detail-rule" }, k.rule),
+        el("p", { class: "nf-detail-now" }, data.outcomes[now])),
+      el("div", { class: "nf-modes", role: "group", "aria-label": "Route in each mode" },
+        cell("Normal", "ring"),
+        cell("Do not disturb", routes(e.kind, true, false)),
+        cell(fromMuteChat ? "Chat muted" : "Its chat muted", routes(e.kind, false, true))),
+      el("button", { type: "button", class: "nf-close", onclick: closeDetail }, "Close"));
+    detail.hidden = false;
+  }
+  function closeDetail() { activeIdx = -1; detail.hidden = true; nodes.forEach((n) => n.g.classList.remove("is-active")); }
+
+  // ── Drawing ──
+  function drawBand() {
+    const on = duration.id !== "off";
+    const x1 = x(dndStart), x2 = x(dndEnd());
+    band.setAttribute("x", x1); band.setAttribute("width", Math.max(0, Math.min(x2, x(clock)) - x1));
+    band.style.display = on && clock > dndStart ? "" : "none";
+    bandLabel.setAttribute("x", x1 + 6); bandLabel.textContent = on ? `Do not disturb, ${duration.label.toLowerCase()}` : "";
+    bandLabel.style.display = on && clock > dndStart ? "" : "none";
+    const showEdge = on && duration.until && clock >= dndEnd();
+    bandEdge.setAttribute("x1", x2); bandEdge.setAttribute("x2", x2); bandEdge.style.display = showEdge ? "" : "none";
+  }
+  function drawEvents(animateNew) {
+    let rings = 0, quiets = 0;
+    ringList.replaceChildren(); quietList.replaceChildren();
+    events.forEach((e, i) => {
+      const n = nodes[i], arrived = e.min <= clock, out = outcomeOf(e);
+      const isMuted = muted && e.chat === data.mute.chat;
+      n.g.classList.toggle("is-pending", !arrived);
+      n.g.classList.toggle("is-ring", arrived && out === "ring");
+      n.g.classList.toggle("is-quiet", arrived && out === "quiet");
+      n.g.classList.toggle("is-from-muted", isMuted);
+      const y = arrived ? (out === "ring" ? RING_Y : QUIET_Y) : AXIS;
+      n.body.style.transform = `translate(${x(e.min).toFixed(1)}px, ${y}px)`;
+      n.stem.setAttribute("y2", y);
+      n.label.setAttribute("y", out === "ring" ? -14 : 22);
+      n.glyph.textContent = arrived ? (out === "ring" ? "!" : "z") : "";
+      if (!arrived) return;
+      const item = el("li", { class: `nf-item nf-item--${e.kind}`, tabindex: "0", onclick: () => showDetail(i), onkeydown: (ev) => { if (ev.key === "Enter") showDetail(i); } },
+        el("span", { class: "nf-item-time" }, e.time), el("span", { class: "nf-item-text" }, e.label), el("span", { class: "nf-item-chat" }, e.chat));
+      if (out === "ring") { rings++; ringList.append(item); } else { quiets++; quietList.append(item); }
+      if (animateNew === i && out === "ring") { n.ripple.classList.remove("is-pulse"); n.ripple.getBoundingClientRect(); n.ripple.classList.add("is-pulse"); }
+    });
+    ringCount.textContent = String(rings); quietCount.textContent = String(quiets);
+    if (!ringList.children.length) ringList.append(el("li", { class: "nf-empty" }, "Nothing yet"));
+    if (!quietList.children.length) quietList.append(el("li", { class: "nf-empty" }, "Nothing yet"));
+    return { rings, quiets };
+  }
+  function drawHead() {
+    const done = clock >= span;
+    head_.style.display = done ? "none" : "";
+    headLine.setAttribute("x1", x(clock)); headLine.setAttribute("x2", x(clock));
+    headClock.setAttribute("x", x(clock)); headClock.textContent = fmt(Math.round(clock));
+  }
+  function setSummary({ rings, quiets }) {
+    if (clock < span) { summary.set(`${fmt(Math.round(clock))}. ${rings} reached you, ${quiets} waiting in the bell.`, "info"); return; }
+    if (!quiets) { summary.set(`Interrupted ${rings} times overnight. With Do not disturb off and no chat muted, every note reaches you.`, "stop"); return; }
+    const where = `Interrupted ${rings} time${rings === 1 ? "" : "s"} overnight. ${quiets} note${quiets === 1 ? "" : "s"} waited in the bell.`;
+    summary.set(`${where} ${data.summary_note}`, rings <= 4 ? "ok" : "info");
+  }
+  function redraw(animateNew = -1) {
+    drawBand(); drawHead();
+    setSummary(drawEvents(animateNew));
+    if (activeIdx >= 0) showDetail(activeIdx);
   }
 
-  function buildSourceRow(source) {
-    const outcome = outcomes.find(o => o.source === source.id) || { normal: "shows", dnd: "held" };
-    const result = currentState === "dnd" ? outcome.dnd : outcome.normal;
-    const isCritical = source.type === "critical";
-
-    const row = el("div", { class: "nf-row" });
-    row.classList.toggle("nf-row--held", result === "held");
-    row.classList.toggle("nf-row--critical", isCritical);
-
-    const iconSvg = el("span", { class: "nf-icon" });
-    iconSvg.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${getIcon(source.icon)}</svg>`;
-
-    const label = el("span", { class: "nf-label" }, source.label);
-    const badge = el("span", { class: "nf-badge" });
-    badge.classList.add(result === "shows" ? "nf-badge--shows" : "nf-badge--held");
-    badge.textContent = result === "shows" ? "Shows" : "Held";
-
-    row.append(iconSvg, label, badge);
-    return row;
+  // ── Play ──
+  let lastT = 0, lastArrived = -1;
+  function frame(t) {
+    if (!playing) return;
+    const dt = lastT ? t - lastT : 16; lastT = t;
+    clock = Math.min(span, clock + dt * (span / 9000));
+    const arrivedNow = events.filter((e) => e.min <= clock).length - 1;
+    redraw(arrivedNow > lastArrived ? arrivedNow : -1);
+    lastArrived = arrivedNow;
+    if (clock >= span) { playing = false; play.setIcon("replay", "Replay"); return; }
+    raf = requestAnimationFrame(frame);
   }
+  const play = iconButton("play", "Play the night", () => {
+    if (playing) { playing = false; cancelAnimationFrame(raf); play.setIcon("play", "Play the night"); return; }
+    if (clock >= span) { clock = 0; lastArrived = -1; }
+    if (reducedMotion()) { clock = span; redraw(); play.setIcon("replay", "Replay"); return; }
+    playing = true; lastT = 0; play.setIcon("pause", "Pause");
+    raf = requestAnimationFrame(frame);
+  });
+  head.append(play);
 
-  function updateDisplay() {
-    flowGrid.innerHTML = "";
-    durationBox.hidden = currentState !== "dnd";
-
-    for (const source of sources) {
-      flowGrid.append(buildSourceRow(source));
-    }
-  }
-
-  // Build state description
-  const stateDesc = el("p", { class: "nf-state-desc", "aria-live": "polite" });
-  function updateStateDesc() {
-    const state = states.find(s => s.id === currentState);
-    stateDesc.textContent = state ? state.desc : "";
-  }
-
-  head.append(stateChips);
-  body.append(stateDesc, durationBox, flowGrid);
-
-  updateDisplay();
-  updateStateDesc();
-  updateHeldText();
+  body.classList.add("nf-body");
+  body.append(controls, el("div", { class: "nf-stage" }, svg, legend), tallies, detail, summary.node);
+  redraw();
 });
