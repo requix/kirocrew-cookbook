@@ -123,5 +123,6 @@ def markdown(data: dict) -> str:
     for c in data["cases"]:
         stop = label[c["stop"]] if c["stop"] else data["ready"]
         shown = c["message"].replace("\n", " ").replace("|", "\\|")
-        rows.append(f"| {c['label']} | {stop} | {c['badge']}: {shown} | {c['fix'][0].replace('|', '\\|')} |")
+        fix = c["fix"][0].replace("|", "\\|")
+        rows.append(f"| {c['label']} | {stop} | {c['badge']}: {shown} | {fix} |")
     return "\n".join(rows)
