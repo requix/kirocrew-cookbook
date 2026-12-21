@@ -68,13 +68,15 @@ The gate (`HookManager.on_tool_call`) returns one of three verdicts: deny (block
 
 | Picker label | Internal name | What auto-approves | What still prompts |
 |---|---|---|---|
-| **Normal** | `normal` | nothing | every tool call |
-| **Reads** | `trust_reads` | shell commands the read-only classifier clears | every write, every tool it cannot prove is read-only |
+| **Normal** | `normal` | lookups: read-only shell commands (never `git`), file reads and searches, web fetch and search | every other tool call |
+| **Reads** | `trust_reads` | lookups, plus Kiro Crew's own searches of memory, past chats, skills and the knowledge library | every write, every tool it cannot prove is read-only |
 | **Trust** | `trust` | every tool call, in this chat only | nothing |
 | **Approve for me** | `approve_for_me` | routine actions KAS approves, after Kiro Crew's checks (0.16+, KAS only) | actions KAS isn't sure about, and any a check says no to |
 | **YOLO** | (app-wide override) | every tool call, in every chat | nothing, until it expires |
 
-**Reads** leans on a read-only bash classifier (`readonly_bash.py`): it is **deny-by-default** and prefix-matched, so it rejects redirections, command substitutions, and newline-separator bypasses rather than trying to guess intent from a complex line. `cat ~/.aws/credentials` does not auto-approve under **Reads**, and the classifier is not the reason. The sensitive-path keystone, the first check in the gate, denies it outright, ahead of any mode.
+To see each mode decide the steps of one task, try the widget in [Pick an approval mode](../recipes/pick-an-approval-mode.md).
+
+The lookup rule leans on a read-only bash classifier (`readonly_bash.py`): it is **deny-by-default** and prefix-matched, so it rejects redirections, command substitutions, and newline-separator bypasses rather than trying to guess intent from a complex line. `cat ~/.aws/credentials` does not auto-approve in any mode, and the classifier is not the reason. The sensitive-path keystone, the first check in the gate, denies it outright, ahead of any mode.
 
 **YOLO** is never permanent. It turns itself off after a set time (`agent.yolo_duration`, default 6 hours) and then asks again, or, if you choose that option, when Kiro Crew restarts. Every grant and expiry is written to the audit log. An enterprise policy can disable any of these modes; the picker then shows it as disabled by your organization's security policy.
 
@@ -88,7 +90,7 @@ A bot's own chat has its own mode too.
 
 A finite set of command shapes is refused at the gate regardless of approval mode, because some things should never run unprompted even in `trust`. The built-in rules (`BUILTIN_DENIED_RULES`) cover destructive operations (`rm -rf /`, `terraform destroy`, `TRUNCATE TABLE`, `aws … delete-*`), exfiltration shapes (`curl -d @file`, `--upload-file`, `/dev/tcp/` redirects), reverse shells, self-protection (minting a dashboard token, killing the gateway), and `ssh` back to this host.
 
-Where the rules live is the load-bearing part. The enabled/disabled state is **not** in `config.json` — it lives in `denied_commands.json`, a trust-root file on the sensitive-path floor. The agent can neither read nor write it, which is what makes the ceiling un-disableable by the agent: a prompt-injected model cannot rewrite the list that is about to block it. You edit the rules from **Settings → Security**: disable individual built-ins, disable them all, or add your own patterns. When you add a rule, fill in its **note** field — that note is what the agent is shown when the rule fires, instead of a raw regex.
+Where the rules live is the load-bearing part. The enabled/disabled state is **not** in `config.json` — it lives in `denied_commands.json`, a trust-root file on the sensitive-path floor. The agent can neither read nor write it, which is what makes the ceiling un-disableable by the agent: a prompt-injected model cannot rewrite the list that is about to block it. You edit the rules from **Settings > Security**: disable individual built-ins, disable them all, or add your own patterns. When you add a rule, fill in its **note** field — that note is what the agent is shown when the rule fires, instead of a raw regex.
 
 Two limits to understand before you treat this as a wall:
 
@@ -104,7 +106,7 @@ This is the layer a managed fleet cares about. Governance resolves every governe
 
 The effective permission for any item is `policy ∩ profile`. Governed scopes include `commands`, `mcp` (per-server and per-tool), `filesystem.read` / `filesystem.write`, `network.egress`, `channels`, `apps`, `sandbox.min_level`, and capability gates such as `capabilities.spawn`, `capabilities.messaging`, `capabilities.cron` and `capabilities.publish`. A deny-mode `commands` pattern in policy is projected as a force-pin: it applies regardless of your local `denied_commands.json` opt-outs, because policy is Level-1 and the keystone opt-out is something you can edit.
 
-You read the effective ceiling — posture only, never the exact patterns — in **Settings → Security**, or with:
+You read the effective ceiling — posture only, never the exact patterns — in **Settings > Security**, or with:
 
 ```bash
 kirocrew policy show
@@ -117,7 +119,7 @@ These are CLI-only on purpose: the governed agent gets no tool to enumerate its 
 
 The secrets vault stores credentials encrypted on disk where the agent cannot read them — each entry AES-256-GCM-encrypted under a key only your account can read, in a `.vault` directory in the data home. `.vault` is a registered sensitive path, so a file read, a `cat`, or a `python -c "open(...)"` are all refused before the verb runs. A prompt injection that talks the agent into printing your tokens has nothing to print.
 
-Add and remove secrets from **Settings → Secrets**; the panel lists names only and never shows a stored value back, so a screenshot of it leaks nothing. An MCP server references a secret with `secret://NAME` in its `env`, resolved at spawn time into that one server's environment — never the agent's:
+Add and remove secrets from **Settings > Secrets**; the panel lists names only and never shows a stored value back, so a screenshot of it leaks nothing. An MCP server references a secret with `secret://NAME` in its `env`, resolved at spawn time into that one server's environment — never the agent's:
 
 ```jsonc
 {
@@ -132,7 +134,7 @@ Add and remove secrets from **Settings → Secrets**; the panel lists names only
 
 If the named secret does not exist the server fails to start rather than launching with a missing credential. To move plaintext credentials out of `.env`, `kirocrew secrets import` migrates them into the vault and rewrites each line to a `secret://` reference — a dry run by default, `--apply` to perform it.
 
-Scheduled jobs are the one place a secret reaches non-interactive code, and it is gated: a script cron requests vault secrets, but the request is **pending** until you approve it in the dashboard (Schedule → job → Secrets). The agent records the request; it does not grant itself the value.
+Scheduled jobs are the one place a secret reaches non-interactive code, and it is gated: a script cron requests vault secrets, but the request is **pending** until you approve it in the dashboard (Schedule > job > Secrets). The agent records the request; it does not grant itself the value.
 
 For non-secret agent environment (a proxy, a CA bundle, `AWS_PROFILE`), use `agent.env` in `config.json`, not `.env` — `.env` values enter the gateway first and propagate to every child, and a credential-shaped name there is refused at write time anyway.
 
@@ -188,9 +190,9 @@ kirocrew security verify
 | Layer | What it stops | Where you configure it |
 |---|---|---|
 | Approval modes | An unattended turn running writes you did not see | **Approval mode** picker under the message box |
-| Denied commands | Obvious destructive / exfiltration command lines | Settings → Security (`denied_commands.json`, agent cannot edit) |
+| Denied commands | Obvious destructive / exfiltration command lines | Settings > Security (`denied_commands.json`, agent cannot edit) |
 | Governance (POLICY ∩ PROFILE) | A fleet-forbidden tool, path, host, channel or capability | `security_policy.json` (trust root) + profiles; `kirocrew policy show` |
-| Secrets vault | The agent reading or printing your tokens | Settings → Secrets; `secret://` in MCP `env` |
+| Secrets vault | The agent reading or printing your tokens | Settings > Secrets; `secret://` in MCP `env` |
 | Credential-file floor | Reads of `~/.aws`, `~/.ssh`, SSO stores, trust-root files | Built-in; sandbox tier via `agent.sandbox` |
 | Git rules | Force-push to `main`, bare `git push`, publish | Built-in deny floor; `capabilities.publish` |
 | Network exposure | Remote dashboard, egress, tailnet, phone connect | `dashboard.url`, `agent.sandbox`, `network.egress`, `capabilities.*` |
@@ -202,8 +204,8 @@ kirocrew security verify
 
 - **Approval mode** (the picker under the message box). Start on **Normal** or **Reads**, and move a chat to **Trust** deliberately, once you trust that task.
 - **`agent.sandbox`** (`kirocrew config set agent.sandbox …`). Default `auto` keeps credential tooling working; set `strict` on a host with credentials the agent must never read.
-- **Settings → Security** — the denied-command rules. Read the built-in list, and add a pattern (with a **note**) for anything specific to your environment.
-- **Settings → Secrets** — move any plaintext credential here, then `kirocrew secrets import --apply` to migrate what is in `.env`.
+- **Settings > Security** — the denied-command rules. Read the built-in list, and add a pattern (with a **note**) for anything specific to your environment.
+- **Settings > Secrets** — move any plaintext credential here, then `kirocrew secrets import --apply` to migrate what is in `.env`.
 - **`dashboard.url`** — leave it empty unless you genuinely need remote access; the default is localhost-only for a reason.
 - **`kirocrew doctor`** — run it once to confirm credentials, MCP servers and the backend resolve, before you hand the agent real work.
 

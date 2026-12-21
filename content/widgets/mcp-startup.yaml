@@ -1,0 +1,205 @@
+# Where does an MCP server's start-up stop?
+# One server at a time walks the checks Kiro Crew runs before it calls a server healthy, in the
+# order the code runs them, and stops at the first one that fails.
+# Facts follow Kiro Crew 0.16.1:
+#   stage order:  mcp_discovery_probe.probe_server: command set and env an object, then
+#                 secret:// keys (mcp_gateway/secret_uri.secret_reference_keys), then the command
+#                 resolved on PATH, then the sandboxed spawn, then initialize, then tools/list.
+#                 A remote server (mcp_discovery_remote._probe_remote) has no program, no process
+#                 and no secret:// env: it goes straight to initialize over HTTP.
+#   messages:     mcp_discovery_probe_state._unresolved_error ("command not found: ..."),
+#                 mcp_discovery_probe._stopped_or ("the server stopped before it answered
+#                 (exit code N)") plus the "stderr:" tail, "timeout",
+#                 mcp_discovery_probe.secret_reference_refusal, mcp_gateway/secret_uri.py
+#                 (missing vault secret), acp/session_handle_mcp._readiness_timeout and
+#                 acp/mcp_spawn_gate_read.waiting_detail (chat start queue),
+#                 dashboard/chat_turn/mcp_auth_blocked_notice.py (oauth.clientSecret row).
+#   hints:        mcp_error_hint.hint_for picks the key; the strings are the dashboard's
+#                 pages.overview.mcpTab.last_error_hint_* (static/dist McpPage + first-load-shared).
+#   badges:       McpPage status labels: ok Online, error Error, needs_auth Sign-in required,
+#                 routed Routed via gateway; probe_failing Quarantined after
+#                 agent.mcp_quarantine_after_failures (default 3) failed probes (mcp_quarantine.py).
+#   timing:       agent.session_start_timeout_secs default and floor 90, max 900
+#                 (config/sections_agent.py, sections_limits.py); a moving queue extends the wait,
+#                 never past budget + 240 s (session_handle_mcp.QUEUE_EXTENSION_SECS).
+#                 dashboard.mcp_probe_timeout_secs default 15, a local server gets 4x, at most 120.
+#   dropped:      mcp_dropped_servers.py, pages.overview.mcpTab.agent_dropped_* strings.
+# The UI string for the dropped-server fix writes the menu path with arrows; it is written here
+# with ">" because widget text may not contain arrows.
+# Server names, commands, directory counts, exit codes, stderr lines, queue positions and
+# times are example data.
+
+title: "Where does start-up stop?"
+
+stages:
+  - id: entry
+    label: "Entry read"
+    hint: "command and env"
+    checks: "The server's MCP config entry has a command, and its env is an object of names to values."
+    fails: "no command, or: env must be an object of variable names to values"
+  - id: secrets
+    label: "Secrets"
+    hint: "secret:// values"
+    checks: "Env values written as secret://NAME are read from the vault. Only the MCP gateway does this, when it starts the server. The page's own test does not start such a server."
+    fails: "The gateway does not start the server. Its error names the env key, never the secret."
+  - id: program
+    label: "Program found"
+    hint: "on PATH or full path"
+    checks: "The command is found on the search path, or is a full path to a program that exists and can run."
+    fails: "command not found, with how many directories were searched"
+  - id: process
+    label: "Process starts"
+    hint: "in the sandbox"
+    checks: "The program starts inside the sandbox. At chat start a shared server can first wait in the gateway's start queue for a spawn permit."
+    fails: "At chat start: waiting for a spawn permit, with the server's place in the queue"
+  - id: handshake
+    label: "initialize"
+    hint: "the server answers"
+    checks: "Kiro Crew sends initialize and waits for an answer. A local server gets 60 seconds by default, a remote one 15."
+    fails: "timeout, the server stopped before it answered (exit code N), or the server's own error"
+  - id: tools
+    label: "tools/list"
+    hint: "it lists its tools"
+    checks: "The server answers tools/list with a list. Only then does the row read Online."
+    fails: "tools/list: and the reason, such as no response after a successful initialize"
+
+ready: "Online"
+
+quarantine:
+  counted: "If this fails 3 probes in a row, the row reads Quarantined and Kiro Crew stops probing it until you fix it and press Retry server. Chat sessions can still use it."
+  not_counted: "This never counts toward quarantine: no probe verdict was recorded."
+
+cases:
+  - id: healthy
+    label: "Healthy"
+    server: "github"
+    launch: "npx -y @modelcontextprotocol/server-github"
+    remote: false
+    stop: null
+    outcome: ok
+    where: "MCP Servers page, the server's row"
+    badge: "Online"
+    message: "26 tools"
+    fix:
+      - "Nothing to fix. Press Test on the row any time to start it now and check that it answers."
+    verdict: "Every check passed. The row reads Online with the tool count."
+
+  - id: not_found
+    label: "Program not found"
+    server: "fetch"
+    launch: "uvx mcp-server-fetch"
+    remote: false
+    stop: program
+    outcome: fail
+    where: "MCP Servers page, the server's row"
+    badge: "Error"
+    message: "command not found: uvx — not in any of the 9 directories searched (see the gateway log for the list)"
+    hint: "Install the command or fix its name or PATH, then test it again."
+    also:
+      - label: "Under the row, after the agent was rebuilt"
+        text: "The program 'uvx' wasn't found on this computer, so your agent can't use this server's tools. Install it, or set the full path to the program as this server's command in MCP Servers. Then restart the gateway (Settings > About > Restart gateway)."
+    fix:
+      - "Install the program, or find it with `which uvx` in a terminal and put that full path in the server's command."
+      - "Restart the gateway: Settings > About > Restart gateway."
+      - "Press Test on the row."
+    verdict: "Fix one thing: the program. Install it or give the server its full path."
+    quarantine: true
+
+  - id: missing_secret
+    label: "Missing secret"
+    server: "linear"
+    launch: "npx -y linear-mcp  (env LINEAR_API_KEY = secret://linear)"
+    remote: false
+    stop: secrets
+    outcome: fail
+    where: "MCP gateway, when it starts the server for a chat. The badge is the row on the MCP Servers page."
+    badge: "Routed via gateway"
+    badge_tone: neutral
+    message: "MCP server env var 'LINEAR_API_KEY' references a secret that does not exist in the vault (read the referenced name from the env mapping's own entry under 'LINEAR_API_KEY'). Store it under Settings > Secrets in the dashboard (or migrate it with `kirocrew secrets import`)."
+    also:
+      - label: "On the MCP Servers page"
+        text: "A row the gateway runs reads Routed via gateway and makes no health claim. A row it does not run reads: not probed: env LINEAR_API_KEY holds a secret:// reference, which is resolved only when the MCP gateway starts the server."
+    fix:
+      - "Open Settings > Secrets and store the secret under the name the env value names after secret://."
+      - "The gateway reads the vault each time it starts the server, so the next start picks it up."
+    verdict: "Fix one thing: store the secret the env value points at, under Settings > Secrets."
+    quarantine: false
+
+  - id: env_missing
+    label: "Missing env value"
+    server: "github"
+    launch: "npx -y @modelcontextprotocol/server-github"
+    remote: false
+    stop: handshake
+    outcome: fail
+    where: "MCP Servers page, the server's row"
+    badge: "Error"
+    message: "the server stopped before it answered (exit code 1)\nstderr: Error: Missing required environment variable: GITHUB_TOKEN"
+    hint: "The server needs an environment variable it does not have. Add it to this server's env, then test it again."
+    fix:
+      - "Add the variable to the server's env in its MCP config entry. For a key, write the value as secret://NAME and store it under Settings > Secrets."
+      - "Press Test on the row."
+    verdict: "Fix one thing: give the server the env value its error names."
+    quarantine: true
+
+  - id: crash
+    label: "Crash on start"
+    server: "notes"
+    launch: "python3 -m notes_mcp"
+    remote: false
+    stop: handshake
+    outcome: fail
+    where: "MCP Servers page, the server's row"
+    badge: "Error"
+    message: "the server stopped before it answered (exit code 1)\nstderr: ModuleNotFoundError: No module named 'httpx'"
+    fix:
+      - "Read the stderr line: it is the server's own reason. No fix hint shows, because the error matches none of the known shapes."
+      - "Run the same command in a terminal to see the whole output, fix the cause (here, install the missing module), then press Test."
+    verdict: "Fix one thing: the cause on the stderr line. Kiro Crew starts the server; it cannot repair it."
+    quarantine: true
+
+  - id: slow
+    label: "Slow start"
+    server: "jira"
+    launch: "one of 12 servers on this agent"
+    remote: false
+    stop: process
+    outcome: wait
+    where: "The chat, when the session fails to start (Kiro Agent engine)"
+    badge: "Connecting"
+    message: "KAS managed MCP readiness timed out after 180s: jira: waiting for a spawn permit (position 4 of 12, 171s). The MCP gateway was still starting servers a few at a time, with 12 start(s) waiting; an agent with many servers may need a larger `agent.session_start_timeout_secs`."
+    also:
+      - label: "If the server itself is slow, the page's Test says"
+        text: "timeout. The server did not answer in time. Check that it starts on this computer, then test it again."
+    fix:
+      - "Near the front of the queue, more time helps: kirocrew config set agent.session_start_timeout_secs 300"
+      - "Far back behind a queue that did not move, time is not what held it. Take servers this agent does not need off it."
+    verdict: "Fix one thing: the start budget, if the server was near the front of the queue."
+    quarantine: false
+    timing:
+      budget: 90
+      extra: 240
+      stopped: 180
+      position: 4
+      queued: 12
+
+  - id: oauth
+    label: "OAuth sign-in"
+    server: "atlassian"
+    launch: "https://mcp.example.com/v1/mcp"
+    remote: true
+    stop: handshake
+    outcome: wait
+    where: "MCP Servers page, the server's row"
+    badge: "Sign-in required"
+    message: "This server uses OAuth and nobody has signed in yet. Go to chat, start a new session, and send any message — you'll be asked to approve the sign-in in chat. Then probe to refresh this list."
+    also:
+      - label: "In a chat on Kiro Agent"
+        text: "Chats on Kiro Agent don't use a sign-in made here. Sign in from the chat, with its Authorize card."
+      - label: "If its OAuth client needs a secret, the chat says"
+        text: "atlassian (an MCP server you added) is not connected. Its OAuth client needs a client secret, and Kiro Crew has none to send. Add the secret as oauth.clientSecret in the server's entry in your MCP config, then start a new chat."
+    fix:
+      - "Start a new chat and send any message. Approve the sign-in when the chat asks."
+      - "Back on MCP Servers, press Probe MCP servers. The row then reads Signed in."
+    verdict: "Nothing is broken. The server answered with a sign-in request: sign in from a chat."
+    quarantine: false

@@ -32,7 +32,7 @@ A Bot's Profile tab has a **Credits used** row. Tapping it opens a page with the
 The owner can set up to four **Conversation starters** in a Bot's Profile settings. The Bot's empty chat shows them as buttons that send that prompt as the first message.
 
 ### Bot faces
-On the Bots page, the owner can press the face on a Bot's Profile card to open **Edit avatar**. Under Settings > Display > Appearance, **Bot status mark** switches between **Moving dot** (default) and **Colored dot** for a still dot whose color tells you whether the Bot is working, needs you, has failed or is on watch.
+On the Bots page, the owner can press the face on a Bot's Profile card to open **Edit avatar**. Under Settings > Display > Bots, **Bot status mark** switches between **Moving dot** (default) and **Colored dot** for a still dot whose color tells you whether the Bot is working, needs you, has failed or is on watch.
 
 See [Bots](../concepts/bots.md).
 
@@ -72,7 +72,7 @@ The owner can call `GET /v1/crew/events` without a conversation to read the whol
 The machine owner can pause an app's grant with `PATCH /v1/crew/owner/grants/{grant_id}` and resume it with `POST /v1/crew/owner/grants/{grant_id}/resume`. While paused, the app's requests are refused with `grant_paused`.
 
 ### Approvals
-`GET /v1/crew/events` sends `approval.requested` when a tool approval needs an answer and `approval.decided` once it is given, so a client can remind someone without polling. The owner can list the tool approvals of Crew API turns with `GET /v1/crew/approvals`, filtered by `state` and `conversation` and paged with `after` and `limit`, and read one with `GET /v1/crew/approvals/{approval_id}`.
+`GET /v1/crew/events` sends `approval.requested` when a tool approval needs an answer and `approval.decided` once it is given, so a client can remind someone without polling. The owner can list the tool approvals of the owner's own Crew API turns with `GET /v1/crew/approvals`, filtered by `state` and `conversation` and paged with `after` and `limit`, and read one with `GET /v1/crew/approvals/{approval_id}`.
 
 ### Artifacts through the Crew API
 The machine owner, or an app holding `artifacts:write`, can save artifacts with `POST /v1/crew/artifacts`. An app holding `artifacts:read` can list and read them, and sees only the artifacts it saved. `PATCH` and `DELETE /v1/crew/artifacts/{artifact_id}` change and delete an artifact with `artifacts:write`, and `GET /v1/crew/artifacts/{artifact_id}/versions` lists its versions with `artifacts:read`.

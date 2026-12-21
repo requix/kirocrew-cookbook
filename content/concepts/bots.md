@@ -58,7 +58,7 @@ A Bot's Profile tab has a **Credits used** row. Tapping it opens a page with the
 
 The owner can press the face on a Bot's Profile card to open **Edit avatar**. **Apply** saves the new avatar without opening the bot editor.
 
-Settings > Display > Appearance > **Bot status mark** sets how a Bot's face shows its state. **Moving dot**, the default, circles the face while a Bot is on watch. **Colored dot** is one still dot whose color shows whether the Bot is working, needs you, has failed or is on watch. The choice is saved on this browser only.
+Settings > Display > Bots > **Bot status mark** sets how a Bot's face shows its state. **Moving dot**, the default, circles the face while a Bot is on watch. **Colored dot** is one still dot whose color shows whether the Bot is working, needs you, has failed or is on watch. The choice is saved on this browser only.
 
 ### Conversation starters
 

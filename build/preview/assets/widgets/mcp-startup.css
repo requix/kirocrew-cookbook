@@ -1,0 +1,134 @@
+/* Where does start-up stop: example chips, a server line, the path of start-up checks,
+   a stage detail strip, the result panel (badge, message, hint, timing, fix) and the verdict.
+   Tones: passed = accent, fail = error, wait = warning, off = dashed subtle. */
+
+[data-widget="mcp-startup"] {
+  --ms-pass: var(--vc-accent); --ms-fail: var(--vc-error); --ms-wait: var(--vc-warning); --ms-ok: var(--vc-success);
+}
+.ms-body { gap: 14px; line-height: 1.4; }
+.ms-control { display: grid; gap: 6px; }
+.ms-control .kw-label { margin: 0; }
+
+/* ── Server line ── */
+.ms-server { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; padding: 8px 14px;
+  background: var(--vc-layer-2); border-left: 3px solid var(--vc-accent); }
+.ms-server-k { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--vc-text-muted); }
+.ms-server-name { font-family: var(--vc-font-code); font-size: 0.9375rem; color: var(--vc-text); background: none; padding: 0; }
+.ms-kind { padding: 1px 8px; font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.05em; background: var(--vc-layer-3); color: var(--vc-text); }
+.ms-server-launch { flex: 1 1 260px; font-family: var(--vc-font-code); font-size: 0.8125rem; color: var(--vc-text-muted); background: none; padding: 0; }
+
+/* ── Path ── */
+.ms-stage { display: grid; gap: 8px; }
+.ms-svg { width: 100%; height: auto; display: block; background: var(--vc-layer-2); border: 1px solid var(--vc-border-subtle); }
+.ms-track { stroke: var(--vc-border); stroke-width: 2; stroke-dasharray: 3 4; }
+.ms-trail { stroke: var(--ms-pass); stroke-width: 3; transition: stroke-dashoffset 0.5s var(--vc-ease-expressive), stroke var(--vc-dur-moderate); }
+.ms-svg[data-tone="fail"] .ms-trail { stroke: var(--ms-fail); }
+.ms-svg[data-tone="wait"] .ms-trail { stroke: var(--ms-wait); }
+
+.ms-node { cursor: pointer; outline: none; transition: opacity var(--vc-dur-moderate) var(--vc-ease-productive); }
+.ms-ring { fill: var(--vc-layer-1); stroke: var(--vc-border-strong); stroke-width: 1.5;
+  transition: fill var(--vc-dur-moderate), stroke var(--vc-dur-moderate); }
+.ms-num { fill: var(--vc-text-muted); font-family: var(--vc-font-code); font-size: 12px; pointer-events: none; }
+.ms-label { fill: var(--vc-text); font-family: var(--vc-font-body); font-size: 12px; }
+.ms-hint { fill: var(--vc-text-muted); font-family: var(--vc-font-body); font-size: 10px; }
+.ms-off { fill: var(--vc-text-subtle); font-family: var(--vc-font-body); font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0; }
+.ms-node:hover .ms-ring, .ms-node:focus-visible .ms-ring { stroke: var(--vc-focus); stroke-width: 2.5; }
+.ms-node.is-open .ms-ring { stroke: var(--vc-text); stroke-width: 2.5; }
+.ms-node.is-passed .ms-ring { fill: var(--ms-pass); stroke: none; }
+.ms-node.is-passed .ms-num { fill: var(--vc-text-on-accent); }
+.ms-node.is-fail .ms-ring { fill: var(--ms-fail); stroke: none; }
+.ms-node.is-wait .ms-ring { fill: var(--ms-wait); stroke: none; }
+.ms-node.is-fail .ms-num, .ms-node.is-wait .ms-num { fill: transparent; }
+.ms-node.is-fail .ms-label { fill: var(--ms-fail); font-weight: 600; }
+.ms-node.is-wait .ms-label { font-weight: 600; }
+.ms-node.is-beyond { opacity: 0.4; }
+.ms-node.is-off .ms-ring { fill: none; stroke: var(--vc-text-subtle); stroke-dasharray: 3 3; }
+.ms-node.is-off .ms-label, .ms-node.is-off .ms-hint { fill: var(--vc-text-subtle); text-decoration: line-through; }
+.ms-node.is-off .ms-off { opacity: 1; }
+
+.ms-end-box { fill: var(--vc-layer-1); stroke: var(--vc-border); stroke-dasharray: 3 3; transition: fill var(--vc-dur-moderate); }
+.ms-end-text { fill: var(--vc-text-muted); font-family: var(--vc-font-body); font-size: 11px; }
+.ms-end.is-on .ms-end-box { fill: var(--ms-ok); stroke: none; }
+.ms-end.is-on .ms-end-text { fill: var(--vc-text-on-accent); font-weight: 600; }
+
+.ms-token { transition: transform 0.5s var(--vc-ease-expressive); pointer-events: none; }
+.ms-token.no-anim { transition: none; }
+.ms-token-dot { fill: var(--vc-text); stroke: var(--vc-layer-2); stroke-width: 2; }
+.ms-token-glyph { fill: none; stroke: var(--vc-bg); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.ms-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.75rem; color: var(--vc-text-muted); }
+.ms-key::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; vertical-align: -1px; }
+.ms-key--passed::before { background: var(--ms-pass); }
+.ms-key--fail::before { background: var(--ms-fail); }
+.ms-key--wait::before { background: var(--ms-wait); }
+.ms-key--off::before { border: 1px dashed var(--vc-text-subtle); width: 7px; height: 7px; }
+
+/* ── Stage detail ── */
+.ms-stage-detail { position: relative; display: grid; gap: 4px; padding: 10px 14px;
+  border: 1px solid var(--vc-border-subtle); border-left: 3px solid var(--vc-accent); background: var(--vc-layer-2); }
+.ms-stage-detail[hidden] { display: none; }
+.ms-stage-detail p { margin: 0; }
+.ms-sd-head { display: flex; align-items: baseline; gap: 8px; padding-right: 56px; color: var(--vc-text); font-weight: 600; }
+.ms-sd-num { font-family: var(--vc-font-code); color: var(--vc-text-muted); }
+.ms-sd-text { color: var(--vc-text); font-size: 0.875rem; }
+.ms-sd-fails, .ms-sd-now { color: var(--vc-text-body); font-size: 0.8125rem; }
+.ms-sd-k { color: var(--vc-text-muted); }
+.ms-close { position: absolute; top: 8px; right: 8px; padding: 2px 8px; border: 1px solid var(--vc-border);
+  background: transparent; color: var(--vc-text-muted); font: inherit; font-size: 0.75rem; cursor: pointer; }
+.ms-close:hover { color: var(--vc-text); border-color: var(--vc-accent); }
+.ms-close:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; }
+
+/* ── Result ── */
+.ms-result { display: grid; gap: 8px; padding: 12px 14px; background: var(--vc-layer-1); border: 1px solid var(--vc-border-subtle);
+  transition: opacity var(--vc-dur-moderate) var(--vc-ease-productive); }
+.ms-result.is-pending { opacity: 0.25; }
+.ms-result p { margin: 0; }
+.ms-result [hidden] { display: none; }
+.ms-result-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ms-badge { padding: 2px 10px; border-radius: var(--vc-radius-pill); font-size: 0.75rem; font-weight: 600; color: var(--vc-text-on-accent); background: var(--vc-text-muted); }
+.ms-badge--ok { background: var(--ms-ok); }
+.ms-badge--fail { background: var(--ms-fail); }
+.ms-badge--neutral { background: var(--vc-layer-3); color: var(--vc-text); }
+.ms-badge--wait { background: var(--ms-wait); color: var(--vc-bg); }
+.ms-where { font-size: 0.8125rem; color: var(--vc-text-muted); }
+.ms-message { margin: 0; padding: 8px 10px; white-space: pre-wrap; word-break: break-word; font-family: var(--vc-font-code); font-size: 0.8125rem;
+  line-height: 1.45; color: var(--vc-text); background: var(--vc-layer-2); border-left: 2px solid var(--vc-border-strong); }
+.ms-hint-line { font-size: 0.875rem; color: var(--vc-text); padding-left: 10px; border-left: 2px solid var(--ms-wait); }
+.ms-hint-k { color: var(--vc-text-muted); }
+.ms-also { display: grid; gap: 6px; }
+.ms-also-item { display: grid; gap: 1px; }
+.ms-also-k { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--vc-text-muted); }
+.ms-also-t { font-size: 0.8125rem; color: var(--vc-text-body); }
+.ms-fix-label { margin: 4px 0 0; }
+.kw .ms-result .ms-fix { margin: 0; padding: 0; display: grid; gap: 6px; list-style: none; }
+.kw .ms-result .ms-fix > li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: baseline; margin: 0; padding: 0;
+  font-size: 0.875rem; line-height: 1.45; color: var(--vc-text); list-style: none; }
+.kw .ms-result .ms-fix > li::before { content: none; display: none; }
+.ms-fix-n { display: inline-grid; place-items: center; width: 20px; height: 20px; font-family: var(--vc-font-code); font-size: 0.75rem;
+  color: var(--vc-text-muted); background: var(--vc-layer-1); border: 1px solid var(--vc-border); }
+.kw .ms-result .ms-quarantine { margin: 2px 0 0; }
+.ms-quarantine { font-size: 0.8125rem; color: var(--vc-text-muted); }
+
+/* ── Timing ── */
+.ms-timing { display: grid; gap: 6px; }
+.ms-timing .kw-label { margin: 0; }
+.ms-bar { position: relative; height: 14px; background: var(--vc-layer-2); border: 1px solid var(--vc-border-subtle); }
+.ms-bar > span { position: absolute; top: 0; bottom: 0; }
+.ms-bar-budget { left: 0; background: var(--vc-accent-soft); }
+.ms-bar-extra { background: repeating-linear-gradient(135deg, var(--vc-layer-3) 0 4px, transparent 4px 8px); }
+.ms-bar-used { left: 0; top: 4px !important; bottom: 4px !important; background: var(--ms-wait); }
+.ms-bar-stop { width: 2px; margin-left: -1px; top: -3px !important; bottom: -3px !important; background: var(--vc-text); }
+.ms-bar-scale { position: relative; height: 16px; font-size: 0.6875rem; color: var(--vc-text-muted); }
+.ms-bar-scale > span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.ms-bar-scale > span:first-child { transform: none; }
+.ms-bar-scale > span:last-child { transform: translateX(-100%); }
+.ms-queue { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 0.8125rem; color: var(--vc-text); }
+.ms-queue-dots { display: inline-flex; gap: 3px; }
+.ms-q { width: 10px; height: 10px; background: var(--vc-layer-3); border: 1px solid var(--vc-border); }
+.ms-q.is-ahead { background: var(--vc-text-muted); border-color: transparent; }
+.ms-q.is-me { background: var(--ms-wait); border-color: var(--vc-text); }
+
+@media (max-width: 560px) { .ms-bar-scale > span:nth-child(3) { top: 0; display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .ms-trail, .ms-token, .ms-node, .ms-ring, .ms-result, .ms-end-box { transition: none; }
+}

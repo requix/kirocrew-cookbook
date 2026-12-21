@@ -1,0 +1,243 @@
+# One turn from a local app
+# A local app runs one turn through the Crew API and follows it on the conversation's
+# event stream. Three lanes: the app, Kiro Crew, and the machine owner, who answers tool
+# approvals and can pause the app's grant. Event names, data fields, states and result
+# words follow Kiro Crew 0.16.1:
+#   routes:    dashboard/routes/crew_api.py (register), dashboard/crew_api_auth.py
+#              (APP_SERVED_ROUTES, PAUSED_SERVED_ROUTES, grant_paused), crew_api_scopes.py
+#              (the scope of each route).
+#   events:    dashboard/crew_api_event_records.py (TYPES; envelope fields seq, event_id,
+#              type, conversation, response, created_at, data), crew_api_responses.py
+#              (_TurnStream: turn.started has no data, approval.requested {approval_id},
+#              approval.decided {approval_id, state, expired_reason when set},
+#              message.created {item_id} per input and output item after the turn ends,
+#              then turn.completed {result} = the Response status).
+#   stream:    dashboard/crew_api_events.py (app needs conversations:read, own
+#              conversations only, no since means events from now on),
+#              crew_api_event_sse.py (start frame holds only id:, a paused grant's stream
+#              closes with no frame, reconnect gets 403 grant_paused).
+#   approvals: dashboard/crew_api_public_approvals.py (app reads, answerable_by_you is
+#              always false for an app), crew_api_approvals.py (owner decision route,
+#              body {"decision": "allow"|"deny"}, deny refuses one call and the turn goes
+#              on, states pending|allowed|denied|expired, turn_cancelled).
+#   cancel:    dashboard/crew_api_response_cancel.py (app cancels its own turns, waiting
+#              approval reads expired turn_cancelled, answer waits for the kept turn).
+#   pause:     dashboard/crew_api_grant_changes.py (PATCH status paused stops the grant's
+#              running turns as a revoke does), crew_api_grant_self.py (GET /v1/crew/grant
+#              still answers, status paused).
+#   app turn:  dashboard/crew_api_responses.py docstring (responses:write and bots:chat,
+#              a Bot of the grant as model, every tool call waits for the owner).
+# The ids (conv_, resp_, apr_, msg_, grant ids) are shortened example data; real ones
+# carry 32 hex digits. The Bot name and the prompt are example data too.
+
+title: "One turn from your app"
+prompt: "Summarize yesterday's failed builds"
+
+lanes:
+  - id: app
+    label: "Your app"
+    hint: "Holds a local app credential"
+  - id: crew
+    label: "Kiro Crew"
+    hint: "Runs the turn and writes its events"
+  - id: owner
+    label: "Owner"
+    hint: "You, the host owner"
+
+# What the app or the owner sends. "path" is the registered route; "show" is the
+# request line as the example sends it.
+requests:
+  create_conv:
+    by: app
+    method: POST
+    path: "/v1/conversations"
+    show: "POST /v1/conversations"
+    scope: "responses:write"
+    body: '{"metadata": {}}'
+    answer: "The new conversation, id conv_7d1e."
+  open_stream:
+    by: app
+    method: GET
+    path: "/v1/crew/events"
+    show: "GET /v1/crew/events?conversation=conv_7d1e"
+    scope: "conversations:read"
+    header: "Accept: text/event-stream"
+    answer: "A live stream. Its first frame holds only an id: line, the cursor it starts from. With no cursor it sends events from now on, so open it before the turn."
+  send_turn:
+    by: app
+    method: POST
+    path: "/v1/responses"
+    show: "POST /v1/responses"
+    scope: "responses:write and bots:chat"
+    body: '{"model": "Build Bot", "conversation": "conv_7d1e", "input": "Summarize yesterday''s failed builds"}'
+    answer: "Held open until the turn ends. The model is a Bot your grant may run."
+  list_approvals:
+    by: app
+    method: GET
+    path: "/v1/crew/approvals"
+    show: "GET /v1/crew/approvals?conversation=conv_7d1e"
+    scope: "conversations:read"
+    answer: "apr_51c0, state pending, answerable_by_you false. The app can read it, not answer it."
+  decide_allow:
+    by: owner
+    method: POST
+    path: "/v1/crew/owner/approvals/{approval_id}/decision"
+    show: "POST /v1/crew/owner/approvals/apr_51c0/decision"
+    scope: "Owner only"
+    body: '{"decision": "allow"}'
+    answer: "The approval, state allowed. The approval card in the dashboard does the same."
+  decide_deny:
+    by: owner
+    method: POST
+    path: "/v1/crew/owner/approvals/{approval_id}/decision"
+    show: "POST /v1/crew/owner/approvals/apr_51c0/decision"
+    scope: "Owner only"
+    body: '{"decision": "deny"}'
+    answer: "The approval, state denied. Deny refuses this one call and the turn goes on."
+  cancel:
+    by: app
+    method: POST
+    path: "/v1/responses/{response_id}/cancel"
+    show: "POST /v1/responses/resp_c93a/cancel"
+    scope: "responses:write"
+    answer: "Waits until the turn is kept, then answers its Response, status cancelled. The resp_ id came from the turn.started event."
+  pause:
+    by: owner
+    method: PATCH
+    path: "/v1/crew/owner/grants/{grant_id}"
+    show: "PATCH /v1/crew/owner/grants/grt_4a20"
+    scope: "Owner only"
+    body: '{"status": "paused"}'
+    answer: "The grant, paused. Its running turns are stopped as a revoke stops them."
+  reconnect:
+    by: app
+    method: GET
+    path: "/v1/crew/events"
+    show: "GET /v1/crew/events?conversation=conv_7d1e"
+    scope: "conversations:read"
+    header: "Last-Event-ID: 2"
+    answer: "403 grant_paused: the grant is paused and the user has to resume it. Do not retry on a timer."
+  read_grant:
+    by: app
+    method: GET
+    path: "/v1/crew/grant"
+    show: "GET /v1/crew/grant"
+    scope: "Any app credential"
+    answer: "The app's own grant, status paused. The one route a paused grant still reaches, so the app can tell the user why it stopped."
+  read_items:
+    by: app
+    method: GET
+    path: "/v1/conversations/{conversation_id}/items"
+    show: "GET /v1/conversations/conv_7d1e/items"
+    scope: "conversations:read"
+    answer: "The texts. Events carry ids and a word, never a message's text."
+
+# What each event's data holds.
+events:
+  turn.started:
+    means: "The turn began. Its response field is the resp_ id to cancel or read back."
+    fields: []
+  approval.requested:
+    means: "A tool call waits for the owner's yes."
+    fields: [approval_id]
+  approval.decided:
+    means: "The approval ended. state is allowed, denied or expired."
+    fields: [approval_id, state, expired_reason]
+  message.created:
+    means: "A message of the turn is in the conversation. One per input and output item, written after the turn ends."
+    fields: [item_id]
+  turn.completed:
+    means: "The turn ended. result is the Response status: completed, incomplete, cancelled or failed."
+    fields: [result]
+
+scenarios:
+  - id: plain
+    label: "Plain turn"
+    desc: "The Bot answers without a tool that needs a yes."
+    verdict: "Completed. turn.completed says completed and the POST answers the Response."
+    tone: ok
+    steps:
+      - {request: create_conv}
+      - {request: open_stream}
+      - {request: send_turn}
+      - {event: turn.started, cause: send_turn}
+      - {event: message.created, cause: send_turn, data: {item_id: msg_a1f0}, note: "Your input."}
+      - {event: message.created, cause: send_turn, data: {item_id: msg_b27e}, note: "The Bot's reply."}
+      - {event: turn.completed, cause: send_turn, data: {result: completed}}
+      - {reply: send_turn, text: "200, the Response with status completed."}
+      - {request: read_items}
+
+  - id: allow
+    label: "Owner allows"
+    desc: "A tool call waits. The app sees it on the stream; the owner says yes."
+    verdict: "Completed after the owner allowed the tool call. The app could see the wait but not answer it."
+    tone: ok
+    steps:
+      - {request: create_conv}
+      - {request: open_stream}
+      - {request: send_turn}
+      - {event: turn.started, cause: send_turn}
+      - {event: approval.requested, cause: send_turn, data: {approval_id: apr_51c0}}
+      - {request: list_approvals}
+      - {request: decide_allow}
+      - {event: approval.decided, cause: decide_allow, data: {approval_id: apr_51c0, state: allowed}}
+      - {event: message.created, cause: send_turn, data: {item_id: msg_a1f0}, note: "Your input."}
+      - {event: message.created, cause: send_turn, data: {item_id: msg_b27e}, note: "The Bot's reply."}
+      - {event: turn.completed, cause: send_turn, data: {result: completed}}
+      - {reply: send_turn, text: "200, the Response with status completed."}
+
+  - id: deny
+    label: "Owner denies"
+    desc: "The owner says no to the tool call. Only that call is refused."
+    verdict: "Completed, but without the denied tool call. Read the reply: the Bot worked around it."
+    tone: info
+    steps:
+      - {request: create_conv}
+      - {request: open_stream}
+      - {request: send_turn}
+      - {event: turn.started, cause: send_turn}
+      - {event: approval.requested, cause: send_turn, data: {approval_id: apr_51c0}}
+      - {request: list_approvals}
+      - {request: decide_deny}
+      - {event: approval.decided, cause: decide_deny, data: {approval_id: apr_51c0, state: denied}}
+      - {event: message.created, cause: send_turn, data: {item_id: msg_a1f0}, note: "Your input."}
+      - {event: message.created, cause: send_turn, data: {item_id: msg_b27e}, note: "The Bot's reply."}
+      - {event: turn.completed, cause: send_turn, data: {result: completed}}
+      - {reply: send_turn, text: "200, the Response with status completed."}
+
+  - id: cancel
+    label: "App cancels"
+    desc: "The app gives up while a tool call still waits for the owner."
+    verdict: "Cancelled by the app. The waiting tool call can no longer be approved: it reads expired, turn_cancelled."
+    tone: stop
+    steps:
+      - {request: create_conv}
+      - {request: open_stream}
+      - {request: send_turn}
+      - {event: turn.started, cause: send_turn}
+      - {event: approval.requested, cause: send_turn, data: {approval_id: apr_51c0}}
+      - {request: cancel}
+      - {event: approval.decided, cause: cancel, data: {approval_id: apr_51c0, state: expired, expired_reason: turn_cancelled}}
+      - {event: message.created, cause: send_turn, data: {item_id: msg_a1f0}, note: "Your input. A partial reply, if there was one, gets its own message.created."}
+      - {event: turn.completed, cause: cancel, data: {result: cancelled}}
+      - {reply: send_turn, text: "200, the Response with status cancelled."}
+
+  - id: paused
+    label: "Grant paused"
+    desc: "The owner pauses the app's grant while the turn waits."
+    verdict: "Cancelled by the pause. The app missed the last events live; they wait in the stream until the grant is resumed."
+    tone: stop
+    steps:
+      - {request: create_conv}
+      - {request: open_stream}
+      - {request: send_turn}
+      - {event: turn.started, cause: send_turn}
+      - {event: approval.requested, cause: send_turn, data: {approval_id: apr_51c0}}
+      - {request: pause}
+      - {closed: "The stream closes with no frame. The credential is checked again before each batch of events."}
+      - {event: approval.decided, cause: pause, held: true, data: {approval_id: apr_51c0, state: expired, expired_reason: turn_cancelled}}
+      - {event: message.created, cause: send_turn, held: true, data: {item_id: msg_a1f0}, note: "Your input."}
+      - {event: turn.completed, cause: pause, held: true, data: {result: cancelled}}
+      - {reply: send_turn, text: "200, the Response with status cancelled."}
+      - {request: reconnect}
+      - {request: read_grant}

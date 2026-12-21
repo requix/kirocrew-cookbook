@@ -23,7 +23,7 @@ The agent drives one browser that the gateway owns. It uses your own Chrome when
 
 The agent works in a loop: open a URL, read the page as an outline with element references, act on an element, then read the page again. A reference belongs to the snapshot that produced it, so after the page changes the agent takes a fresh snapshot before it clicks anything. If it used a stale reference the click would be refused, not sent to the wrong element.
 
-The agent can only open public http(s) URLs. Local and private addresses are refused unless you listed that exact address under **Settings > Browser**. Plain reading of a static page does not need the browser at all, and the agent uses a cheaper fetch for that.
+The agent can only open public http(s) URLs. Local and private addresses are refused. The one exception is a local dev server you list under **Local preview origins** in **Settings > Browser**: `localhost`, `127.0.0.1`, `[::1]` or a dev name, each with its port. Plain reading of a static page does not need the browser at all, and the agent uses a cheaper fetch for that.
 
 ## Private network access (0.16+)
 
@@ -39,9 +39,9 @@ If you take over while an operation is in flight, the agent sees that it was int
 
 ## Trust a site for the chat (0.16+)
 
-The browser's upload approval card now has a **Trust** choice for the site beside Allow and Deny. Trusting a site lets the agent read, click, type in and script that site for the rest of the chat without asking again for each action. The trust ends when the chat ends.
+The browser's upload and script (`js`) approval cards now have a **Trust** choice for the site beside Allow and Deny. Trusting a site lets the agent read, click, type in and script that site for the rest of the chat without asking again for each action. The trust ends when the chat ends.
 
-This is useful when you are working with a site the agent needs to interact with repeatedly, such as a dashboard, an admin panel or a documentation site. Instead of approving each click, trust it once and let the agent work.
+This is useful when you are working with a site the agent needs to interact with repeatedly, such as a dashboard, an admin panel or a documentation site. Instead of approving each upload or script, trust it once and let the agent work. An agent that asks before every step offers the same grant in its Trust menu, split into reading and acting. See [Trust a site](../recipes/trust-a-site.md) for what each grant covers.
 
 ## The sign-in sheet
 
@@ -88,7 +88,7 @@ If you had automation or prompts that named the old browser tool, they now go th
 ## Gotchas
 
 - **Local addresses are refused by default.** A localhost or private address fails until you list it under **Settings > Browser**. Add it yourself. The agent will not add it for you.
-- **A successful navigation does not prove the host is public.** The check does not resolve DNS, so an internal hostname can get through. Treat what the agent reads off a page as untrusted.
+- **A successful navigation does not prove the host is public.** The check looks the name up but refuses only loopback and link-local answers, so an internal hostname that points at a private address can get through. Treat what the agent reads off a page as untrusted.
 - **Take-over waits, it does not cancel.** If you hold the browser and forget, the agent's next operation waits up to 10 minutes.
 - **Subagents share the parent's browser.** An operation from a subagent lands on the parent's live view and tabs, so avoid browsing from both at once.
 - **A policy denial is final.** If browsing is turned off by policy, the agent says so and stops.

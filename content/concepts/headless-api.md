@@ -75,7 +75,7 @@ This returns the Response as it stands. A tool call that was still waiting for a
 
 The owner can call `GET /v1/crew/events` without a conversation to read the whole instance's stream of created and deleted conversations and revoked grants. Use `Accept: text/event-stream` for Server-Sent Events that resume from `Last-Event-ID`. If the client's cursor is older than the oldest kept event, the API tells it to read the current state and continue from `latest_seq`.
 
-A Crew API client can also watch for tool approvals without polling: the event stream sends `approval.requested` when an answer is needed and `approval.decided` once it is given. The owner can list tool approvals of Crew API turns with `GET /v1/crew/approvals`, filtered by `state` and `conversation` and paged with `after` and `limit`, and read one with `GET /v1/crew/approvals/{approval_id}`.
+A Crew API client can also watch for tool approvals without polling: the event stream sends `approval.requested` when an answer is needed and `approval.decided` once it is given. The owner can list the tool approvals of the owner's own Crew API turns with `GET /v1/crew/approvals`, filtered by `state` and `conversation` and paged with `after` and `limit`, and read one with `GET /v1/crew/approvals/{approval_id}`. An app's turns are listed under `GET /v1/crew/owner/approvals` instead, and the owner answers one with `POST /v1/crew/owner/approvals/{approval_id}/decision`.
 
 ## Artifacts through the Crew API (0.15+)
 

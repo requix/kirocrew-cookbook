@@ -1,0 +1,145 @@
+# What does a site grant let the agent's browser do?
+# Six sites by six browser steps. Pick the chat's grant and each cell says whether the step
+# runs, asks you on a card, or is refused. Rules follow Kiro Crew 0.16.1:
+#   gate:      browser_harness/url_gate.py (url_allowed, target_is_public,
+#              target_is_allowed_local). Public http(s), or an exact host:port listed in
+#              dashboard.browser_local_origins (Settings > Browser > Local preview). No grant
+#              changes it. Entry shape: config/sections_dashboard_hosts.py
+#              (BROWSER_LOCAL_ORIGIN_PATTERN: localhost, 127.0.0.1, [::1] or a dev name, with a
+#              port; no other IP). A name that resolves to a private address still opens:
+#              browser_harness/host_vet.py refuses only loopback, unspecified and link-local answers.
+#   default:   dashboard/handlers/browser_card_ask.py module docstring and docs/browser-control.md
+#              ("The default agent runs browser steps without asking").
+#   step card: dashboard/chat_turn/permission_prompt.py (browser_trust_class on the card) and
+#              dashboard/chat_api/slot_approval.py (a site grant has no lifetime).
+#   classes:   browser_harness/op_classes.py (host_trust_class: navigate, read, scroll,
+#              screenshot are read; click, type, upload, js in the current tab are act;
+#              CARD_ONLY_OPS = cdp, http_get).
+#   grants:    browser_host_trust.py (one host with its port, act stored to cover read too,
+#              recheck refuses trust_scope_changed off the host).
+#   cards:     dashboard/handlers/browser_card_ask.py (upload, js, cdp, http_get ask on their
+#              own card; trusts_all_tools lifts all four under Trust all tools or YOLO;
+#              site_grant_host lifts upload and current-tab js under an act grant;
+#              trust_label offers the act grant on upload and js cards only).
+#   UI:        trust_site_read_session, trust_site_act_session, trust_all_tools strings in
+#              static/dist/assets/first-load-shared-*.js; Local preview origins_desc.
+#   YOLO and Trust lifetimes as in approval-ladder.yaml (6 hours by default for YOLO).
+# Host names, ports and the private address are example data.
+
+title: "What does a site grant let the browser do?"
+granted_host: "docs.example.com"
+
+grants:
+  - id: none
+    label: "No grant"
+    desc: "Nothing trusted yet. What runs depends on the agent."
+    scope: "This chat"
+    ends: "Not a grant"
+  - id: read
+    label: "Read on docs.example.com"
+    desc: "Trust reading pages on docs.example.com for this session. Opening, reading, scrolling and screenshots there run."
+    scope: "This chat, one host"
+    ends: "When the chat ends"
+  - id: act
+    label: "Act on docs.example.com"
+    desc: "Trust reading, clicking, typing and uploading on docs.example.com. Also covers js in the agent's current tab there."
+    scope: "This chat, one host"
+    ends: "When the chat ends"
+  - id: trust
+    label: "Trust all tools"
+    desc: "Every tool in this chat runs without asking. Every browser card is lifted, cdp and http_get included."
+    scope: "This chat and the sessions it starts"
+    ends: "A restart can turn it off"
+  - id: yolo
+    label: "YOLO"
+    desc: "Like Trust all tools, but for every chat at once."
+    scope: "Every chat"
+    ends: "Ends after 6 hours by default"
+
+asking:
+  label: "Agent asks before each step"
+  "off": "The default agent: open, read, click and type run without a card. Only upload, js, cdp and http_get stop."
+  "on": "A custom agent that asks before each browser step. Its card has a Trust menu with the site grant for that step."
+
+sites:
+  - id: granted
+    host: "docs.example.com"
+    kind: granted
+    hint: "Public, the site the grant names"
+  - id: other
+    host: "shop.example.com"
+    kind: public
+    hint: "Another public site"
+  - id: listed
+    host: "localhost:5173"
+    kind: listed
+    hint: "Dev server listed in Local preview"
+  - id: named
+    host: "wiki.corp.example"
+    kind: named
+    hint: "Name with a private address"
+  - id: unlisted
+    host: "localhost:8080"
+    kind: unlisted
+    hint: "Loopback, not listed"
+  - id: private_ip
+    host: "192.168.1.20"
+    kind: private_ip
+    hint: "Private network IP"
+
+ops:
+  - id: open
+    label: "Open"
+    cls: read
+  - id: read
+    label: "Read"
+    cls: read
+  - id: act
+    label: "Click, type"
+    cls: act
+  - id: upload
+    label: "Upload"
+    cls: card
+  - id: js
+    label: "js"
+    cls: card
+  - id: cdp
+    label: "cdp, http_get"
+    cls: card_only
+
+outcomes:
+  runs: "Runs"
+  asks: "Asks on a card"
+  refused: "Refused"
+
+rules:
+  gate:
+    text: "The navigate gate opens only public http(s) pages and the exact host:port entries in Local preview. No grant, Trust or YOLO changes that."
+    source: "browser_harness/url_gate.py"
+  default_agent:
+    text: "The default agent runs open, read, click and type steps without asking, so a site grant changes nothing for them."
+    source: "dashboard/handlers/browser_card_ask.py, docs/browser-control.md"
+  step_card:
+    text: "This agent asks before each browser step. The card's Trust menu offers the site grant that fits the step: reading, or reading, clicking, typing and uploading."
+    source: "dashboard/chat_turn/permission_prompt.py, browser_harness/op_classes.py"
+  site_read:
+    text: "A read grant covers opening, reading, scrolling and screenshots on that one host, for this session."
+    source: "browser_host_trust.py, browser_harness/op_classes.py"
+  site_act:
+    text: "An act grant covers reading plus clicking, typing, uploads and js in the agent's current tab, on that one host. The page must still be on that host when the step runs."
+    source: "browser_host_trust.py, dashboard/handlers/browser_card_ask.py"
+  card_op:
+    text: "Upload and js ask on their own card: Allow, Trust this site for the chat, or Deny. A read grant or a grant on another host does not lift it."
+    source: "dashboard/handlers/browser_card_ask.py"
+  card_only:
+    text: "cdp can read every site's cookies and control every tab, and http_get fetches outside the browser. No site grant covers them: they ask every time."
+    source: "browser_harness/op_classes.py (CARD_ONLY_OPS)"
+  all_tools:
+    text: "Trust all tools and YOLO lift every browser card in the chat, cdp and http_get included. An upload of a file in a folder the sandbox hides still asks."
+    source: "dashboard/handlers/browser_card_ask.py (trusts_all_tools)"
+
+site_notes:
+  listed: "Listed in Settings > Browser > Local preview, so it opens like a public site. A grant for it names localhost:5173, port included."
+  named: "The gate judges a name by its spelling, then the gateway resolves it. A private answer is allowed; a loopback or IPv4 link-local answer is refused."
+  unlisted: "A loopback address opens only when its exact host:port is listed. The gateway's own port is refused even when listed."
+  private_ip: "A private IP address cannot be listed at all: Local preview takes localhost, 127.0.0.1, [::1] or a dev name, each with a port. Private network access is a different setting: it lets a page you opened fetch from your network."
