@@ -6,7 +6,7 @@ difficulty: beginner
 time: 5 min
 surfaces: [dashboard, cli]
 tags: [release, upgrade, whats-new]
-updated: 2026-11-08
+updated: 2026-12-21
 featured: false
 prerequisites:
   - Kiro Crew 0.12.0 or later
@@ -39,10 +39,10 @@ Google Workspace (Gmail, Drive, Calendar, Sheets, Docs, Slides) and Bedrock Know
 See Connect Google Workspace and Add a Bedrock knowledge base.
 
 ### Sidebar
-You can pin sessions, resume them where you left off, and give them colors, which makes a long list easier to scan.
+You can pin folders, resume interrupted sessions in one click, and give sessions colors, which makes a long list easier to scan.
 
 ### Push notifications when closed
-Notifications reach you even when the dashboard tab is closed.
+Notifications reach an installed dashboard app (PWA, including iOS after Add to Home Screen) even when it is closed.
 
 ### Apps in chat
 Apps are available from the + menu in the composer and from message actions. See [What apps are](../apps/what-apps-are.md).

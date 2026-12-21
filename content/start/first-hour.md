@@ -6,7 +6,7 @@ difficulty: beginner
 time: 60 min
 surfaces: [dashboard, cli]
 tags: [install, dashboard, doctor]
-updated: 2026-10-29
+updated: 2026-12-21
 featured: true
 prerequisites:
   - Linux or macOS (Windows has its own install guide)
@@ -22,7 +22,7 @@ This gets you from zero to a first useful result.
 
 ### 1. Log in to kiro-cli
 
-Kiro Crew drives `kiro-cli`. No `kiro-cli`, no agent. Make sure it is logged in:
+By default Kiro Crew drives `kiro-cli`. Make sure it is installed and logged in:
 
 ```bash
 kiro-cli login
@@ -107,4 +107,4 @@ kirocrew doctor
 
 ## What you learned
 
-Log in → install → gateway → dashboard → first task → point at a project. That is the whole first hour. Everything else builds on this.
+Log in, install, start the gateway, open the dashboard, run a first task, point it at a project. That is the whole first hour. Everything else builds on this.

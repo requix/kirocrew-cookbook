@@ -6,7 +6,7 @@ difficulty: beginner
 time: 5 min
 surfaces: [dashboard]
 tags: [search, history, find]
-updated: 2026-12-02
+updated: 2026-12-21
 featured: false
 prerequisites:
   - Kiro Crew 0.14.0 or later
@@ -49,7 +49,7 @@ Search matches words by default. If you remember what the chat was about but not
 kirocrew config set session.semantic_search true
 ```
 
-With it on, a search can also return a chat that matches your description, labelled as a meaning match with the passage that matched. A short query still matches by words. Kiro Crew embeds your chats in the background with the local embedding model, so new chats take a little while to become searchable by meaning. Incognito and temporary sessions are never indexed. If `memory.embedding_provider` is `ollama_http`, search stays text only.
+With it on, a search can also return a chat that matches your description, labelled as a meaning match with the passage that matched. Matches by words still show. Kiro Crew embeds a chat in the background with the local embedding model once it has been quiet for two minutes, so new chats take a little while to become searchable by meaning. Incognito and temporary sessions are never indexed. If `memory.embedding_provider` is `ollama_http`, search stays text only.
 
 ### 5. Verify it worked
 

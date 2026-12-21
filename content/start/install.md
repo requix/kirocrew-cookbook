@@ -6,7 +6,7 @@ difficulty: beginner
 time: 15 min
 surfaces: [cli, dashboard]
 tags: [install, gateway, service, doctor, windows]
-updated: 2026-10-30
+updated: 2026-12-21
 featured: true
 prerequisites:
   - A terminal and a browser on the machine that will run Kiro Crew
@@ -33,7 +33,7 @@ Windows is natively supported, but three things work differently from macOS and 
 
 - **No one-line `cli.sh` installer.** You install the signed desktop `.exe` or do a Python source install. The source build driver is `.\make.ps1` (the Windows counterpart of the Makefile), and the gateway launches as `.\.venv\Scripts\python.exe -m kiro_crew gateway`.
 - **No `kirocrew service install` backend.** `kirocrew service install` prints that service management is supported only on systemd and launchd. A gateway you start by hand stops when you sign out or close its window.
-- **No OS-level agent sandbox.** On Linux and macOS, agent subprocesses run inside a namespace or Seatbelt sandbox. Windows has no such backend. The default KAS chat harness runs unconfined; scripts, hooks, MCP probes and other spawned tools also run unconfined under the platform default. Credential environment variables are still scrubbed and every spawn is audited, but the OS is not confining the agent. To push chat into a real sandbox, pick the **Kiro CLI** harness in Settings → Agent Harness. To refuse the unconfined spawns instead, declare `agent.sandbox_allow_unsandboxed_exec: false` in `config.json`.
+- **No OS-level agent sandbox.** On Linux and macOS, agent subprocesses run inside a namespace or Seatbelt sandbox. Windows has no such backend. The default KAS chat harness runs unconfined; scripts, hooks, MCP probes and other spawned tools also run unconfined under the platform default. Credential environment variables are still scrubbed and every spawn is audited, but the OS is not confining the agent. Picking the **Kiro CLI** harness in Settings > Agent Harness delegates to kiro-cli's own sandbox only while your kiro-cli stays on its v2 engine; once it offers v3, that choice runs on KAS and is unconfined too. To refuse the unconfined spawns instead, declare `agent.sandbox_allow_unsandboxed_exec: false` in `config.json` (this refuses a KAS chat rather than confining it).
 
 The rest of this page shows the Linux/macOS path first and calls out the Windows equivalent where it matters.
 
@@ -43,7 +43,7 @@ The prebuilt artifacts bundle their own Python, so for the common install you ne
 
 | Requirement | Needed for | Floor |
 |---|---|---|
-| `kiro-cli` | Driving the model (the default agent backend) | Required, on your `PATH` |
+| `kiro-cli` | Driving the model (the default agent backend) | On your `PATH`, unless you run Kiro Crew's own engine (`kirocrew kas install`) |
 | Python | Only the source install, or `--system-python` | `>= 3.12` |
 | Node.js + npm | Only building the dashboard from source | `>= 22.12` (Node 24 LTS recommended) |
 
@@ -55,7 +55,7 @@ Embeddings need no setup step. On first gateway start, the embedding model (abou
 
 ### Install and log in to kiro-cli
 
-`kiro-cli` is the one hard prerequisite. Kiro Crew drives it over the Agent Client Protocol; without it, chat sessions cannot run. The repo does not ship a `kiro-cli` installer of its own — install it from the official page and then log in:
+`kiro-cli` is the one prerequisite on the common path. Kiro Crew drives it over the Agent Client Protocol. (To run without it, `kirocrew kas install` downloads Kiro Crew's own pinned engine, and `kirocrew kas login` signs that engine in.) The repo does not ship a `kiro-cli` installer of its own — install it from the official page and then log in:
 
 Install `kiro-cli` from [kiro.dev/cli](https://kiro.dev/cli/), put its binary on your `PATH`, then:
 
@@ -154,7 +154,7 @@ kirocrew service uninstall
 
 The service survives an SSH disconnect, restarts on crash, and starts on boot. Two platform details matter:
 
-- **Linux.** The installer writes `/etc/systemd/system/kirocrew.service` and prompts for `sudo` once for the unit file; the gateway itself runs as your own non-root user (it refuses to install a `User=root` service). Enable linger so your user manager keeps running after logout, or agent runtimes die at your last logout:
+- **Linux.** The installer writes `/etc/systemd/system/kirocrew.service` and prompts for `sudo` once for the unit file; the gateway itself runs as your own non-root user (it refuses to install a `User=root` service). The install also turns linger on for your account, so agent runtimes keep running after your last logout. If that step fails it only warns; turn it on yourself:
 
   ```bash
   sudo loginctl enable-linger <user>
@@ -220,7 +220,7 @@ Then remove the binary by install method:
 | Linux `.deb` / `.rpm` | `sudo apt remove kirocrew` / `sudo dnf remove kirocrew` |
 | macOS DMG | Quit, then drag `KiroCrew.app` from `/Applications` to the Trash |
 | Linux AppImage | Delete the AppImage file |
-| Windows | Settings → Apps → Installed apps → Kiro Crew → Uninstall |
+| Windows | Settings > Apps > Installed apps > Kiro Crew > Uninstall |
 
 To also remove all user data — config, credentials, session history, memory and the model cache — back up first, because it is irreversible, then delete the data home:
 

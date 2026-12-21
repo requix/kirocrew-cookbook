@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 14 min
 surfaces: [dashboard, cli]
 tags: [apps, app-store, permissions, trust, manifest]
-updated: 2026-10-30
+updated: 2026-12-21
 featured: false
 prerequisites:
   - Kiro Crew running (see Your first hour)
@@ -47,7 +47,7 @@ What an app contributes is not fixed at build time either. A contributed command
 
 ## Where apps come from
 
-- **Built in.** 24 apps ship inside the Kiro Crew package. Almost all are off until you turn them on; **Command Bar** and **Task Runner** are the two on from a fresh install.
+- **Built in.** Four apps ship inside the Kiro Crew package: Auto-Improvement, AWS Control, Dev Fleet and Workflows. All four are off until you turn them on. Apps that used to ship built in now install from the store.
 - **The official store.** The **Discover** page (`/apps`) reads the published catalog at `apps.crew.kiro.dev`, cached for an hour. When the fetch fails it falls back to a small seed list bundled in your build.
 - **An external registry.** Open **Manage app sources** on **Discover** to add an organization's own registry.
 - **A local path.** `kirocrew app install /path/to/my-app` installs a directory you built. Local-path installs skip the `onInstall` build hook, so build first.
@@ -64,13 +64,13 @@ kirocrew app install /path/to/app    # a local app directory
 kirocrew app uninstall my-app        # keeps app data
 ```
 
-The states run install → trust → enable → update → disable → uninstall.
+The states run install, trust, enable, update, disable and uninstall.
 
 **Enable** is the activation gate. A disabled app contributes no pages, no agents, no skills, no crons and no backend process. **Disable** reverses all of that but keeps the app's data directory.
 
 **Update** happens when the catalog version is newer than yours. The **Updates** worklist (`/apps/-/updates`) collects every pending update with **Update All**, and each Library tile keeps its own Update button. A registry update re-runs the `onInstall` hook, so write that hook to be idempotent.
 
-**Uninstall** applies to apps you installed; a builtin cannot be uninstalled, only disabled. Uninstall keeps the app's data by default and removes its trust grant. Pass `--purge-data` on the CLI to delete the data too, which is not reversible. `kirocrew app install` on an app that is already installed is refused with `already installed`, and the CLI has no update command, so to load a new version from a local path you uninstall and install again.
+**Uninstall** applies to apps you installed; a builtin cannot be uninstalled, only disabled. Uninstall keeps the app's data by default and removes its trust grant. Pass `--purge-data` on the CLI to delete the data too, which is not reversible. `kirocrew app install` on an app that is already installed is refused with `already installed`. To load a new version, run `kirocrew app update <name>`, or `kirocrew app update <name> --source /path/to/app` for a local path. It needs a running gateway and is not available on native Windows, where you use the app's Update button.
 
 ## Trust and permissions
 
@@ -82,7 +82,7 @@ Kiro Crew makes the boundary explicit instead of hiding it. The decision lives i
 - **Third-party execution is deny-by-default.** `agent.apps_allow_third_party` defaults to `false`, so enabling a third-party app is refused, and so are its hooks, backend, install scripts and `openCommand`, until you grant trust. In the dashboard the refusal becomes a consent dialog that names what the app receives; confirming it trusts that app alone (`agent.apps_trusted`) and retries.
 - **Turning trust off revokes it.** The app's tracked backend process is stopped — at the moment you change the setting, at the next gateway start, and by a periodic liveness check that re-reads the policy.
 
-To trust every third-party app at once, turn on **Trust every third-party app** in **Settings → Security → Third-party apps**. That writes `agent.apps_allow_third_party`. The per-app consent dialog is the narrower choice.
+To trust every third-party app at once, turn on **Trust every third-party app** in **Settings > Security > Third-party apps**. That writes `agent.apps_allow_third_party`. The per-app consent dialog is the narrower choice.
 
 The `permissions` block itself:
 
@@ -99,7 +99,7 @@ The `permissions` block itself:
 | `spawn` | May start a background agent through the host's subagent manager |
 | `jobs` | May run durable background work through `ctx.job` |
 
-Most of these are advisory for in-process app code today — the validator functions are not wired into the install or runtime path. The ones actually enforced are the narrow ones: a non-empty `mcpTools` scopes the app's **own** agents (every undeclared host-managed tool is written to that agent's exclude list), `spawn` gates whether `ctx.spawn` exists at all, `cron` is required whenever `crons` is present, and `sessionApproval` is enforced for app-token calls into user sessions and shown in the consent dialog. Treat the rest as a declaration you read before enabling, not a cage around the code. Full in-process enforcement is still an open RFC.
+These gate the SDK surface handed to the app, not what in-process app code can do with its own imports, files or network. A permission an install did not approve, or one an update added, waits on the app's detail page (`/apps/detail/<name>`) until you approve it there. Treat the block as a declaration you read before enabling, not a cage around the code.
 
 ## How agents use apps
 
@@ -141,7 +141,7 @@ An installed app's files are copied to `~/.kiro/crew/apps/<app-name>/`, and its 
 - **Enable checks trust first.** An app that is not built in is refused with `blocked by execution policy` until you trust it, even an app that ships no code. In the dashboard the refusal becomes a consent dialog; confirming it trusts that one app.
 - **A missing app tool usually means "not enabled."** Confirm with `kirocrew app list`, then enable it from **Library**. Do not swap the tool call for a `curl`; the route refuses it.
 - **Disable and uninstall both keep data; only `--purge-data` deletes it.** Uninstall also removes the app's trust grant, so a reinstall asks for trust again.
-- **A cron shipped disabled resets to paused after a disable → re-enable cycle.** Disabling an app deletes its registered crons and re-enabling re-registers them from the manifest, so a job that shipped with `"enabled": false` and was later resumed goes back to paused and must be resumed again.
+- **A cron shipped disabled resets to paused after you disable and re-enable the app.** Disabling an app deletes its registered crons and re-enabling re-registers them from the manifest, so a job that shipped with `"enabled": false` and was later resumed goes back to paused and must be resumed again.
 - **The store shelf can be short.** When the catalog fetch fails, Discover falls back to a bundled seed list; your installed apps in Library are unaffected.
 
 For the catalog of what ships, see [built-in apps](./built-in-apps.md). To write your own, see [build your own app](./build-your-own-app.md). The trust boundary is part of the wider [security](../concepts/security.md) model; bots are covered in [bots](../concepts/bots.md); and teaching the agent a standalone procedure is [teach it a skill](../recipes/teach-it-a-skill.md).

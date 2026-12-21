@@ -19,11 +19,11 @@ The live browser changes that. When the agent uses a browser, the chat shows the
 
 ## What you see
 
-The agent drives one browser that the gateway owns. It uses your own Chrome when one is installed, so your existing logins are already there. On Windows without Chrome it uses Edge, and otherwise it falls back to a built-in headless Chromium.
+The agent drives one browser that the gateway owns. On a computer with a display it uses your own Chrome when one is installed, so your existing logins are already there. On Windows without Chrome it uses Edge. Otherwise, and on a server with no display, it uses Kiro's own Chromium, headless.
 
 The agent works in a loop: open a URL, read the page as an outline with element references, act on an element, then read the page again. A reference belongs to the snapshot that produced it, so after the page changes the agent takes a fresh snapshot before it clicks anything. If it used a stale reference the click would be refused, not sent to the wrong element.
 
-The agent can only open public http(s) URLs. Local and private addresses are refused. The one exception is a local dev server you list under **Local preview origins** in **Settings > Browser**: `localhost`, `127.0.0.1`, `[::1]` or a dev name, each with its port. Plain reading of a static page does not need the browser at all, and the agent uses a cheaper fetch for that.
+The agent can only open public http(s) URLs. Local and private addresses are refused. The one exception is a local dev server you list under **Settings > Browser > Local preview** (the field **Local addresses for the Preview tab and Kiro’s browser**): `localhost`, `127.0.0.1`, `[::1]` or a dev name, each with its port. Plain reading of a static page does not need the browser at all, and the agent uses a cheaper fetch for that.
 
 ## Private network access (0.16+)
 
@@ -33,7 +33,7 @@ This is different from the agent navigating to a private address, which is still
 
 ## Taking over
 
-You can take the browser at any time. Click the live view, do what you need, and hand it back. If the agent tries an operation while you hold the browser, that operation waits until you hand it back, for up to 10 minutes, and then runs. You do not need to tell the agent to continue.
+You can take the browser at any time. Click the live view, do what you need, and hand it back. If the agent tries an operation while you hold the browser, that operation waits until you hand it back and then runs. You do not need to tell the agent to continue. If you hold the browser for more than 10 minutes, the agent is told to stop and wait for your word.
 
 If you take over while an operation is in flight, the agent sees that it was interrupted and takes a fresh snapshot before repeating anything.
 
@@ -62,7 +62,7 @@ Open **Settings > Browser** to control the setup. It covers three things:
 
 - which browser the gateway drives
 - the quality of the live view in the chat
-- whether sessions are recorded
+- whether each chat gets its own isolated browser (**Browser isolation**)
 
 The same page is where you add a local preview address, for example a dev server you want the agent to open, and where you install the built-in browser if it is not set up on your host. Until it is set up, the agent falls back to fetch and search and tells you to install it from this page.
 
@@ -89,8 +89,7 @@ If you had automation or prompts that named the old browser tool, they now go th
 
 - **Local addresses are refused by default.** A localhost or private address fails until you list it under **Settings > Browser**. Add it yourself. The agent will not add it for you.
 - **A successful navigation does not prove the host is public.** The check looks the name up but refuses only loopback and link-local answers, so an internal hostname that points at a private address can get through. Treat what the agent reads off a page as untrusted.
-- **Take-over waits, it does not cancel.** If you hold the browser and forget, the agent's next operation waits up to 10 minutes.
-- **Subagents share the parent's browser.** An operation from a subagent lands on the parent's live view and tabs, so avoid browsing from both at once.
+- **Take-over waits, it does not cancel.** If you hold the browser and forget, the agent's next operation waits up to 10 minutes, then the agent stops and waits for you.
 - **A policy denial is final.** If browsing is turned off by policy, the agent says so and stops.
 
 For how approvals and permissions work around actions like these, see [security](security.md). For the layer the browser sits on, see [what-kirocrew-is](what-kirocrew-is.md).

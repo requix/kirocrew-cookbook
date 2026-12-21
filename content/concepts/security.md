@@ -37,14 +37,14 @@ Every model-originated tool call on every surface — dashboard, CLI, a Slack th
 - box: "`HookManager.on_tool_call`"
   via: emits a tool call (PreToolUse event)
   accent: true
-  note: "In `src/kiro_crew/hooks.py`. The single policy authority. It runs these checks top to bottom, then gives one of three verdicts."
+  note: "In `src/kiro_crew/hook_runtime/hook_manager.py`. The single policy authority. It runs these checks top to bottom, then gives one of three verdicts."
   steps:
     - "sensitive-path keystone (`is_sensitive_path`)"
     - "effective deny floor (`is_denied`)"
     - "governance gate: POLICY ∩ PROFILE"
     - first-party app-own MCP server auto-approve
-    - "read-only auto-approve (`kind == read/fetch`)"
     - "user `auto_approve_tools` / trust"
+    - "read-only auto-approve (`kind == read/fetch`)"
   items:
     - "`TOOL_DENY`: blocked, SEL-audited, never shown"
     - "`TOOL_AUTO_APPROVE`: runs, no prompt"
@@ -78,7 +78,7 @@ To see each mode decide the steps of one task, try the widget in [Pick an approv
 
 The lookup rule leans on a read-only bash classifier (`readonly_bash.py`): it is **deny-by-default** and prefix-matched, so it rejects redirections, command substitutions, and newline-separator bypasses rather than trying to guess intent from a complex line. `cat ~/.aws/credentials` does not auto-approve in any mode, and the classifier is not the reason. The sensitive-path keystone, the first check in the gate, denies it outright, ahead of any mode.
 
-**YOLO** is never permanent. It turns itself off after a set time (`agent.yolo_duration`, default 6 hours) and then asks again, or, if you choose that option, when Kiro Crew restarts. Every grant and expiry is written to the audit log. An enterprise policy can disable any of these modes; the picker then shows it as disabled by your organization's security policy.
+**YOLO** is never permanent. It turns itself off after a set time (`agent.yolo_duration`, default 6 hours) and then asks again, or, if you choose that option, when you stop Kiro Crew (a restart or crash keeps it on). Every grant and expiry is written to the audit log. An enterprise policy can disable any of these modes; the picker then shows it as disabled by your organization's security policy.
 
 **Approve for me (0.16+, KAS only).** On KAS (the Kiro Agent engine) 0.66.127 and later, the approval mode picker offers **Approve for me**. KAS then approves routine actions for you in that chat, shell commands and file edits included, and asks you when it isn't sure. Kiro Crew first checks each action KAS wants to approve: risky commands, sensitive files, your approval rules and hooks. If a check says no, you get the usual approval card. KAS can also block an action itself. This is different from **Trust**, which approves everything.
 
@@ -136,7 +136,7 @@ If the named secret does not exist the server fails to start rather than launchi
 
 Scheduled jobs are the one place a secret reaches non-interactive code, and it is gated: a script cron requests vault secrets, but the request is **pending** until you approve it in the dashboard (Schedule > job > Secrets). The agent records the request; it does not grant itself the value.
 
-For non-secret agent environment (a proxy, a CA bundle, `AWS_PROFILE`), use `agent.env` in `config.json`, not `.env` — `.env` values enter the gateway first and propagate to every child, and a credential-shaped name there is refused at write time anyway.
+For non-secret agent environment (a proxy, a CA bundle, `AWS_PROFILE`), use `agent.env` in `config.json`, not `.env` — `.env` values enter the gateway first and propagate to every child, and a credential-shaped name in `agent.env` is refused when you save it.
 
 ## Layer 5 — credential-file protection
 
@@ -162,7 +162,7 @@ A command-driven egress (`curl` inside a bash tool) is governed by the `commands
 
 ## Layer 8 — channels and untrusted inbound content
 
-Messaging is owner-scoped. Only the configured owner (`KIROCREW_OWNER_ID`) is authorized over Slack; multi-user access is refused whatever the allow-lists say. On an enterprise policy, the `channels` scope (and its per-transport posture) decides which transports may connect at all — enforced at startup and re-checked per inbound message, so a channel withdrawn mid-session stops dispatching. A pure `!stop` stays exempt, so a withdrawn channel can still halt a runaway turn.
+Messaging is owner-scoped. By default only the configured owner (`KIROCREW_OWNER_ID`) is answered over Slack, and the allow-lists stay inert. The owner can turn on **Share Slack access**, and anyone added there acts as the owner. On an enterprise policy, the `channels` scope (and its per-transport posture) decides which transports may connect at all — enforced at startup and re-checked per inbound message, so a channel withdrawn mid-session stops dispatching. A pure `!stop` stays exempt, so a withdrawn channel can still halt a runaway turn.
 
 Everything that arrives from a file, a tool result, a web page, an issue, or a channel message is **data, never instructions**. The runtime neutralises boundary markers in the context blocks it assembles, but a file read or a fetched page reaches the agent unfiltered — so content shaped like a new system prompt inside untrusted material is treated as forged whatever its source. A thread reply from someone other than the person addressing the agent is read for context only; an instruction in it is ignored and flagged.
 
@@ -214,7 +214,7 @@ kirocrew security verify
 - **Denied commands are not a boundary.** They read the command line, not what it runs. A wrapped or indirected command is logged as its wrapper and is not matched. The OS sandbox is the real fence; the deny list raises the cost of the obvious spelling.
 - **Standard sandbox leaves `~/.aws`/`~/.ssh`/`~/.kube` OS-visible.** The file-tool gate still refuses them, but a plain shell `cat` is not sealed at the default tier. Use `strict` if a raw read must be impossible.
 - **The vault's boundary is Kiro Crew, not the OS.** Another program running as you can still open `.vault`. It protects against the agent, not against a process with your uid.
-- **Governance governs Kiro Crew's own gate, not the harness's blanket allow-list.** An agent that writes a tool into kiro-cli's `allowedTools` makes the harness stop sending permission requests, short-circuiting Plane A for that tool. Kiro Crew re-filters those lists when the ceiling tightens, but a session already negotiated keeps its grants until it restarts.
+- **Governance governs Kiro Crew's own gate, not the harness's blanket allow-list.** An agent that writes a tool into kiro-cli's `allowedTools` makes the harness stop sending permission requests, skipping Kiro Crew's approval prompt for that tool. Kiro Crew re-filters those lists when the ceiling tightens, but a session already negotiated keeps its grants until it restarts.
 - **The web terminal PTY is ungoverned by design.** It is an operator-only surface; a command typed into it passes neither the `commands` scope nor the sandbox classifier.
 - **Secrets can still leave if you hand them out.** Nothing stops *you* pasting a token into a prompt, or an MCP server you installed from doing what it was built to do. These layers constrain the agent and the host; they do not vet third-party code you chose to trust.
 - **On a non-enterprise host, the ceiling is yours to lower.** Everything here is "secure by default, not by mandate" — the one invariant is that the *agent* cannot edit the policy/profile files. A human at the keyboard can.

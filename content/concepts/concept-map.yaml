@@ -18,7 +18,7 @@ container:
 nodes:
   - { id: you,       name: You,                  sub: "dashboard, CLI, Slack, Teams", at: [12, 266] }
   - { id: apps,      name: Apps,                 sub: add pieces of every kind,       at: [192, 52] }
-  - { id: mate,      name: Mate,                 sub: an agent with its own memory,   at: [192, 162] }
+  - { id: mate,      name: Bot,                  sub: an agent with its own memory,   at: [192, 162] }
   - { id: steering,  name: Steering,             sub: standing rules,                 at: [192, 374] }
   - { id: agent,     name: Agent,                sub: "prompt, tools, MCP servers",   at: [360, 52] }
   - { id: session,   name: Session,              sub: one chat,                       at: [360, 266] }

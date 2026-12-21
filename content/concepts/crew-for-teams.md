@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 15 min
 surfaces: [dashboard]
 tags: [shared-crew, teams, collaboration, memory, skills, tailscale]
-updated: 2026-12-03
+updated: 2026-12-21
 featured: true
 prerequisites:
   - Kiro Crew 0.14.0 or later
@@ -59,7 +59,7 @@ A week later Ines starts a new session in the shared crew and asks for a client 
 
 ## Who gets in
 
-Tailscale is the only access authority. The tailnet ACL and device sharing decide who can reach this machine. The crew approves nobody itself. Remove a person by revoking their Tailscale invite or removing them from the tailnet.
+Tailscale is the access authority. The tailnet ACL and device sharing decide who can reach this machine. (If you turn on **Let teammates join over AWS SSM**, an SSM invite link is a second way in.) The crew approves nobody itself. Remove a person by revoking their Tailscale invite or removing them from the tailnet.
 
 Every person the crew admits has the same rights. There are no roles and no per-session ACLs. Anyone can direct its work, approve its actions and start or stop a session. Nobody gets terminal or root access to the machine the crew runs on.
 
@@ -90,15 +90,15 @@ The work does not have to be code. A product manager can share a crew with the e
 
 ## Setup
 
-A shared crew needs three things: Tailscale running on the host, the preview gate enabled and identity trust turned on.
+A shared crew needs three things: Tailscale running on the host, the Shared Crew preview turned on and identity trust turned on.
 
 ### 1. Install Tailscale
 
 The host running Kiro Crew needs Tailscale. Install it from [tailscale.com/download](https://tailscale.com/download) and sign in. This puts the machine on your tailnet.
 
-### 2. Enable the preview gate
+### 2. Turn on the Shared Crew preview
 
-Shared Crew is behind a release gate. Set the environment variable before starting the gateway:
+Shared Crew is a preview. Turn on **Settings > Developer > Feature Previews > Shared Crew** and restart the gateway. Or set the environment variable before starting the gateway:
 
 ```bash
 export KIROCREW_SHARED_CREW_PREVIEW=1
@@ -116,15 +116,15 @@ sudo systemctl restart kirocrew
 
 ### 3. Turn on identity trust
 
-In Settings > Connections > Tailscale, turn on **Trust identity** and add your own Tailscale login to the allowlist. This tells the gateway to look up who is connecting instead of treating everyone as the local operator.
+Identity trust (`dashboard.tailscale.trust_identity`) tells the gateway to look up who is connecting instead of treating everyone as the local operator. You do not set it by hand: the first accepted invite turns it on and keeps your own Tailscale login on the allowlist. Restart Kiro Crew when **Settings > People** asks you to.
 
 ### 4. Turn on the direct tailnet listener (optional)
 
-For the strongest identity proof, turn on **Direct tailnet listener** under Settings > Connections > Tailscale > Shared Crew. This binds the dashboard directly on the machine's tailnet addresses, so Tailscale names every person without relying on a forwarding header.
+For the strongest identity proof, turn on **Direct tailnet link** under **Settings > People > Advanced**. This binds the dashboard directly on the machine's tailnet addresses, so Tailscale names every person without relying on a forwarding header.
 
 ### 5. Invite teammates
 
-Open the dashboard's **People** page. Use **Invite** to send a Tailscale device invite by email or link. When a teammate accepts, their Tailscale login is added to the allowlist automatically and they can connect.
+Open **Settings > People**. Use **Invite…** to send a Tailscale device invite by email or link; the first time, it asks for a Tailscale API access key. When a teammate accepts, their Tailscale login is added to the allowlist automatically and they can connect.
 
 The first invite asks you to confirm: teammates will see all sessions and crew memory. On a laptop host it adds that teammates lose access while the host sleeps.
 
@@ -134,7 +134,7 @@ Memory is stored in a SQLite database with embeddings at `<data-home>/memory_sto
 
 Skills are markdown files. Anyone on the team can open them, read what the crew learned and change them, or retire them if they no longer apply. Move a skill from your personal crew into the shared one, or from one shared crew to another.
 
-Import a store into another instance:
+Add back rows from an older copy of the same store's `memory.db` (for example one from a backup):
 
 ```bash
 kirocrew memory restore --store <bot store> --merge-from <memory.db>
@@ -144,8 +144,8 @@ This adds back only the rows the target store is missing (dry run until `--apply
 
 ## Gotchas
 
-- **The preview gate is required.** Without `KIROCREW_SHARED_CREW_PREVIEW=1` the gateway behaves as a single-operator crew. The stored config values are kept but have no effect.
-- **Tailscale is the only access path.** There is no username/password login. If a person is not on your tailnet, they cannot connect.
+- **The preview is required.** Without the Shared Crew preview (or `KIROCREW_SHARED_CREW_PREVIEW=1`) the gateway behaves as a single-operator crew. The stored config values are kept but have no effect.
+- **Tailscale is the access path.** There is no username/password login. If a person is not on your tailnet, they cannot connect, unless you turned on joining over AWS SSM and sent them an SSM invite.
 - **Everyone has the same rights.** There are no roles. Anyone can steer, approve or stop any session.
 - **Lessons apply immediately.** A correction one person makes changes what every session does, including sessions already open.
 - **A laptop host sleeps.** When the host goes to sleep, teammates lose access. The crew keeps someone else's work from blocking on a closed laptop by holding the host awake while a collaborator has a socket open or work running.

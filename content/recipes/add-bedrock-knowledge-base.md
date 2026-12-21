@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 15 min
 surfaces: [dashboard]
 tags: [knowledge, bedrock, aws]
-updated: 2026-11-08
+updated: 2026-12-21
 featured: false
 prerequisites:
   - Kiro Crew 0.12.0 or later running (see Your first hour)
@@ -40,7 +40,7 @@ In the dashboard, go to Capabilities, then Knowledge, then Sources.
 
 ### 3. Add the knowledge base
 
-Choose Add Knowledge Base and fill in the details of your existing Bedrock Knowledge Base. Save it. It now appears in the list of sources next to your other knowledge.
+Choose Add Knowledge Base and enter the Knowledge Base IDs (or ARNs) and the AWS region, plus an AWS profile if you do not use the default one. The first time, confirm the AWS usage card that appears in the form. Save it. Kiro Crew tests access to each knowledge base before it saves the source. It now appears in the list of sources next to your other knowledge.
 
 ### 4. Ask something it should know
 
@@ -60,11 +60,11 @@ Search the knowledge base for our incident escalation policy and summarize it.
 
 **Problem:** There is no Add Knowledge Base option, or saving fails.
 
-**Fix:** Check that you are signed in as the gateway owner. Other users cannot add one.
+**Fix:** Check that you are signed in as the gateway owner. Other users cannot add one. If the error says boto3 is not installed, install the `bedrock` extra on the gateway host and restart the gateway. If it says it cannot access a knowledge base, check the ID, region and AWS profile.
 
 **Problem:** The source saves but searches return nothing from it.
 
-**Fix:** Confirm the `bedrock` extra is installed on the gateway host and that the gateway was restarted afterwards. Then confirm the knowledge base itself returns results in the AWS console.
+**Fix:** Confirm the knowledge base itself returns results in the AWS console. If the AWS account behind your profile changed, remove the source and add it again.
 
 **Problem:** AWS costs go up after you connect it.
 

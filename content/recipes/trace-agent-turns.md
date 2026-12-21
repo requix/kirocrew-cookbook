@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 15 min
 surfaces: [dashboard, cli]
 tags: [observability, telemetry, traces, opentelemetry, langfuse]
-updated: 2026-11-19
+updated: 2026-12-21
 featured: false
 prerequisites:
   - Kiro Crew 0.13.0 or later
@@ -25,7 +25,7 @@ One trace per agent turn. Inside it you get:
 - one span per model call
 - one span per tool call
 - compactions, approval waits and steers that happened during the turn
-- for conductor mode and workflows, one trace per round (conductor mode) or per phase (workflow), so a round reads as one waterfall
+- for conductor mode, one trace per round, so a round reads as one waterfall; a workflow run is one trace, with a span per phase
 
 See [conductor mode](../concepts/conductor-mode.md) for what a round is.
 
@@ -50,7 +50,7 @@ Traces are controlled by `telemetry.traces_enabled`. It is `false` by default, a
 kirocrew config set telemetry.traces_enabled true
 ```
 
-**Settings → Advanced** lists it as **Traces Enabled**, but the row is read-only there because traces can send your activity to another service. Use the command above, run in your own terminal on the machine where Kiro Crew runs.
+**Settings > Advanced** lists it as **Traces Enabled**, but the row is read-only there because traces can send your activity to another service. Use the command above, run in your own terminal on the machine where Kiro Crew runs.
 
 ### 2. Run a turn
 
@@ -85,10 +85,11 @@ The endpoint is only read while `telemetry.traces_enabled` is on. Some rules to 
 - It cannot carry `user:password`, a query string or a fragment. A credential goes in a header, see below.
 - If you leave it empty, Kiro Crew falls back to the standard `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` and `OTEL_EXPORTER_OTLP_ENDPOINT` environment variables. The config key wins when both exist.
 - It obeys the `capabilities.telemetry` `otlp_hosts` policy, and an LTS build ignores it.
+- Export needs the optional `otlp` extra installed.
 
-### 5. Put the auth header in Settings → Secrets
+### 5. Put the auth header in Settings > Secrets
 
-A collector wants a header such as `Authorization`. Do not put its value in config. Store the whole header value as a secret under **Settings → Secrets**, then point the config at the secret's name.
+A collector wants a header such as `Authorization`. Do not put its value in config. Store the whole header value as a secret under **Settings > Secrets**, then point the config at the secret's name.
 
 For Langfuse, the value is `Basic <base64 of public_key:secret_key>`. Save it as a secret named `LANGFUSE_OTLP_AUTH`, then map the header to that name:
 

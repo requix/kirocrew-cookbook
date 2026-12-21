@@ -129,14 +129,14 @@ If you do not want to write HTTP calls, `kirocrew chat --headless` runs one chat
 
 - `--mode conductor` runs the chat in conductor mode, so the work is split across worker chats.
 - `--approval-mode trust` lets tools run without asking. There is nobody to answer a prompt, so pick the mode on purpose.
-- `--until-done` keeps the chat going until the agent considers the task finished.
+- `--until-done` keeps the run going through worker and patrol wakes until every work item is finished (conductor mode) or nothing has run for `--idle-grace` seconds (15 minutes by default).
 - `--timeout` caps the run. The default is 6 hours, and `0` removes the limit.
-- `--budget` sets a spending limit for the run.
+- `--budget` caps the Kiro credits the run may spend.
 - `--json` prints the result in a form a script can parse.
 
 The command exits with a distinct code for each outcome, so a pipeline can tell a finished task from a timeout without reading the output.
 
-Chats that ended can be reopened. `kirocrew chat --continue` reopens the latest finished chat in the current folder. `--list` shows your recent ones from any folder, `--resume <id>` reopens one of them, and `--or-new` starts a new chat when there is nothing to reopen.
+Chats that ended can be reopened. `kirocrew chat --continue` reopens the newest terminal chat started in the current folder with the same `--agent`. `--list` shows your recent ones from any folder, `--resume <id>` reopens one of them, and `--or-new` starts a new chat when there is nothing to reopen.
 
 ## The entry port
 

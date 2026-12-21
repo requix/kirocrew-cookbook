@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 20 min
 surfaces: [dashboard, cli]
 tags: [security, sandbox, governance, deny-rules, config]
-updated: 2026-11-19
+updated: 2026-12-21
 featured: false
 prerequisites:
   - Kiro Crew 0.13.0 or later
@@ -63,9 +63,9 @@ On a Linux host with the sandbox, a change to one of these four files that Kiro 
 - `denied_commands.json`
 - `computer_use.json`
 
-The file keeps loading as the last version Kiro Crew saved. Ordinary saves to it are refused until you decide, and the refusal tells you to review the change in **Settings → Security**. A bell note and a dot in Settings point you there.
+The file keeps loading as the last version Kiro Crew saved. Ordinary saves to it are refused until you decide, and the refusal tells you to review the change in **Settings > Security**. A bell note and a dot in Settings point you there.
 
-Open **Settings → Security**. The card is titled "`<file>` was changed outside Kiro Crew" and lists each changed key, for example "Changed `agent.sandbox` from … to …". Values of secrets show as "(value hidden)". Risky keys carry a hint, such as "Turns off the process sandbox." You then pick:
+Open **Settings > Security**. The card is titled "`<file>` was changed outside Kiro Crew" and lists each changed key, for example "Changed `agent.sandbox` from … to …". Values of secrets show as "(value hidden)". Risky keys carry a hint, such as "Turns off the process sandbox." You then pick:
 
 - **Apply** starts using the edit. A confirmation dialog repeats the security changes first. For an edit that turns the sandbox off, the button reads **Apply and turn off the sandbox**.
 - **Discard** overwrites the file with the version Kiro Crew last saved. The outside edit is lost.
@@ -106,9 +106,9 @@ You can still turn the guard off by setting `hooks.batch_write_guard` to `false`
 
 ### 5. Check the result
 
-Open **Settings → Advanced**, titled "All settings". It lists every config key. Keys about the sandbox and approvals show as **Read only**, and the row says why. `agent.deny_override` and `hooks.batch_write_guard` both carry the reason "Read only: it decides what the agent may run, or do without asking you." The page shows them but does not change them.
+Open **Settings > Advanced**, titled "All settings". It lists every config key. Keys about the sandbox and approvals show as **Read only**, and the row says why. `agent.deny_override` and `hooks.batch_write_guard` both carry the reason "Read only: it decides what the agent may run, or do without asking you." The page shows them but does not change them.
 
-For the two switches that do have a control, open **Settings → Security** and look at **Safety switches**. It holds the toggles for `mcp.protect_kiro_permission_rules` and `mcp.honour_auto_approve`.
+For the two switches that do have a control, open **Settings > Security** and look at **Safety switches**. It holds the toggles for `mcp.protect_kiro_permission_rules` and `mcp.honour_auto_approve`.
 
 Then test the fence from a new chat:
 
@@ -128,7 +128,7 @@ The first write should fail with a read-only filesystem error on Linux. The seco
 
 **Fix:** The folder probably holds the project directory, the Kiro Crew data home or the agent's own state directories. Narrow the entry, or add the writable part to `agent.sandbox_readonly_exceptions`.
 
-**Problem:** A save in Settings is refused and says to review the change in **Settings → Security**.
+**Problem:** A save in Settings is refused and says to review the change in **Settings > Security**.
 
 **Fix:** A settings file was edited outside Kiro Crew and is waiting for review. Apply or discard it on the card, or run `kirocrew config pending` from your own terminal.
 

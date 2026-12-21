@@ -56,7 +56,7 @@ See [Security](../concepts/security.md).
 
 The Kiro sign-in screen now offers **Work account**, which signs you in with your work email through Okta, Entra ID, or another identity provider. You can add a work email domain or start URL and a Region if your organization needs them. Work account appears only where the sign-in can return to a browser on the same computer.
 
-If your company sign-in has several Kiro profiles, choose **Change Kiro profile** on Settings > Kiro account to switch profile without signing in again.
+As since 0.15, if your company sign-in has several Kiro profiles, choose **Change Kiro profile** on Settings > Kiro account to switch profile without signing in again.
 
 ## Find chats
 

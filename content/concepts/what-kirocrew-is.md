@@ -6,7 +6,7 @@ difficulty: beginner
 time: 5 min
 surfaces: [dashboard, cli]
 tags: [concepts, gateway, harness]
-updated: 2026-10-31
+updated: 2026-12-21
 featured: false
 ---
 
@@ -63,7 +63,7 @@ These five words are the whole vocabulary. Learn them and the dashboard stops be
 - **Session** — one conversation. A dashboard tab is a session. A cron run is a session.
 - **Agent** — a config that sets the behavior. `kirocrew` is the default one; it is just another config.
 - **Memory** — what carries between sessions. Not every session shares the same memory (see the memory recipe).
-- **Harness** — the runtime under the agent. `kiro-cli` by default.
+- **Harness** — the runtime under the agent. By default that is Kiro Agent (KAS), run through `kiro-cli`.
 
 ## Why the gateway, not just the CLI
 

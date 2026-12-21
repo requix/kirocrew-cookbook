@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 15 min
 surfaces: [dashboard, cli]
 tags: [agents, custom-agents, prompt, model, spec]
-updated: 2026-11-08
+updated: 2026-12-21
 featured: false
 prerequisites:
   - Kiro Crew running (see Your first hour)
@@ -26,16 +26,17 @@ A custom agent is a JSON file at `~/.kiro/agents/<name>.json`. Kiro Crew picks u
 | `prompt` | The agent's system prompt; inline text or a path to a `.md` file; appended to every turn as the `[AGENT SYSTEM PROMPT]` block on every harness |
 | `model` | The preferred model for this agent's sessions; wins over the global default but a per-session pick still overrides it |
 | `mcpServers` | MCP servers this agent mounts; Kiro Crew's control-plane servers are always added beside yours |
-| `tools` | Allowlist of `@server/tool` refs; an empty list (`[]`) mounts nothing from the MCP array |
-| `disabledTools` | Block specific tools by `@server/tool` while keeping the rest of their server mounted |
+| `tools` | What the agent may use: `"*"` for every tool, built-in names such as `fs_read`, or `@server` and `@server/tool` refs. Absent or `[]`, the agent has no tools on KAS |
+| `excludedTools` | Block specific tools by `@server/tool`, subtracted after `tools` |
 | `includeCrewContext` | Kiro Crew-specific; `false` drops the dashboard reply rules and tool reminders from every turn |
 | `name` | The display name in the agent picker; defaults to the filename without the extension |
 
-A minimal spec needs only a prompt. Everything else is optional.
+A minimal spec needs a prompt and a `tools` list. Without `tools`, the agent runs with no tool access on KAS.
 
 ```json
 {
-  "prompt": "You review code. Name the file and line. State the class of problem. Suggest the fix in one sentence."
+  "prompt": "You review code. Name the file and line. State the class of problem. Suggest the fix in one sentence.",
+  "tools": ["*"]
 }
 ```
 
@@ -51,19 +52,19 @@ When a `.json` and a `.md` of the same name exist side by side, the JSON wins an
 
 ## Choosing a harness
 
-The harness is the engine that runs your agent's turns. You pick it under **Settings → Agent Harness**, and your spec's prompt arrives the same way on all of them. These are the options you will meet:
+The harness is the engine that runs your agent's turns. You pick it under **Settings > Agent Harness**, and your spec's prompt arrives the same way on all of them. These are the options you will meet:
 
 | Harness | What you need | Notes |
 |---|---|---|
 | KAS | Nothing extra | The default. Uses your Kiro Crew sign-in, falls back to your `kiro-cli` login, and runs its own engine when `kiro-cli` is not installed |
 | kiro-cli | `kiro-cli` installed | Reads JSON specs only (see above) |
 | Claude Code, Codex | The matching CLI | Native tools sit outside the MCP array |
-| Strands | The Strands CLI installed | A setup card appears on first use and stores your model provider keys in **Settings → Secrets** |
+| Strands | The Strands CLI installed | A setup card appears on first use and stores your model provider keys in **Settings > Secrets** |
 | GitHub Copilot CLI | The Copilot CLI installed | Sessions are refused on any release other than 1.0.100 |
 
 With Strands, the provider keys live in the secret store, so they stay out of your spec and out of the chat. With Copilot, check the installed version first, because a mismatch fails at session start rather than falling back to another harness.
 
-A bot can run on a different harness than the rest of your sessions. The bot's profile card has an **Agent harness** row, out of preview since 0.13.0, so one bot can run on Claude Code while the others stay on KAS. It lists only the harnesses a bot can run on here, and **Inherited** follows **Settings → Agent Harness**. When a bot has to stay on KAS, a bell note names the entries in its file that keep it there.
+A bot can run on a different harness than the rest of your sessions. The bot's profile card has an **Agent harness** row, out of preview since 0.13.0, so one bot can run on Claude Code while the others stay on KAS. It lists only the harnesses a bot can run on here, and **Inherited** follows **Settings > Agent Harness**. When a bot has to stay on KAS, a bell note names the entries in its file that keep it there.
 
 ## What Kiro Crew adds to every session
 
@@ -80,7 +81,7 @@ Setting `"includeCrewContext": false` in your spec removes the reply rules and r
 
 Some formatting guidance still arrives because parts of it are tied to the harness, not the spec, but removing `includeCrewContext` cuts most of the reply-rules block.
 
-If you want a session with no Kiro Crew memory at all, that requires a Mate with its own store, or a `spawn_run` call with `include_memory=false`. A spec alone cannot do it.
+If you want an agent whose sessions get no stored memory from your other chats, set `"includeCrossSessionContext": false` in its spec (0.14+). That keeps stored memory, lessons, learned corrections and recent-session snippets out. A bot with its own store, or a `spawn_run` call with `include_memory=false`, also works.
 
 ## When a custom agent is the right tool
 
@@ -95,33 +96,34 @@ If you want a session with no Kiro Crew memory at all, that requires a Mate with
 | A reusable procedure or checklist | Skill |
 | A one-off parallel task with no standing identity | Subagent |
 
-Custom agents and bots compose. You can bind a bot to a custom agent spec with `--kiro-agent <name>` so every session on that bot boots from your prompt and tool set. The bot still gets its own memory store.
+Custom agents and bots are built separately. A new bot starts from the built-in worker template (`kirocrew agent create --kiro-agent` accepts only `kirocrew`), and you add other abilities in the bot's own editor. The bot gets its own memory store.
 
 ## MCP tools on a custom agent
 
-By default, a custom agent inherits Kiro Crew's full MCP surface. The `tools` field narrows it to an explicit allowlist:
+A custom agent gets only the tools its `tools` field names. `"*"` grants every tool; a list narrows it to an explicit allowlist. The kiro-cli built-in names below are translated to the matching KAS tools (`fs_read` to `read_file` and `list_directory`, `grep` to `grep_search`, `glob` to `file_search`):
 
 ```json
 {
   "tools": [
-    "@kirocrew-core/read_file",
-    "@kirocrew-core/grep_search",
-    "@kirocrew-core/file_search"
+    "fs_read",
+    "grep",
+    "glob"
   ]
 }
 ```
 
 `"tools": []` means mount nothing from the MCP array. This does not block the harness's own native tools (Bash and file access on the claude harness, for example), because those sit outside the array. On the claude and codex harnesses, native tools can still run even on a `tools: []` spec, so `tools: []` is a starting point, not a hard guarantee.
 
-To block one specific tool rather than narrowing the whole list, use `disabledTools`:
+To block one specific tool rather than narrowing the whole list, use `excludedTools`:
 
 ```json
 {
-  "disabledTools": ["@kirocrew-core/file_send"]
+  "tools": ["*"],
+  "excludedTools": ["@kirocrew-core/file_send"]
 }
 ```
 
-One thing to know about `@server/tool` refs: on the kiro-cli harness, a ref like `@kirocrew-core/read_file` narrows to exactly that one tool. On every other harness — KAS, claude, and others — it mounts the whole server, because the tool inventory is not knowable without connecting. If you need a tight surface on KAS or claude, `disabledTools` is more reliable for blocking specific calls.
+One thing to know about `@server/tool` refs: on the kiro-cli harness, a ref like `@my-server/one_tool` narrows to exactly that one tool. On the other harnesses that are handed a server list, such as Claude Code and Codex, it mounts the whole server. If you need a tight surface there, block specific calls instead: `excludedTools` for Kiro Crew's own servers, and the `disabledTools` list inside your own server's `mcpServers` entry for yours.
 
 ## Steps: write a focused code-review agent
 
@@ -133,10 +135,9 @@ cat > ~/.kiro/agents/reviewer.json << 'EOF'
   "name": "Reviewer",
   "prompt": "You review code changes. For each problem: name the file, name the line, state the class of bug or concern, and suggest the fix in one sentence. If there are no problems, say so in one line. Do not summarize what the code does.",
   "tools": [
-    "@kirocrew-core/read_file",
-    "@kirocrew-core/grep_search",
-    "@kirocrew-core/file_search",
-    "@kirocrew-core/list_directory"
+    "fs_read",
+    "grep",
+    "glob"
   ]
 }
 EOF
@@ -166,11 +167,11 @@ Review the changes in src/auth/login.py against the main branch.
 List the tools you have available.
 ```
 
-You should see only the four read tools from the spec. If the full tool set appears, the spec did not load — check the filename and path.
+You should see only the read tools from the spec. If the full tool set appears, the spec did not load — check the filename and path.
 
 ### 5. Set it as the default (optional)
 
-Open **Customize → Custom agents** and set **New sessions use** to `reviewer`. To undo:
+Open **Customize > Custom agents** and set **New sessions use** to `reviewer`. To undo:
 
 ```bash
 kirocrew config set agent.default_agent ""
@@ -188,9 +189,9 @@ kirocrew config set agent.default_agent ""
 - **On kiro-cli, an unknown key silently drops the whole spec.** kiro-cli validates with `deny_unknown_fields` and falls back to the default agent with only a line in stderr. Remove any key kiro-cli does not recognize, or use the KAS harness.
 - **`includeMcpJson` is pinned `false` on every agent Kiro Crew manages.** Kiro Crew already merged your global `~/.kiro/settings/mcp.json` into the rendered agent file, so allowing the merge a second time would let a stale path shadow the live one. Add servers directly to your spec's own `mcpServers` instead.
 - **`tools: []` does not block the harness's native tools.** It covers the MCP array only. On the claude and codex harnesses, the harness's own tools (Bash, file access) are outside that array and can still run.
-- **Memory is the session's, not the spec's.** Switching to a custom agent does not reset or isolate memory. For a separate store, create a bot built from your spec.
+- **Memory is the session's, not the spec's.** Switching to a custom agent does not reset or isolate memory. To keep other chats' memory out, set `includeCrossSessionContext: false`; for a separate store, create a bot.
 - **A Markdown agent will not run on the kiro-cli harness.** kiro-cli reads JSON only. A `.json` beside a `.md` of the same name shadows the Markdown; keep one file per name.
 - **`includeCrewContext: false` removes the reply-rules block, not all Kiro Crew context.** Memory, briefing, and learned corrections still arrive. Use this flag for background workers or when you need a clean prompt surface, not when you want a blank slate.
-- **`@server/tool` narrows to one tool on kiro-cli only.** On every other harness, it mounts the whole server. Use `disabledTools` when you need to block specific tools reliably across harnesses.
+- **`@server/tool` does not narrow to one tool on every harness.** On harnesses handed a server list, such as Claude Code and Codex, it mounts the whole server. Use `excludedTools` (Kiro Crew's own servers) or a server's own `disabledTools` list when you need to block specific tools reliably across harnesses.
 
 For the memory model behind sessions, see [make-it-remember.md](../recipes/make-it-remember.md). When memory isolation is the goal, see [bots.md](bots.md). For how existing agent files carry over from kiro-cli, see [bring-your-kiro-setup.md](../start/bring-your-kiro-setup.md).

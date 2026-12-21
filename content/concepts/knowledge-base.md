@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 15 min
 surfaces: [dashboard, cli]
 tags: [knowledge, search, retrieval, memory, embeddings]
-updated: 2026-10-30
+updated: 2026-12-21
 featured: false
 prerequisites:
   - Kiro Crew running (see Your first hour)
@@ -22,7 +22,7 @@ The first thing to get straight is what it is not. People reach for the knowledg
 Everything lives in one SQLite database at `~/.kiro/crew/workspace/knowledge/knowledge.db`. Three layers sit inside it:
 
 - **Sources** — where content comes from: a folder you registered (`local_folder`), an uploaded file, the saved-artifacts source, the agent's "Auto-added" source, a fetched web page. A source is the unit you add, pause, sync and remove.
-- **Documents and items** — a source holds documents; each document's text is split into overlapping **chunks** (the `HeadingAwareChunker` targets 800 words with 200 words of overlap). Chunks are the rows that get searched, so a match can be quoted in the context it appeared in.
+- **Documents and items** — a source holds documents; each document's text is split into overlapping **chunks** (the `HeadingAwareChunker` targets about 800 tokens with 200 tokens of overlap). Chunks are the rows that get searched, so a match can be quoted in the context it appeared in.
 - **A graph** — entity and relation rows extracted from each chunk by a bounded LLM worker pool, linking passages that mention the same thing across different files.
 
 ### Hybrid retrieval
@@ -43,13 +43,13 @@ Each item can carry a `namespace` label (up to 64 characters). It is an organisa
 
 | Way in | What it is | Fetches anything? |
 |---|---|---|
-| Upload | Add Source → a file or archive you upload | No |
-| Synced folder | Add Source → a local folder; `FolderWatcher` scans it recursively and re-ingests on change | No |
-| Web page | Add Source → Web Page → paste an `https://` link | Yes — the gateway fetches it once itself |
+| Upload | Add Source > a file or archive you upload | No |
+| Synced folder | Add Source > a local folder; `FolderWatcher` scans it recursively and re-ingests on change | No |
+| Web page | Add Source > Web Page, then paste an `https://` link | Yes — the gateway fetches it once itself |
 | Saved artifacts | Opt-in: `knowledge.auto_ingest_artifacts` | No |
 | Agent-added documents | Opt-in: `knowledge.auto_add_documents` | No — the agent fetches with its own tools |
 
-A folder scan only ingests files whose extension is in the reader's `SUPPORTED` set — Markdown, text, the common source-code extensions, `.pdf`, `.docx`, `.html`, AsciiDoc, CSV, JSON/JSONL, YAML and more. `.pptx` is deliberately excluded. Directories like `.git`, `node_modules`, `__pycache__`, `.venv`, `dist` and `build` are never walked, and a source caps at 5000 files, newest first.
+A folder scan only ingests files whose extension is in the reader's `SUPPORTED` set — Markdown, text, the common source-code extensions, `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.html`, AsciiDoc, CSV, JSON/JSONL, YAML and more. Directories like `.git`, `node_modules`, `__pycache__`, `.venv`, `dist` and `build` are never walked, and a source caps at 5000 files, newest first.
 
 Two inputs are gated and off by default:
 
@@ -87,7 +87,7 @@ Two gates keep duplicates out. The per-write gate catches byte-identical documen
 kirocrew knowledge dedup
 ```
 
-Without `--apply` this is a dry run: it opens the database read-only, lists the collapses it would make, and writes nothing. Pass `--apply` to perform the deletes. (This is the only `kirocrew knowledge` CLI verb; everything else is on the dashboard Knowledge tab.)
+Without `--apply` this is a dry run: it opens the database read-only, lists the collapses it would make, and writes nothing. Pass `--apply` to perform the deletes. (The only other `kirocrew knowledge` verb is the read-only `stats`, which counts sources, documents and items; everything else is on the dashboard Knowledge tab.)
 
 ## Limits and costs
 

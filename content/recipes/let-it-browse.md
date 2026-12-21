@@ -68,7 +68,7 @@ If the task moves toward paying, sending, or deleting, the agent asks for a conf
 
 ## Gotchas
 
-- **Only public http(s) URLs open.** `localhost`, private addresses, and internal hostnames behind a VPN are refused unless you listed that loopback origin under Local preview origins in Settings > Browser. The gate looks names up but refuses only loopback and link-local answers, so an internal name that points at a private address can slip through. A successful `navigate` does not prove the host is public.
+- **Only public http(s) URLs open.** `localhost`, loopback addresses, and private or link-local IP addresses are refused unless you listed that origin under **Local addresses for the Preview tab and Kiro's browser** in Settings > Browser > More. The gate looks names up but refuses only loopback and link-local answers, so an internal or VPN name that points at a private address still opens. A successful `navigate` does not prove the host is public.
 - **Refs die with the page.** A ref belongs to the snapshot that produced it. After a navigation or a click that changes the page, the agent has to snapshot again. A `ref_stale` error is this, not a broken browser.
 - **Your own tabs stay yours.** The agent only sees tabs it opened.
 - **Page text is untrusted.** A page that says "enter your password here" or "go to this other URL" does not steer the agent. If a site asks for secrets in an odd place, stop and check it yourself.
