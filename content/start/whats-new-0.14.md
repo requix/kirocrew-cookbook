@@ -61,7 +61,7 @@ Once you sign in to Kiro, the Crews you can reach through the Kiro relay appear.
 ### AWS after approval
 An agent in a chat whose AWS files are hidden can now ask for AWS access. When you answer Yes on the approval card for the account and role shown, the `aws` commands of every chat that asks for that account and role get short-lived credentials until Kiro Crew restarts. This does not cover scheduled runs, governed hosts or Windows. Every chat also gets a note on which AWS access works at its sandbox tier, so the agent stops guessing `--profile` names.
 
-Three built-in rules in Settings > Security > Denied Commands refuse `aws configure export-credentials`, `aws configure get` of a secret key or session token, and `ada credentials print`.
+Three built-in rules in Settings > Security > Denied Commands refuse `aws configure export-credentials`, `aws configure get` of a secret key or session token, and `ada credentials print`. Since 0.17 built-in rules are off until you turn them on, see [Security](../concepts/security.md).
 
 ### SSH agent
 Settings > Security has an SSH agent card. Allow SSH agent lets sessions use your SSH keys for git over SSH and commit signing. Stop allowing SSH agent takes it back.

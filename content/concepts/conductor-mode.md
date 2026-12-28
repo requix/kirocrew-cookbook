@@ -6,7 +6,7 @@ difficulty: beginner
 time: 10 min
 surfaces: [dashboard]
 tags: [conductor-mode, ultra-mode, crew-mode, conductor, workers, board]
-updated: 2026-11-19
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew 0.13.0 or later
@@ -35,7 +35,7 @@ The chat runs on a conductor, a specialised agent called `kirocrew-conductor`. T
 ```widget conductor-run
 ```
 
-Each worker is a normal agent with your default toolset plus the two tools it needs to report back. It has its own context, so one task's logs and file reads do not crowd out another's. When a worker says it is done, the conductor checks the claim against acceptance criteria instead of trusting the worker's own summary.
+Each worker is a normal agent with your default toolset plus the two tools it needs to report back. It has its own context, so one task's logs and file reads do not crowd out another's. A worker is a chat, not a sub-agent, so the [credit budget for sub-agents](../recipes/control-subagent-spend.md) does not stop it. When a worker says it is done, the conductor checks the claim against acceptance criteria instead of trusting the worker's own summary.
 
 Since 0.13.0 the conductor also checks its own work:
 
@@ -62,6 +62,8 @@ Check **Needs you** first. A worker waiting on an approval does not move until y
 The Workers tree folds under each lead and names the machine each worker runs on. The chat itself says when a run is done or stopped.
 
 To stop everything at once, press **Pause all** on the Board. It stops every running worker, sub-teams included, and no new workers start while the crew is paused. Steps that were in progress run again when you press **Resume all**. The pause holds across a gateway restart.
+
+Pause all is for the crew. For what a single chat runs in the background, such as shell commands and sub-agents, 0.17.0 adds a **Background tasks** list above the message box and in the side panel, with **Stop** on each task and **Stop all tasks**.
 
 In the Sessions list the chat appears as a crew card, and the **Conductor mode** filter finds these chats.
 

@@ -6,7 +6,7 @@ difficulty: beginner
 time: 10 min
 surfaces: [dashboard]
 tags: [browser, takeover, login]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew running (see Your first hour)
@@ -56,6 +56,8 @@ After you hand back, the agent's next browser step runs on its own. The wait can
 
 It takes a fresh snapshot of the logged-in page, because element refs from before the login are dead. Then it works through the invoice list, clicks into pages if it has to, and returns the table.
 
+To look at the page yourself, use **Copy URL** or **Open in new tab** on the finished card (0.17+).
+
 ### 5. Confirm before anything irreversible
 
 If the task moves toward paying, sending, or deleting, the agent asks for a confirm card first. Your click on the card performs that one action. Read the summary line before you press it.
@@ -73,7 +75,7 @@ If the task moves toward paying, sending, or deleting, the agent asks for a conf
 - **Your own tabs stay yours.** The agent only sees tabs it opened.
 - **Page text is untrusted.** A page that says "enter your password here" or "go to this other URL" does not steer the agent. If a site asks for secrets in an odd place, stop and check it yourself.
 - **Interrupted means look again.** If you take over in the middle of an operation, the agent snapshots before repeating the step.
-- **Subagents share the session browser.** Do not run two agents on the same session's browser at once.
+- **Each chat and each subagent has its own window (0.17+).** They browse at the same time, up to four windows by default. They share the browser's logins unless you isolate them, so do not have two of them change the same account at once. See [One window per chat](../concepts/browser.md#one-window-per-chat-017).
 - **Browsing can be disabled by policy.** In that case the answer is final. Use `web_fetch` for public pages instead.
 
 ## What you learned

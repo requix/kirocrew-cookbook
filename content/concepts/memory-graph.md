@@ -6,7 +6,7 @@ difficulty: beginner
 time: 10 min
 surfaces: [dashboard]
 tags: [memory, graph, search, recall]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew 0.15.0 or later
@@ -62,9 +62,9 @@ Since 0.15, the agent's `memory_recall` tool takes a **mode** that controls how 
 
 **More actions > Test recall** on the Memory page shows what a new session would start with and what a task you type would recall.
 
-## Pin memories to a chat (Preview)
+## Pin memories to a chat
 
-Since 0.15, with **Pinned memory** on (Settings tab of Settings > Memory), you can ask the agent to pin memories to the current chat. Pinned memories:
+Ask the agent to pin a memory to the current chat. It can also pin one itself when it matters for the whole chat. Since 0.17, **Pinned memory** (Settings tab of Settings > Memory) is on by default. Pinned memories:
 
 - Show in the chat's side panel under **Pinned memory**
 - Survive compaction: the chat gets the current text of every pin again
@@ -106,7 +106,7 @@ kirocrew memory restore --store <bot store> --merge-from <memory.db>
 
 - **The graph shows one store at a time.** Use the store switcher to move between Global memory and each Bot's private store.
 - **Memories light up when recalled, not when mentioned.** The glow shows what the agent actually used, not what it talked about.
-- **Pinned memory is a preview.** Turn it on in Settings > Memory to try it.
+- **Pinned memory can still be off after an upgrade.** It is on by default since 0.17, but a stored `off` is kept. Check the switch in Settings > Memory.
 - **Fading is automatic.** You do not need to delete old memories; they fade when newer ones outrank them.
 
 For how to teach the agent in the first place, see [Make it remember](../recipes/make-it-remember.md). For the page that holds all this, see [What's new in 0.14](../start/whats-new-0.14.md).

@@ -1,0 +1,67 @@
+/* What does each sub-agent spend? Two chip rows, a model block, a clock, three run cards with a
+   credit meter each, a detail strip and the verdict. Stopped = error, notice = warning. */
+
+.sb-body { gap: 14px; line-height: 1.4; }
+.sb-body > * { min-width: 0; }
+.sb-controls { display: flex; flex-wrap: wrap; gap: 12px 28px; }
+.sb-control { min-width: 0; }
+
+/* ── Model per kind of work ── */
+.sb-models { display: grid; gap: 10px; padding: 10px 14px; background: var(--vc-layer-2); border-left: 3px solid var(--vc-accent); }
+.kw .sb-models .kw-label { margin: 0; }
+.sb-pins { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.sb-pin { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.sb-pin-name { min-width: 62px; font-size: 0.8125rem; color: var(--vc-text); }
+.sb-pin .kw-chip { padding: 3px 10px; }
+.sb-models .kw-switch { justify-self: start; }
+
+/* ── Clock ── */
+.sb-clockrow { display: flex; align-items: center; gap: 12px; }
+.sb-clock { flex: 0 0 82px; font-family: var(--vc-font-code); font-size: 0.8125rem; color: var(--vc-text); }
+.sb-slider { flex: 1; min-width: 0; margin: 0; accent-color: var(--vc-accent); cursor: pointer; }
+.sb-slider:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 4px; }
+
+/* ── Runs ── */
+.sb-runs { display: grid; gap: 1px; background: var(--vc-border-subtle); }
+.sb-run { display: grid; gap: 6px; width: 100%; min-width: 0; padding: 12px 14px; border: 0; border-left: 3px solid var(--vc-border);
+  background: var(--vc-layer-2); color: var(--vc-text-body); font: inherit; text-align: left; cursor: pointer;
+  transition: background var(--vc-dur-fast) var(--vc-ease-productive); }
+.sb-run:hover, .sb-run.is-active { background: var(--vc-layer-3); }
+.sb-run:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: -2px; }
+.sb-run[data-state="done"] { border-left-color: var(--vc-success); }
+.sb-run[data-state="stopped"] { border-left-color: var(--vc-error); }
+.sb-run[data-state="notice"] { border-left-color: var(--vc-warning); }
+.sb-run-head, .sb-run-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+.sb-name { font-weight: 600; color: var(--vc-text); }
+.sb-state { font-size: 0.8125rem; color: var(--vc-text); }
+.sb-task { font-size: 0.8125rem; color: var(--vc-text-muted); overflow-wrap: anywhere; }
+.sb-run-foot { font-size: 0.8125rem; color: var(--vc-text-body); }
+.sb-spent { font-family: var(--vc-font-code); }
+
+/* ── Meter ── */
+.sb-meter { position: relative; display: block; height: 16px; background: var(--vc-layer-1); border: 1px solid var(--vc-border); overflow: hidden; }
+.sb-solid, .sb-open { position: absolute; top: 0; bottom: 0; left: 0; }
+.sb-solid { background: var(--vc-accent); }
+.sb-run[data-state="stopped"] .sb-solid { background: var(--vc-error); }
+.sb-open { background: repeating-linear-gradient(135deg, var(--vc-accent) 0 2px, transparent 2px 6px); }
+.sb-tick { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--vc-layer-1); }
+.sb-line { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--vc-text); }
+.sb-line[hidden] { display: none; }
+
+.sb-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.75rem; color: var(--vc-text-muted); }
+.sb-key { display: inline-flex; align-items: center; gap: 6px; }
+.sb-key::before { content: ""; width: 14px; height: 10px; flex: none; }
+.sb-key--solid::before { background: var(--vc-accent); }
+.sb-key--open::before { background: repeating-linear-gradient(135deg, var(--vc-accent) 0 2px, transparent 2px 6px); }
+.sb-key--line::before { width: 2px; background: var(--vc-text); }
+
+/* ── Detail ── */
+.sb-detail { display: grid; gap: 8px; padding: 12px 14px; background: var(--vc-layer-2); border-left: 3px solid var(--vc-accent); font-size: 0.875rem; }
+.sb-detail[hidden] { display: none; }
+.kw .sb-detail p { margin: 0; overflow-wrap: anywhere; }
+.kw .sb-detail .sb-detail-head { font-weight: 600; color: var(--vc-text); }
+.sb-close { justify-self: start; padding: 4px 12px; border: 1px solid var(--vc-border); background: transparent; color: var(--vc-text);
+  font: inherit; font-size: 0.8125rem; cursor: pointer; }
+.sb-close:hover { border-color: var(--vc-accent); }
+.sb-close:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; }
+.kw .sb-example { margin: 0; font-size: 0.75rem; color: var(--vc-text-muted); }

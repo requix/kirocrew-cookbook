@@ -2,7 +2,7 @@
 
 content/widgets/approval-ladder.yaml holds the approval modes, the checkpoints, the kinds of
 call and the calls of one task. The routing rule lives here and in the JS, both following
-Kiro Crew 0.16.1 (hook_runtime/gate_tiers.py and dashboard/chat_turn/tool_approval.py):
+Kiro Crew 0.17.0 (hook_runtime/gate_tiers.py and dashboard/chat_turn/tool_approval.py):
 
 - the safety floor blocks ``floor`` calls in every mode;
 - ``lookup`` calls run in every mode;

@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 15 min
 surfaces: [dashboard, cli]
 tags: [cron, schedules, notifications]
-updated: 2026-10-29
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew running (see Your first hour)
@@ -56,6 +56,40 @@ Change it to run at 9am instead of 8am.
 
 You can pause, resume, re-time, or remove any job by asking.
 
+From a terminal, `kirocrew cron list` shows the jobs of every session. Since 0.17.0 `--json` prints them for a script, with each job's last run time and status:
+
+```bash
+kirocrew cron list --json
+```
+
+### 5. Decide what it may do alone
+
+Nobody sits at the screen at 8am to press Allow. Since 0.17.0 you set each job's approval mode in the **Approval** field on the Schedule page:
+
+| Mode | What a run does without asking | `--approval-mode` |
+|---|---|---|
+| **Normal** | Read-only commands. This is the default. | `normal` or `default` |
+| **Reads** | The same, plus searches of memory, past chats, skills and the knowledge library | `trust_reads` or `reads` |
+| **Trust** | Everything your safety and deny rules let through | `trust` or `auto` |
+
+A call that nobody approves in time does not run, and the result names it. So a job that has to write files or call a service while you sleep needs Trust, or a narrower task. **Approve for me** does not work for jobs.
+
+Only you can turn on Reads or Trust. The agent can create the job but not raise its mode, so set it on the Schedule page or from a terminal:
+
+```bash
+kirocrew cron update <job-id> --approval-mode trust_reads
+```
+
+You can also create the job with its mode in one step. `--every` takes seconds or a unit, such as `90s`, `30m`, `1h` or `1d`:
+
+```bash
+kirocrew cron add "pr-check" "List open PRs that have no review yet" --every 2h --approval-mode trust_reads
+```
+
+If the agent later changes the job's message, model or schedule, the mode goes back to Normal and you turn it on again.
+
+A cloud command that cannot be undone, such as a bucket delete, asks you in a chat, but in a Trust job it runs without a card and is only written to the security log.
+
 ## Pick the right kind of job
 
 Two kinds, and the difference matters for cost and reliability.
@@ -72,6 +106,12 @@ Make it a lightweight polling job — no need to remember past runs.
 ```
 
 That keeps it cheap and stops it dragging old context into every wake.
+
+A check that needs no judgment can skip the model altogether. Ask for a **script job** or a **command job**. Since 0.17.0 `cron.max_workers` sets how many of those run at the same time, 4 by default, and the rest wait in line. Jobs that run an agent are not counted. A change needs a gateway restart:
+
+```bash
+kirocrew config set cron.max_workers 8
+```
 
 ## A job worth keeping
 
@@ -94,6 +134,7 @@ Notice the pattern: **report only when there is something to report.** A job tha
 - **Say the timezone for clock times.** "8am" is ambiguous across zones. Name yours ("8am Berlin time") so it fires when you mean.
 - **"List my jobs" shows this session's jobs.** A job you made in another session or on the dashboard may not show here. That does not mean it is gone — check the Schedule page in the dashboard.
 - **Noisy jobs die.** If it pings you every run with nothing, you will mute it. Build it to speak only on a real signal.
+- **A job on Normal can wait for you.** The smoke test passes because you are there to press Allow, and the 8am run does not. Check the approval mode after the test.
 - **Smoke-test before you trust it.** A silent broken job is worse than no job. Trigger it once, right after you make it.
 
 ## What you learned

@@ -397,7 +397,7 @@ The run asks before it runs `git log`, like your chat did. A manifest cron canno
 If you want the 08:30 run to need nobody, change the job itself:
 
 ```bash
-kirocrew cron update <job-id> --approval-mode auto
+kirocrew cron update <job-id> --approval-mode trust
 ```
 
 Risk: `auto` approves every tool call in that job, not just `git log`. The manifest does not own this setting, so an app update keeps it. A disable, enable or reinstall deletes and recreates the job, and then you set it again.

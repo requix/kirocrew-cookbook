@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 15 min
 surfaces: [dashboard]
 tags: [shared-crew, teams, collaboration, memory, skills, tailscale]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: true
 prerequisites:
   - Kiro Crew 0.14.0 or later
@@ -128,6 +128,17 @@ Open **Settings > People**. Use **Invite…** to send a Tailscale device invite 
 
 The first invite asks you to confirm: teammates will see all sessions and crew memory. On a laptop host it adds that teammates lose access while the host sleeps.
 
+### 6. Use Slack through the Kiro relay (optional, 0.17+)
+
+A shared crew that is connected to the Kiro relay can use the relay's Slack app, so the crew holds no Slack token:
+
+```bash
+kirocrew config set slack.transport relay
+kirocrew restart
+```
+
+A relay admin maps your Slack channel to this crew. Files, modals, the Home tab, direct messages and slash commands do not work in this mode. The owner and the people under **Share Slack access** still decide what the crew does in Slack. If your crew is not on the relay, keep the default, `socket`.
+
 ## Export and move
 
 Memory is stored in a SQLite database with embeddings at `<data-home>/memory_stores/`. You can inspect what it remembers, back it up and export it.
@@ -147,6 +158,7 @@ This adds back only the rows the target store is missing (dry run until `--apply
 - **The preview is required.** Without the Shared Crew preview (or `KIROCREW_SHARED_CREW_PREVIEW=1`) the gateway behaves as a single-operator crew. The stored config values are kept but have no effect.
 - **Tailscale is the access path.** There is no username/password login. If a person is not on your tailnet, they cannot connect, unless you turned on joining over AWS SSM and sent them an SSM invite.
 - **Everyone has the same rights.** There are no roles. Anyone can steer, approve or stop any session.
+- **Slack roles are a separate thing.** Since 0.17, people under **Share Slack access** are a Guest or a Member. The role sets what the agent does for them in Slack, mainly whether it may look up saved memory. It limits nobody in the dashboard.
 - **Lessons apply immediately.** A correction one person makes changes what every session does, including sessions already open.
 - **A laptop host sleeps.** When the host goes to sleep, teammates lose access. The crew keeps someone else's work from blocking on a closed laptop by holding the host awake while a collaborator has a socket open or work running.
 - **Memory is not role-scoped.** What the crew learns is visible to everyone who can connect. If two groups need separate knowledge, run two crews.

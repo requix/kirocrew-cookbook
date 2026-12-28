@@ -3,7 +3,7 @@
 # runs, asks you on a card, or is refused. Rules follow Kiro Crew 0.16.1:
 #   gate:      browser_harness/url_gate.py (url_allowed, target_is_public,
 #              target_is_allowed_local). Public http(s), or an exact host:port listed in
-#              dashboard.browser_local_origins (Settings > Browser > Local preview). No grant
+#              dashboard.browser_local_origins (Settings > Browser > More). No grant
 #              changes it. Entry shape: config/sections_dashboard_hosts.py
 #              (BROWSER_LOCAL_ORIGIN_PATTERN: localhost, 127.0.0.1, [::1] or a dev name, with a
 #              port; no other IP). A name that resolves to a private address still opens:
@@ -73,7 +73,7 @@ sites:
   - id: listed
     host: "localhost:5173"
     kind: listed
-    hint: "Dev server listed in Local preview"
+    hint: "Dev server listed in Settings > Browser"
   - id: named
     host: "wiki.corp.example"
     kind: named
@@ -114,7 +114,7 @@ outcomes:
 
 rules:
   gate:
-    text: "The navigate gate opens only public http(s) pages and the exact host:port entries in Local preview. No grant, Trust or YOLO changes that."
+    text: "The navigate gate opens only public http(s) pages and the exact host:port entries listed in Settings > Browser. No grant, Trust or YOLO changes that."
     source: "browser_harness/url_gate.py"
   default_agent:
     text: "The default agent runs open, read, click and type steps without asking, so a site grant changes nothing for them."
@@ -139,7 +139,7 @@ rules:
     source: "dashboard/handlers/browser_card_ask.py (trusts_all_tools)"
 
 site_notes:
-  listed: "Listed in Settings > Browser > Local preview, so it opens like a public site. A grant for it names localhost:5173, port included."
+  listed: "Listed in Settings > Browser > More, so it opens like a public site. A grant for it names localhost:5173, port included."
   named: "The gate judges a name by its spelling, then the gateway resolves it. A private answer is allowed; a loopback or IPv4 link-local answer is refused."
   unlisted: "A loopback address opens only when its exact host:port is listed. The gateway's own port is refused even when listed."
-  private_ip: "A private IP address cannot be listed at all: Local preview takes localhost, 127.0.0.1, [::1] or a dev name, each with a port. Private network access is a different setting: it lets a page you opened fetch from your network."
+  private_ip: "This private IPv4 address is not listed, so it is refused. You can list it with its port under Settings > Browser > More. Private network access is a different setting: it lets a page you opened fetch from your network."

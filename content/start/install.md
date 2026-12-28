@@ -6,14 +6,14 @@ difficulty: beginner
 time: 15 min
 surfaces: [cli, dashboard]
 tags: [install, gateway, service, doctor, windows]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: true
 prerequisites:
   - A terminal and a browser on the machine that will run Kiro Crew
   - Permission to install software for your own user (no admin needed on the common paths)
 ---
 
-Kiro Crew runs on your own machine. It is a gateway process that drives `kiro-cli` and adds memory, schedules, subagents and a safety gate on top. This page is the full install: every prerequisite, what the installer actually does, where it writes, and how to keep the gateway alive after you close the terminal.
+Kiro Crew runs on your own machine. It is a gateway process that drives an agent engine and adds memory, schedules, subagents and a safety gate on top. This page is the full install: every prerequisite, what the installer actually does, where it writes, and how to keep the gateway alive after you close the terminal.
 
 If you only want to get to a first working task fast, [Your first hour](first-hour.md) is the short version. This page is the one to keep open when something does not install cleanly, or when you are setting up a server you will not be sitting in front of.
 
@@ -33,17 +33,17 @@ Windows is natively supported, but three things work differently from macOS and 
 
 - **No one-line `cli.sh` installer.** You install the signed desktop `.exe` or do a Python source install. The source build driver is `.\make.ps1` (the Windows counterpart of the Makefile), and the gateway launches as `.\.venv\Scripts\python.exe -m kiro_crew gateway`.
 - **No `kirocrew service install` backend.** `kirocrew service install` prints that service management is supported only on systemd and launchd. A gateway you start by hand stops when you sign out or close its window.
-- **No OS-level agent sandbox.** On Linux and macOS, agent subprocesses run inside a namespace or Seatbelt sandbox. Windows has no such backend. The default KAS chat harness runs unconfined; scripts, hooks, MCP probes and other spawned tools also run unconfined under the platform default. Credential environment variables are still scrubbed and every spawn is audited, but the OS is not confining the agent. Picking the **Kiro CLI** harness in Settings > Agent Harness delegates to kiro-cli's own sandbox only while your kiro-cli stays on its v2 engine; once it offers v3, that choice runs on KAS and is unconfined too. To refuse the unconfined spawns instead, declare `agent.sandbox_allow_unsandboxed_exec: false` in `config.json` (this refuses a KAS chat rather than confining it).
+- **No OS-level agent sandbox.** On Linux and macOS, agent subprocesses run inside a namespace or Seatbelt sandbox. Windows has no such backend. The default KAS chat harness runs unconfined; scripts, hooks, MCP probes and other spawned tools also run unconfined under the platform default. Credential environment variables are still scrubbed and every spawn is audited, but the OS is not confining the agent. To refuse the unconfined spawns instead, declare `agent.sandbox_allow_unsandboxed_exec: false` in `config.json` (this refuses a KAS chat rather than confining it).
 
 The rest of this page shows the Linux/macOS path first and calls out the Windows equivalent where it matters.
 
 ## Prerequisites
 
-The prebuilt artifacts bundle their own Python, so for the common install you need almost nothing on the host beyond `kiro-cli`.
+The prebuilt artifacts bundle their own Python, so for the common install you need almost nothing on the host beyond a Kiro account to sign in with.
 
 | Requirement | Needed for | Floor |
 |---|---|---|
-| `kiro-cli` | Driving the model (the default agent backend) | On your `PATH`, unless you run Kiro Crew's own engine (`kirocrew kas install`) |
+| A Kiro sign-in or a Kiro API key | Driving the model on the default harness | An account with a Kiro profile |
 | Python | Only the source install, or `--system-python` | `>= 3.12` |
 | Node.js + npm | Only building the dashboard from source | `>= 22.12` (Node 24 LTS recommended) |
 
@@ -53,17 +53,24 @@ The one-line installer provisions its own Python by default (a SHA-256-pinned `u
 
 Embeddings need no setup step. On first gateway start, the embedding model (about 610 MB) downloads in the background over HTTPS, verified against a pinned sha256, and lands under `~/.kiro/crew/models/`. Until it arrives, memory search falls back to keyword search and switches to semantic search on its own with no restart.
 
-### Install and log in to kiro-cli
+### The engine and your Kiro sign-in
 
-`kiro-cli` is the one prerequisite on the common path. Kiro Crew drives it over the Agent Client Protocol. (To run without it, `kirocrew kas install` downloads Kiro Crew's own pinned engine, and `kirocrew kas login` signs that engine in.) The repo does not ship a `kiro-cli` installer of its own — install it from the official page and then log in:
-
-Install `kiro-cli` from [kiro.dev/cli](https://kiro.dev/cli/), put its binary on your `PATH`, then:
+Since 0.17, Kiro Crew neither installs nor uses `kiro-cli`. Every Kiro Agent chat runs on KAS, the engine Kiro Crew ships. The gateway downloads the pinned engine in the background when it starts, and a chat that still finds it missing installs it. You sign in after the install steps below. To fetch the engine by hand, for example before you go offline:
 
 ```bash
-kiro-cli login
+kirocrew kas install
+kirocrew kas status    # the pinned engine, and what is installed
 ```
 
-Installing and logging in are two separate states. `kirocrew doctor` reports the binary and the login on separate lines, so check both. On the first dashboard launch, if `kiro-cli` is missing or signed out, the **Set up Kiro** page detects it, shows copyable install commands for your platform and the login command to run yourself, and offers a **Use other coding agents** picker. Kiro Crew does not run the install or the login for you.
+The engine uses Kiro Crew's own sign-in. A login you made with `kiro-cli login` is not read, so after an update from an older release you may have to sign in once more. Pick one way:
+
+- **Dashboard.** Open **Settings > Kiro account** and sign in.
+- **Terminal.** `kirocrew kas login` prints a code you approve in a browser on any device, so it works on a server with no screen. For IAM Identity Center, add `--provider idc --start-url <url> --region <region>`.
+- **API key.** On the same **Kiro account** tab, press **Use a Kiro API key**. A stored sign-in goes first unless you turn on **Use this key instead of my sign-in**.
+
+`kirocrew kas whoami` shows who is signed in, and exits 1 when nobody is.
+
+Prefer another agent? Claude Code, Codex and others are under **Settings > Agent Harness**, each with its own sign-in. See [Choosing a harness](../concepts/custom-agents.md#choosing-a-harness).
 
 ## Steps
 
@@ -94,15 +101,13 @@ Updates to a managed venv build each new version as its own tree beside it (`cre
 
 On Windows there is no `cli.sh`. Install the signed desktop `.exe` from `https://download.crew.kiro.dev/desktop/stable/latest/KiroCrew-Setup.exe`, or do a source build with `.\make.ps1 build`. See the [Windows install guide](https://github.com/kirodotdev/KiroCrew/blob/main/docs/guides/windows-install.md) for the current signing and source-install detail.
 
-### 2. Point it at a backend and verify
-
-If you have not already, install and log in to `kiro-cli` (see [above](#install-and-log-in-to-kiro-cli)). Then run first-time setup:
+### 2. Run first-time setup
 
 ```bash
 kirocrew setup
 ```
 
-This interactive wizard detects `kiro-cli` on your `PATH`, installs the agent config to `~/.kiro/agents/kirocrew.json`, and walks through the workspace directory, timezone and dashboard URL. It configures no messaging channels — the dashboard and CLI need none. A few flags narrow it:
+This interactive wizard says whether Kiro is signed in, installs the agent config to `~/.kiro/agents/kirocrew.json`, and walks through the workspace directory, timezone and dashboard URL. It configures no messaging channels — the dashboard and CLI need none. A few flags narrow it:
 
 | Flag | Effect |
 |---|---|
@@ -138,9 +143,9 @@ In a browser on the same machine:
 http://localhost:5476
 ```
 
-On first launch, if `kiro-cli` is missing or not logged in, you land on the **Set up Kiro** page. It shows the exact install and sign-in commands for your platform. Run them yourself, then reload — the page re-checks on its own (on Windows, a `kiro-cli` installed while the gateway is running is picked up by the next automatic check, with no restart).
+On first launch, if you are not signed in, the **Set up Kiro** page walks you through the sign-in. If you want to run Claude Code, Codex or another agent instead, choose **Use other coding agents** there.
 
-Once the page's read-only `kiro-cli whoami` probe succeeds, the dashboard opens. This is also where you confirm the backend is wired up before you send any real work.
+You can change the sign-in later under **Settings > Kiro account**.
 
 ### 5. Keep the gateway running
 
@@ -176,11 +181,11 @@ Run the doctor:
 kirocrew doctor
 ```
 
-`doctor` walks your setup section by section: the resolved platform edition, the `kiro-cli` binary and login state, the project directory, the agent config and its MCP entries, the sandbox, services and channels, the gateway status, and the embedding runtime and model. Where a check fails it prints a specific fix command, and it repairs missing MCP entries where it can. It is the first stop for any "it won't start" problem.
+`doctor` walks your setup section by section: the resolved platform edition, the KAS engine and the Kiro sign-in, the project directory, the agent config and its MCP entries, the sandbox, services and channels, the gateway status, and the embedding runtime and model. Where a check fails it prints a specific fix command, and it repairs missing MCP entries where it can. It is the first stop for any "it won't start" problem.
 
 You are installed when all of these hold:
 
-- `kirocrew doctor` reports no problems, and shows `kiro-cli` both installed and logged in.
+- `kirocrew doctor` reports no problems, and shows the engine installed and Kiro signed in.
 - The dashboard loads at `http://localhost:5476`.
 - A first real task comes back with an answer, not an error — that part is [Your first hour](first-hour.md).
 
@@ -242,7 +247,7 @@ docker run -d --name kirocrew \
   ghcr.io/kirodotdev/kirocrew:stable
 ```
 
-Two one-time steps follow: `docker exec -it kirocrew kiro-cli login` to authenticate the agent runtime, then `docker exec kirocrew kirocrew token --ttl 2h` to mint a dashboard login link (boot-time links in `docker logs` usually expire before you read them). The `-p 127.0.0.1:5476:5476` mapping keeps the port host-local. Inside the container the gateway binds all interfaces (`KIROCREW_BIND=0.0.0.0`) because a loopback bind would be unreachable from the host — the dashboard still requires a token regardless.
+Two one-time steps follow: `docker exec -it kirocrew kirocrew kas login` to sign in to Kiro, then `docker exec kirocrew kirocrew token --ttl 2h` to mint a dashboard login link (boot-time links in `docker logs` usually expire before you read them). The `-p 127.0.0.1:5476:5476` mapping keeps the port host-local. Inside the container the gateway binds all interfaces (`KIROCREW_BIND=0.0.0.0`) because a loopback bind would be unreachable from the host — the dashboard still requires a token regardless.
 
 The Docker sandbox has its own wrinkles: on first run the entrypoint probes whether the inner user-namespace sandbox works under the runtime's seccomp/AppArmor policy, and if no backend works, agent execution stays fail-closed until you either permit user namespaces (the repo ships `docker/seccomp/kirocrew-seccomp.json`) or restart with `-e KIROCREW_ALLOW_UNSANDBOXED=1`. The [Docker guide](https://github.com/kirodotdev/KiroCrew/blob/main/docs/guides/docker.md) has the full matrix, including Kubernetes and WSL2.
 
@@ -252,16 +257,17 @@ For reaching a gateway on a remote host or from a phone, see the [remote and mob
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `kiro-cli not found in PATH` | `kiro-cli` is not installed or not on `PATH` | Install it from [kiro.dev/cli](https://kiro.dev/cli/), open a new shell, retry |
-| `AcpTimeoutError: ACP prompt timed out` | `kiro-cli` missing, not logged in, or a stale MCP config eating the init window | Check `kiro-cli login`; rebuild the agent config with `kirocrew setup --agent-only --clean` |
+| A chat says "Not signed in to Kiro" or "Access denied. Please check your authentication." | Kiro Crew has no working sign-in; it does not read a `kiro-cli` login | Sign in under **Settings > Kiro account** or with `kirocrew kas login`, then send the message again |
+| A chat cannot start because the engine is missing | The background download did not finish | `kirocrew kas status`, then `kirocrew kas install` to retry |
+| `AcpTimeoutError: ACP prompt timed out` | Not signed in, or a stale MCP config eating the init window | Check `kirocrew kas whoami`; rebuild the agent config with `kirocrew setup --agent-only --clean` |
 | Dashboard won't load | The gateway is not running, or the port is taken | Start `kirocrew gateway`; if 5476 is busy, `kirocrew gateway --port auto` |
-| Dashboard asks for sign-in but `kiro-cli` is authenticated with an API key | The `KIRO_API_KEY` is only in your shell, not the gateway's environment | Add it to `~/.kiro/crew/.env` (chmod 600 first), then `kirocrew restart` |
+| Dashboard asks for sign-in although you have a `KIRO_API_KEY` | The key is only in your shell, not the gateway's environment, or a stored sign-in goes first | Save it with **Use a Kiro API key** under **Settings > Kiro account**, or add it to `~/.kiro/crew/.env` (chmod 600 first) and run `kirocrew restart`. `kirocrew kas logout` removes a stored sign-in |
 | `sandbox: unshare(NEWNS) failed: errno 1` on Ubuntu 23.10+ | AppArmor restricts unprivileged user namespaces | `kirocrew service install` adds and loads the `kirocrew-userns` profile; for an AppImage, `kirocrew sandbox install-profile --path <AppImage>` |
 | Memory or knowledge search returns nothing | The embedding model is still downloading | Check the Vector Memory section of `kirocrew doctor`; it falls back to keyword search until the model lands, then switches over with no restart |
 | macOS: a command runs in Terminal but not inside the app | A GUI `.app` inherits launchd's minimal `PATH`, not your shell's | `launchctl setenv PATH "$PATH"`, then fully quit (Cmd+Q) and relaunch the app |
 | macOS headless: gateway down after reboot until someone logs in | The service is a per-user LaunchAgent; its `gui/<uid>` domain exists only after a login at the Mac | Turn on automatic login, or log in once per reboot |
 | Windows: `ModuleNotFoundError: No module named 'fcntl'` | You installed a build that predates the Windows port | Update to a current build |
 | Windows: "Python was not found" (Microsoft Store) | A bare `python` resolved the Store alias stub | Install a real CPython 3.12 and put it ahead of the stub on `PATH` |
-| Enterprise (work) account: MCP tools absent, every server reports healthy | kiro-cli connects only to registry-marked servers in MCP registry mode | `kirocrew config set agent.mcp_registry_mode true`, `kirocrew restart`, and have an admin add the servers to the registry |
+| Enterprise (work) account: MCP tools absent, every server reports healthy | The engine connects only to registry-marked servers in MCP registry mode | `kirocrew config set agent.mcp_registry_mode true`, `kirocrew restart`, and have an admin add the servers to the registry |
 
 When in doubt, run `kirocrew doctor` first — it checks the whole chain end to end and prints a fix command for anything it finds.

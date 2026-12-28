@@ -62,7 +62,7 @@ Start a chat, run a task, anything that makes the agent take a turn. Spans are w
 kirocrew trace show <key>
 ```
 
-`<key>` can be a turn id, a session key or id, an ACP session id or a trace id. The command prints the most recent trace holding that key as an indented tree. You get a time bar per span, the sub-agents, and a line for each stretch where nothing under a parent was running. Those gaps are usually the answer to "where did the time go".
+Since 0.17.0 `kirocrew trace list` prints the recent traces, newest first, so you can pick a key from there. `<key>` can be a turn id, a session key or id, an ACP session id or a trace id. The command prints the most recent trace holding that key as an indented tree. You get a time bar per span, the sub-agents, and a line for each stretch where nothing under a parent was running. Those gaps are usually the answer to "where did the time go".
 
 The command only reads the local files. It needs no running gateway and no OpenTelemetry SDK. It shows span names, timing and the error type, nothing else.
 

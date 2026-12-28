@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 15 min
 surfaces: [dashboard, cli]
 tags: [bots, crewmates, memory, routing, agents]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: true
 prerequisites:
   - Kiro Crew running (see Your first hour)
@@ -84,9 +84,9 @@ A bot's sessions are listed on its own **Sessions** tab. To also show them in yo
 
 ## How work reaches a bot
 
-There are four ways, and they are not interchangeable.
+There are five ways, and they are not interchangeable.
 
-**Its own chat.** Opening a bot on the Bots page opens one durable, pinned thread — the same thread every time, with its history, surviving gateway restarts. This is the point of a bot over an ordinary session: the context you built with it is where you left it. The Bots page is the main home for these threads, and the bot's sessions show in your Sessions list only if you turn that on (see the conductor/worker split above).
+**Its own chat.** Opening a bot on the Bots page opens one durable, pinned thread — the same thread every time, with its history, surviving gateway restarts. This is the point of a bot over an ordinary session: the context you built with it is where you left it. The Bots page is the main home for these threads, and the bot's sessions show in your Sessions list only if you turn that on (see the conductor/worker split above). Since 0.17, starred Bots stay at the top of the roster; drag them, or press Alt+Arrow Up and Alt+Arrow Down, to order them.
 
 **Routing by triggers.** An orchestrating agent reads the roster and decides where a task belongs. Triggers are comma-separated phrases; a phrase scores as the fraction of its own words present in the task text, and a bot scores as its best phrase. Anything below a 0.7 overlap is not a match. A phrase prefixed with `!` is a negative — if all its words appear, that bot is excluded. A phrase prefixed with `=` must match case exactly (`=Excel` fires on "Excel", not "excel").
 
@@ -100,6 +100,8 @@ spawn_run(agent="oncall")     # runs oncall's TEMPLATE on the CALLER's memory
 This distinction bites people. `agent=` names an installed template and nothing else; from a default-crew orchestrator it runs on the default store, which is how one bot's work ends up in another's notes. `crew=` is the only argument that selects the memory store.
 
 **Cron jobs owned by a bot.** A scheduled job can be bound to a bot so it runs on that bot's memory. Bind it with `member_id` when you create the cron.
+
+**Telegram.** Since 0.17, send `/bots` in a DM or forum topic and pick a Bot. That conversation then runs with the Bot's agent, workspace and memory. Only the owner can do this, and after a gateway restart you pick again.
 
 ## Memory isolation
 
@@ -126,7 +128,9 @@ A bot's **Goals** tab holds what it works toward. This is agent-managed through 
   - **Monthly review** — on a day of the month you pick; when the bot finds a goal or its key results no longer fit the work, it proposes new ones on a card.
   - **Heartbeat** — the bot wakes every 30 minutes, 1 hour, 2 hours, or 4 hours (you pick) to move work forward on its own. It only writes in the chat when something needs your attention. Otherwise it works quietly and records what it did on its Dashboard tab.
 
-Weekly reports and monthly reviews are saved under `Crewmates/<name>/Reports` in Artifacts. The goal record lives at `member-records/member-goals/<slug>.json`, apart from the bot's rules and with the same protection: nothing the bot runs can read or change that folder, so it only ever changes a goal through a card you press.
+Weekly reports and monthly reviews are saved under `Crewmates/<name>/Reports` in Artifacts. The goal record lives at `member-records/member-goals/<slug>.json`, apart from the bot's rules and with the same protection: nothing the bot runs can read or change that folder, so it changes a goal through a card you press.
+
+Since 0.17 you can make one exception. List `goal`, `key_results` or both in `agents.<name>.self_apply` in `config.json`, and the bot's own check-ins apply that change without a card to press first. The chat shows what changed, normally with **Undo**. A goal the bot adds still waits for you, and so does a change from any other turn. The list is empty by default, and the bot cannot edit it.
 
 ## The dashboard tab
 
@@ -139,7 +143,11 @@ What goes on the dashboard:
 - What came out — accepted, rejected, still in flight
 - What it needs from you — blocked tasks, open questions, and the lines the bot itself wants you to act on
 
-The bot updates this page using `dashboard_write` and `dashboard_save`. To keep a copy, use **Download as HTML** on the Dashboard tab. It saves the page as one file that opens offline. The **Refresh** button beside Download asks the Bot to update its page, and a line above the page says when the Bot last wrote a value. The chat stays focused on findings, handoffs, and questions that need your attention. When you want to inspect activities, the related sessions are available to review.
+The bot updates this page using `dashboard_write` and `dashboard_save`. To keep a copy, use **Download as HTML** on the Dashboard tab. It saves the page as one file that opens offline. The **Refresh** button beside Download asks the Bot to update its page, and a line above the page says when the Bot last wrote a value.
+
+Since 0.17 the tab marks fields that are out of date, 24 hours after the bot wrote them unless the field sets its own `stale_after_s`. Kiro Crew then starts a short turn in the bot's chat to rewrite them, at most one per bot every 30 minutes. Each turn uses credits. To stop these wakes for all bots, find `Dashboard: wake Bots with out-of-date fields` in `kirocrew cron list` and pass its id to `kirocrew cron pause`.
+
+The chat stays focused on findings, handoffs, and questions that need your attention. When you want to inspect activities, the related sessions are available to review.
 
 ## Capability changes and how you approve them
 

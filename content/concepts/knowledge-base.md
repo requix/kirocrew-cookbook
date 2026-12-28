@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 15 min
 surfaces: [dashboard, cli]
 tags: [knowledge, search, retrieval, memory, embeddings]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew running (see Your first hour)
@@ -38,6 +38,12 @@ This degrades in a defined order rather than failing. When the embedding model i
 ### Namespaces
 
 Each item can carry a `namespace` label (up to 64 characters). It is an organisational filter you can scope a search to — not a security boundary. Graph traversal still crosses namespaces to surface connections.
+
+### One Bot or every Bot
+
+Since 0.17, each source is for every Bot or for one Bot. Set it with **Available to** when you add the source: **Global (every bot)**, or a Bot's name. A Bot searches the global sources plus its own, and your dashboard shows everything. Sources you had before 0.17 are global.
+
+A document a Bot adds itself goes to that Bot's own "Auto-added" source. A Bedrock knowledge base is always global. This keeps one Bot's documents out of another Bot's answers, but it is not a security boundary: the library file stays readable from a Bot's shell.
 
 ## How content gets in
 

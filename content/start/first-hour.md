@@ -6,12 +6,11 @@ difficulty: beginner
 time: 60 min
 surfaces: [dashboard, cli]
 tags: [install, dashboard, doctor]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: true
 prerequisites:
   - Linux or macOS (Windows has its own install guide)
-  - kiro-cli installed and on your PATH
-  - A Kiro login that works in kiro-cli
+  - A Kiro account you can sign in with
 ---
 
 **Problem.** You installed nothing yet, or you installed it and the dashboard is a wall of panels. You want one real task done, fast.
@@ -20,19 +19,9 @@ This gets you from zero to a first useful result.
 
 ## Steps
 
-### 1. Log in to kiro-cli
+### 1. Install Kiro Crew
 
-By default Kiro Crew drives `kiro-cli`. Make sure it is installed and logged in:
-
-```bash
-kiro-cli login
-```
-
-You do not need to install Python. The installer in the next step brings its own Python 3.12.
-
-### 2. Install Kiro Crew
-
-One line. It fetches a signed, verified build. No clone, no npm.
+One line. It fetches a signed, verified build. No clone, no npm, and it brings its own Python 3.12. You do not need `kiro-cli` either: since 0.17, Kiro Crew runs only its own engine.
 
 ```bash
 curl -fsSL https://download.crew.kiro.dev/cli.sh | sh
@@ -46,7 +35,7 @@ kirocrew setup
 
 For every install option, Windows, and what the installer writes where, see [Install Kiro Crew step by step](install.md).
 
-### 3. Start the gateway
+### 2. Start the gateway
 
 ```bash
 kirocrew gateway
@@ -54,7 +43,7 @@ kirocrew gateway
 
 The gateway is the one process that runs everything. Leave it running.
 
-### 4. Open the dashboard
+### 3. Open the dashboard and sign in
 
 In your browser:
 
@@ -62,9 +51,15 @@ In your browser:
 http://localhost:5476
 ```
 
-If `kiro-cli` is missing or not logged in, the first run shows a **Set up Kiro** page. It gives you the exact commands to fix it. Run them, then reload.
+If you are not signed in, the first run shows a **Set up Kiro** page that walks you through it. An older `kiro-cli login` does not count, because Kiro Crew keeps its own sign-in. You can also sign in from a second terminal and approve the code on any device:
 
-### 5. Send one real task
+```bash
+kirocrew kas login
+```
+
+To switch account or use an API key later, open **Settings > Kiro account**.
+
+### 4. Send one real task
 
 Do not test it with "hello". Give it something true and small from your own work. Example:
 
@@ -74,7 +69,7 @@ Read package.json in this project and list every dependency that is a major vers
 
 Watch it read the file and answer. That is the loop: you ask, it uses tools, it answers.
 
-### 6. Point it at your project
+### 5. Point it at your project
 
 A dashboard session works in one directory. To aim it at your repo, tell it in chat:
 
@@ -96,15 +91,15 @@ You are set up when all three are true:
 kirocrew doctor
 ```
 
-`doctor` walks through your setup section by section: the `kiro-cli` binary and login, config, MCP servers, memory and connectivity. It is your first stop for any "it won't start" problem.
+`doctor` walks through your setup section by section: the engine and your Kiro sign-in, config, MCP servers, memory and connectivity. It is your first stop for any "it won't start" problem.
 
 ## Gotchas
 
-- **`kiro-cli not found in PATH`.** The binary is not installed or not on `PATH`. Install it, open a new shell, try again.
+- **"Not signed in to Kiro" in a chat.** Sign in under **Settings > Kiro account** or with `kirocrew kas login`, then send the message again.
 - **Dashboard won't load.** The gateway is not running. Start `kirocrew gateway` and keep that terminal open.
-- **It answers but can't see your files.** It is working in the wrong directory. Tell it which folder to work in (step 6).
+- **It answers but can't see your files.** It is working in the wrong directory. Tell it which folder to work in (step 5).
 - **Port 5476 is taken.** Something else already listens there, often a second gateway. Start with `kirocrew gateway --port auto` to take a free port, or set `KIROCREW_PORT`.
 
 ## What you learned
 
-Log in, install, start the gateway, open the dashboard, run a first task, point it at a project. That is the whole first hour. Everything else builds on this.
+Install, start the gateway, open the dashboard, sign in, run a first task, point it at a project. That is the whole first hour. Everything else builds on this.

@@ -6,7 +6,7 @@ difficulty: beginner
 time: 10 min
 surfaces: [dashboard, cli]
 tags: [recovery, approvals, doctor]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 ---
 
@@ -72,9 +72,22 @@ It walks your setup section by section and flags what is broken. Fix what it fla
 
 Common ones:
 
-- **`kiro-cli not found`** — install it, open a new shell.
-- **Login expired** — `kiro-cli login`.
+- **"Not signed in to Kiro"**: sign in under **Settings > Kiro account**, or run `kirocrew kas login`. A `kiro-cli` login does not count since 0.17.
+- **The engine is missing**: `kirocrew kas status` shows what is installed, and `kirocrew kas install` downloads it.
 - **Gateway not running** — `kirocrew gateway`.
+
+## A turn was slow or failed and you do not know why
+
+**Looks like:** a reply took minutes, or ended in an error, and the chat does not show where the time went.
+
+**Do this:** if traces are on, list the recent ones and open the one you want (0.17+):
+
+```bash
+kirocrew trace list --limit 5
+kirocrew trace show <trace id>
+```
+
+The list is newest first, and a `!` marks a trace in which something failed. Traces are off by default. [Trace agent turns](trace-agent-turns.md) shows how to turn them on.
 
 ## It did something you did not want
 

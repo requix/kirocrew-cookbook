@@ -6,7 +6,7 @@ difficulty: beginner
 time: 15 min
 surfaces: [dashboard, cli]
 tags: [memory, lessons]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew running (see Your first hour)
@@ -47,7 +47,7 @@ Since 0.14, memory has its own page at **Settings > Memory**. It used to sit in 
 
 **Memory graph improvements (0.15/0.16).** Since 0.15, the Graph tab groups every fact, lesson and experience into named topics, and memories light up when a recall or a new session reads them. Since 0.16 it draws every memory as a dot at every zoom level, over a dim round for each topic, and opens at once from the picture the browser kept. A mouse drag pans the graph, and the **Select an area** switch draws a selection box on desktop. On a touch screen, one finger draws the box.
 
-**Pin memories to a chat (0.15 Preview).** Turn on **Pinned memory** in the Settings tab of Settings > Memory. Then ask the agent to pin memories you already have. With Pinned memory on, a chat's side panel gains a **Pinned memory** item that shows the full text of every pin. Pinned memories survive compaction: the chat gets the current text of every pin again after each compaction. A rule the agent saves when you correct it is pinned for the rest of that chat.
+**Pin memories to a chat.** Ask the agent to pin memories you already have. It can also pin one itself when it matters for the whole chat. Since 0.17, **Pinned memory** in the Settings tab of Settings > Memory is on by default, but an upgrade keeps a stored `off`. A chat's side panel has a **Pinned memory** item that shows the full text of every pin. Pinned memories survive compaction: the chat gets the current text of every pin again after each compaction. A rule the agent saves when you correct it is pinned for the rest of that chat.
 
 **Copy and send memories between Bots (0.15/0.16).** Since 0.15, select memories in the Settings > Memory list or on the graph and choose **Copy to…** to copy them into another Bot's memory; **Undo** takes the copy back. Since 0.16, a chat can also offer a card that sends a set of its memories to another Bot, with **Send** and **Undo**. The receiving Bot is told only the counts.
 
@@ -71,7 +71,7 @@ The relevance rule is on by default now, so short shared words no longer pull un
 
 ### Two settings that guard what gets learned
 
-**`memory.fact_origin_gate`** stops facts about you from being learned from turns no person sent. That means another session's message, an auto-nudge, or a cron or heartbeat run. It has three values: `off` (default), `shadow` and `enforce`. `shadow` writes everything as before and only counts what the gate would have held back, so you can see the effect first. `enforce` skips those writes. If a span of history has even one message from you, nothing changes. Stored facts, `project.*` facts and episodes are never touched.
+**`memory.fact_origin_gate`** stops facts about you from being learned from turns no person sent. That means another session's message, an auto-nudge, or a cron or heartbeat run. In 0.17 the default is `enforce`, which skips those writes. `off` writes them as before, and a stored `shadow` reads as `enforce`. An upgrade keeps a stored `off`; `kirocrew config defaults` shows it. If a span of history has even one message from you, nothing changes. Stored facts, `project.*` facts and episodes are never touched.
 
 **`memory.lesson_origin_gate`** (0.16+) does the same for lessons. Since 0.16 it defaults to `enforce`, so a lesson learned only from turns no person sent is stored as an on-topic finding instead of a standing rule. Set it to `off` to keep the previous behavior. This prevents a scheduled job or a Bot's heartbeat from teaching rules you never saw.
 

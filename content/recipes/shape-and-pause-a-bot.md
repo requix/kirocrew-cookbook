@@ -6,7 +6,7 @@ difficulty: beginner
 time: 15 min
 surfaces: [dashboard]
 tags: [bots, soul, pause, usage, schedules]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew 0.15.0 or later for Pause, Usage, starters and faces
@@ -76,7 +76,7 @@ The Usage card adds up credits or cost, model calls, input tokens and output tok
 
 It does not count a removed job's runs, workers that its scheduled runs start, channel threads or sub-agent turns. A value nothing measured reads **Not reported**, not zero. **By model** splits credits and cost per model.
 
-A busy Heartbeat is the usual surprise. If the card climbs while nobody talks to the Bot, look at the Heartbeat interval on its Schedules tab.
+A busy Heartbeat is the usual surprise. If the card climbs while nobody talks to the Bot, look at the Heartbeat interval on its Schedules tab. Since 0.17, out-of-date fields on its Dashboard tab also start short turns; see [the dashboard tab](../concepts/bots.md#the-dashboard-tab) for how to stop them.
 
 ### 5. Pause it
 
@@ -86,6 +86,7 @@ The Bot's row on the Bots page shows **Paused**, and its Usage card shows **Paus
 
 - its Heartbeat, check-ins and own schedules skip. Their run history says `skipped: the Bot is paused`. A skip is not a failure, so no alert fires and the failure count does not grow;
 - messages you send wait in the queue;
+- it is not woken for out-of-date Dashboard fields (0.17+);
 - it starts no new turn and opens no new session.
 
 The pause survives a gateway restart.

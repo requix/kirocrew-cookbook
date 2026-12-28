@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 15 min
 surfaces: [dashboard, cli, channels]
 tags: [security, governance, sandbox, secrets, audit]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 ---
 
@@ -33,7 +33,7 @@ Every model-originated tool call on every surface — dashboard, CLI, a Slack th
 
 ```flow
 - box: The model
-  note: kiro-cli, KAS, Claude, Codex, …
+  note: Kiro Agent (KAS), Claude, Codex, …
 - box: "`HookManager.on_tool_call`"
   via: emits a tool call (PreToolUse event)
   accent: true
@@ -70,32 +70,78 @@ The gate (`HookManager.on_tool_call`) returns one of three verdicts: deny (block
 |---|---|---|---|
 | **Normal** | `normal` | lookups: read-only shell commands (never `git`), file reads and searches, web fetch and search | every other tool call |
 | **Reads** | `trust_reads` | lookups, plus Kiro Crew's own searches of memory, past chats, skills and the knowledge library | every write, every tool it cannot prove is read-only |
-| **Trust** | `trust` | every tool call, in this chat only | nothing |
-| **Approve for me** | `approve_for_me` | routine actions KAS approves, after Kiro Crew's checks (0.16+, KAS only) | actions KAS isn't sure about, and any a check says no to |
-| **YOLO** | (app-wide override) | every tool call, in every chat | nothing, until it expires |
+| **Trust** | `trust` | every tool call that passes the deny checks, in this chat and the sessions it starts | cloud commands that cannot be undone, and deny rules you turned on (0.17) |
+| **Approve for me** | `approve_for_me` | lookups, plus routine actions Kiro Agent approves, after Kiro Crew's checks (KAS only) | actions Kiro Agent isn't sure about, cloud commands that cannot be undone, and any action a check says no to |
+| **YOLO** | (override) | every tool call that passes the deny checks, in one chat or the whole gateway | the few deny rules held for you, if you turned them on |
 
 To see each mode decide the steps of one task, try the widget in [Pick an approval mode](../recipes/pick-an-approval-mode.md).
 
-The lookup rule leans on a read-only bash classifier (`readonly_bash.py`): it is **deny-by-default** and prefix-matched, so it rejects redirections, command substitutions, and newline-separator bypasses rather than trying to guess intent from a complex line. `cat ~/.aws/credentials` does not auto-approve in any mode, and the classifier is not the reason. The sensitive-path keystone, the first check in the gate, denies it outright, ahead of any mode.
+The lookup rule leans on a read-only bash classifier (`readonly_bash.py`): it is **deny-by-default** and prefix-matched, so it rejects redirections, command substitutions, and newline-separator bypasses rather than trying to guess intent from a complex line. It judges the command, not the file it opens: at the default sandbox tier a shell `cat ~/.aws/credentials` counts as a lookup and runs in every mode. Only the file tools refuse that path. [Layer 5](#layer-5-credential-file-protection) covers how to close the gap.
 
-**YOLO** is never permanent. It turns itself off after a set time (`agent.yolo_duration`, default 6 hours) and then asks again, or, if you choose that option, when you stop Kiro Crew (a restart or crash keeps it on). Every grant and expiry is written to the audit log. An enterprise policy can disable any of these modes; the picker then shows it as disabled by your organization's security policy.
+**The approval card (0.17)** sits above the message box and shows the whole command. **Reject** refuses the call and **Allow once** runs it. **Trust** opens a menu: pick how long (1 hour, today, or this chat) and what it covers, such as this exact command or read-only commands.
 
-**Approve for me (0.16+, KAS only).** On KAS (the Kiro Agent engine) 0.66.127 and later, the approval mode picker offers **Approve for me**. KAS then approves routine actions for you in that chat, shell commands and file edits included, and asks you when it isn't sure. Kiro Crew first checks each action KAS wants to approve: risky commands, sensitive files, your approval rules and hooks. If a check says no, you get the usual approval card. KAS can also block an action itself. This is different from **Trust**, which approves everything.
+**The mode for new chats** is **Settings > Chat > Sessions > Default Approval Mode**. It starts as Normal. A scheduled job has an approval mode of its own: see [Schedule real work](../recipes/schedule-real-work.md).
 
-Approve for me is available only when the `approval_modes` policy lists `approve_for_me` in its allow list. It fails closed otherwise, and the baseline allow list (`normal`, `trust`, `trust_reads`) does not include it. It is offered only in chats you drive from the dashboard, not ones linked to a channel, a schedule or an app. The choice resets to off after a gateway restart.
+**YOLO** is turned on at the bottom of **Settings > Security**, for single chats or for the whole gateway (0.17). It is never permanent. It turns itself off after a set time (`agent.yolo_duration`, default 6 hours) and then asks again, or, if you choose that option, when you stop Kiro Crew (a restart or crash keeps it on). Every grant and expiry is written to the audit log. An enterprise policy can disable any of these modes; the picker then shows it as disabled by your organization's security policy.
+
+**Approve for me (KAS only).** Kiro Agent, the KAS engine, approves routine actions for you in that chat, shell commands and file edits included, and asks you when it isn't sure. Kiro Crew first checks each action it wants to approve: deny rules, sensitive files, your approval rules and hooks. If a check says no, you get the usual approval card. Kiro Agent can also block an action itself. This is different from **Trust**, where nothing judges the action.
+
+An `approval_modes` policy can rule Approve for me out, and a policy that lists the allowed modes has to include `approve_for_me`. It is offered only in chats you drive from the dashboard, not ones linked to a channel, a schedule or an app. The choice resets to off after a gateway restart.
 
 A bot's own chat has its own mode too.
 
 ## Layer 2 — denied commands
 
-A finite set of command shapes is refused at the gate regardless of approval mode, because some things should never run unprompted even in `trust`. The built-in rules (`BUILTIN_DENIED_RULES`) cover destructive operations (`rm -rf /`, `terraform destroy`, `TRUNCATE TABLE`, `aws … delete-*`), exfiltration shapes (`curl -d @file`, `--upload-file`, `/dev/tcp/` redirects), reverse shells, self-protection (minting a dashboard token, killing the gateway), and `ssh` back to this host.
+**Since 0.17 every built-in deny rule ships off.** An off rule stops nothing. The list (`BUILTIN_DENIED_RULES`) covers destructive operations (`rm -rf` on an absolute path, `terraform destroy`, `TRUNCATE TABLE`, `aws … delete-*`), exfiltration shapes (`curl --data @file`, `--upload-file`, `/dev/tcp/` redirects), reverse shells, git pushes, self-protection (minting a dashboard token), and `ssh` back to this host. Until you turn a rule on, the approval mode alone decides those commands, and in Trust most of them run.
 
-Where the rules live is the load-bearing part. The enabled/disabled state is **not** in `config.json` — it lives in `denied_commands.json`, a trust-root file on the sensitive-path floor. The agent can neither read nor write it, which is what makes the ceiling un-disableable by the agent: a prompt-injected model cannot rewrite the list that is about to block it. You edit the rules from **Settings > Security**: disable individual built-ins, disable them all, or add your own patterns. When you add a rule, fill in its **note** field — that note is what the agent is shown when the rule fires, instead of a raw regex.
+**Coming from an older version:** rules that used to be on by default are off after the upgrade. Your own patterns stay. Open the list once and turn on what you relied on.
 
-Two limits to understand before you treat this as a wall:
+Try it. Pick a command, then switch its rule on and change the mode:
+
+```widget command-check
+```
+
+### Turn a rule on
+
+Go to **Settings > Security > Denied Commands**. What a rule does once it is on depends on its kind:
+
+| Kind | Example | Once it is on |
+|---|---|---|
+| Most rules | `terraform destroy` | You get a card. A slider sets the last mode that still asks, Trust by default, so YOLO passes the rule. In Trust, one yes covers that kind of rule for the session. |
+| Held for you | `rm -rf` on an absolute path, force-push to `main`, reverse shells | You get a card on every call, in YOLO too, with **Allow once** only. |
+| No card | credential export, `curl --data @file` | Refused in every mode, YOLO included. |
+
+The card needs a dashboard chat you drive. A scheduled job, a channel or an app has none, so a rule that would ask you refuses the call there. Whole-gateway YOLO still passes the ordinary rules. With `agent.deny_override` off there is no card at all, and every rule that is on refuses in every mode.
+
+**Set all rules** moves only the rules that are already on. Your own patterns apply as soon as you add them. Fill in the **note** field: the agent is shown that note when the rule fires, instead of a raw regex.
+
+### What is always refused
+
+These have no switch, and no mode gets past them:
+
+- a recursive force delete of `/` or of the home folder itself, with or without `sudo`;
+- the agent stopping, restarting, updating or uninstalling Kiro Crew;
+- a `git push` whose target branch cannot be read from the command, for example because it comes from `$(…)`;
+- file tools opening a credential file or a trust-root file ([Layer 5](#layer-5-credential-file-protection));
+- any rule your organization's policy pins.
+
+### Cloud commands that cannot be undone
+
+Separate from the deny rules, and on by default: Kiro Crew holds cloud CLI commands that delete or destroy something, such as `aws s3 rb`. It knows `aws`, `az`, `gcloud`, `gsutil`, `bq`, `oci` and `aliyun`.
+
+- **Normal, Reads and Approve for me** ask every time.
+- **Trust** asks once per service. One yes covers, say, all `aws s3` commands on the list for the session.
+- **YOLO** never asks.
+- **With nobody at the chat**, such as a scheduled job or a workflow step, the command is not held. The run's own approval mode decides, and the security log records it.
+
+The list is **Settings > Security > Irreversible cloud commands**, where you can turn off **Ask first** per command and remove what you always allowed. It sees CLI commands only. A delete through boto3, Terraform or CDK is not on it.
+
+### Limits
+
+The on/off state lives in `denied_commands.json`, outside `config.json`. The agent cannot write that file, so a prompt-injected model cannot switch a rule off. Two limits to understand before you treat the rules as a wall:
 
 - **It reads the command line, not what the line names.** A program spelled out on the line is matched; a program held in a file the line merely runs is not. The docs are blunt about it: this tier is friction against a direct command line, **not a security boundary**. The boundary below it is the OS sandbox, which sees a process however it was spelled. Treat denied commands as defense in depth; for anything irreversible, the real control is the capability itself.
-- **On an enterprise policy, the credential, sensitive-file, self-protection, git-publish and reverse-shell categories are pinned** and cannot be disabled, including by "disable all." A fleet `security_policy.json` composes with your local settings tightest-wins.
+- **On an enterprise policy, the rules it pins are on** whatever your own list says, and you cannot turn them off. A fleet `security_policy.json` composes with your local settings tightest-wins.
 
 ## Layer 3 — governance (POLICY ∩ PROFILE)
 
@@ -140,11 +186,11 @@ For non-secret agent environment (a proxy, a CA bundle, `AWS_PROFILE`), use `age
 
 ## Layer 5 — credential-file protection
 
-Reading credential files is blocked directly, independent of the vault. The sensitive-path floor refuses `~/.aws`, `~/.ssh`, `~/.gnupg`, `~/.netrc`, `~/.npmrc`, `~/.git-credentials`, `~/.config/gcloud`, `~/.azure`, `~/.docker/config.json`, `~/.kube/config`, an enterprise SSO session store, and the governance trust-root files themselves (`security_policy.json`, `profiles/`, `admission_policy.json`, `denied_commands.json`). The bytes are a bearer credential; an agent that can read them can act as you.
+The agent's file tools cannot open credential files, independent of the vault. The sensitive-path floor refuses `~/.aws`, `~/.ssh`, `~/.gnupg`, `~/.netrc`, `~/.npmrc`, `~/.git-credentials`, `~/.config/gcloud`, `~/.azure`, `~/.docker/config.json`, `~/.kube/config`, an enterprise SSO session store, and the governance trust-root files themselves (`security_policy.json`, `profiles/`, `admission_policy.json`, `denied_commands.json`). The bytes are a bearer credential; an agent that can read them can act as you.
 
-A trap worth knowing: **reading those files is blocked, running the AWS CLI is not.** An agent that tries to `cat ~/.aws/config` to discover your profiles gets refused and may wrongly conclude the host has no AWS access — while `aws sts get-caller-identity` works the whole time. The refusal carries the sanctioned path (`aws configure list-profiles`), so a well-behaved agent runs that instead. Check your own setup with `kirocrew doctor`; its **Credentials** section reports what is configured without reading a secret value.
+A trap worth knowing: **reading those files is blocked, running the AWS CLI is not.** An agent that opens `~/.aws/config` with a file tool to discover your profiles gets refused and may wrongly conclude the host has no AWS access — while `aws sts get-caller-identity` works the whole time. The refusal carries the sanctioned path (`aws configure list-profiles`), so a well-behaved agent runs that instead. Check your own setup with `kirocrew doctor`; its **Credentials** section reports what is configured without reading a secret value.
 
-The sandbox tier decides how hard this floor is enforced at the OS level. `agent.sandbox` defaults to `auto` (standard tier), which leaves `~/.aws`, `~/.ssh` and `~/.kube` OS-visible so the `aws` CLI, git-over-SSH and `kubectl` keep working — the file-tool gate still refuses to open paths under them, but a plain shell `cat` is not sealed at this tier. Set `strict` on a host that holds credentials the agent must never read, and accept that the CLI tooling inside the agent stops resolving them:
+The sandbox tier decides how hard this floor is enforced at the OS level. `agent.sandbox` defaults to `auto` (standard tier), which leaves `~/.aws`, `~/.ssh` and `~/.kube` OS-visible so the `aws` CLI, git-over-SSH and `kubectl` keep working — the file-tool gate still refuses to open paths under them, but a plain shell `cat` is not sealed at this tier and runs without a card. Set `strict` on a host that holds credentials the agent must never read, and accept that the CLI tooling inside the agent stops resolving them:
 
 ```bash
 kirocrew config set agent.sandbox strict
@@ -152,7 +198,11 @@ kirocrew config set agent.sandbox strict
 
 ## Layer 6 — git and protected branches
 
-Push to a feature branch is allowed for PR workflows; the dangerous shapes are refused at the deny floor. A bare `git push`, a `HEAD`/`@` target, `--mirror`/`--all`, and any force-push to a protected branch (`main`, `mainline`, `master`) are blocked — a push must name its feature branch explicitly (`git push origin my-branch`). The publish side has its own capability gate, `capabilities.publish`, which fails **closed** (a wrong permit would exfiltrate bytes), and the `git push` deny floor is add-only: `capabilities.publish.enabled: true` never re-enables a git publish the floor blocks.
+A `git push` is never a lookup, so Normal and Reads ask before it. In Trust and YOLO it runs, a force-push to `main` included, because the git rules ship off like the rest of the built-in list (0.17). Only a push whose target branch cannot be read is always refused.
+
+To guard your branches, turn on the git publish rules in **Settings > Security > Denied Commands**. They cover a bare `git push`, `--mirror`/`--all`, and pushes to a protected branch (`main`, `mainline`, `master`). Once on, they ask on every call, in YOLO too. A push that names its feature branch (`git push origin my-branch`) stays clear of them.
+
+The publish side has its own capability gate, `capabilities.publish`, which fails **closed** (a wrong permit would exfiltrate bytes). `capabilities.publish.enabled: true` never re-enables a git publish that a deny rule blocks.
 
 ## Layer 7 — network exposure
 
@@ -190,11 +240,12 @@ kirocrew security verify
 | Layer | What it stops | Where you configure it |
 |---|---|---|
 | Approval modes | An unattended turn running writes you did not see | **Approval mode** picker under the message box |
-| Denied commands | Obvious destructive / exfiltration command lines | Settings > Security (`denied_commands.json`, agent cannot edit) |
+| Denied commands | Obvious destructive / exfiltration command lines, once you turn the rules on | Settings > Security > Denied Commands (`denied_commands.json`, agent cannot edit) |
+| Irreversible cloud commands | Cloud CLI deletes running unasked outside YOLO, in a chat you drive | Settings > Security > Irreversible cloud commands |
 | Governance (POLICY ∩ PROFILE) | A fleet-forbidden tool, path, host, channel or capability | `security_policy.json` (trust root) + profiles; `kirocrew policy show` |
 | Secrets vault | The agent reading or printing your tokens | Settings > Secrets; `secret://` in MCP `env` |
-| Credential-file floor | Reads of `~/.aws`, `~/.ssh`, SSO stores, trust-root files | Built-in; sandbox tier via `agent.sandbox` |
-| Git rules | Force-push to `main`, bare `git push`, publish | Built-in deny floor; `capabilities.publish` |
+| Credential-file floor | File-tool reads of `~/.aws`, `~/.ssh`, SSO stores, trust-root files | Built-in; shell reads via `agent.sandbox` |
+| Git rules | Force-push to `main`, bare `git push`, publish, once you turn the rules on | Settings > Security > Denied Commands; `capabilities.publish` |
 | Network exposure | Remote dashboard, egress, tailnet, phone connect | `dashboard.url`, `agent.sandbox`, `network.egress`, `capabilities.*` |
 | Channels / injection | Non-owner access; data treated as instructions | Owner ID + `channels` scope; runtime data/instruction boundary |
 | OS sandbox + scratch | A raw process rewriting its own ceiling; stale temp files | `agent.sandbox`; `$KIROCREW_SCRATCH` |
@@ -204,7 +255,7 @@ kirocrew security verify
 
 - **Approval mode** (the picker under the message box). Start on **Normal** or **Reads**, and move a chat to **Trust** deliberately, once you trust that task.
 - **`agent.sandbox`** (`kirocrew config set agent.sandbox …`). Default `auto` keeps credential tooling working; set `strict` on a host with credentials the agent must never read.
-- **Settings > Security** — the denied-command rules. Read the built-in list, and add a pattern (with a **note**) for anything specific to your environment.
+- **Settings > Security > Denied Commands**. Every built-in rule starts off (0.17). Turn on the ones you want, and add a pattern (with a **note**) for anything specific to your environment.
 - **Settings > Secrets** — move any plaintext credential here, then `kirocrew secrets import --apply` to migrate what is in `.env`.
 - **`dashboard.url`** — leave it empty unless you genuinely need remote access; the default is localhost-only for a reason.
 - **`kirocrew doctor`** — run it once to confirm credentials, MCP servers and the backend resolve, before you hand the agent real work.
@@ -214,7 +265,7 @@ kirocrew security verify
 - **Denied commands are not a boundary.** They read the command line, not what it runs. A wrapped or indirected command is logged as its wrapper and is not matched. The OS sandbox is the real fence; the deny list raises the cost of the obvious spelling.
 - **Standard sandbox leaves `~/.aws`/`~/.ssh`/`~/.kube` OS-visible.** The file-tool gate still refuses them, but a plain shell `cat` is not sealed at the default tier. Use `strict` if a raw read must be impossible.
 - **The vault's boundary is Kiro Crew, not the OS.** Another program running as you can still open `.vault`. It protects against the agent, not against a process with your uid.
-- **Governance governs Kiro Crew's own gate, not the harness's blanket allow-list.** An agent that writes a tool into kiro-cli's `allowedTools` makes the harness stop sending permission requests, skipping Kiro Crew's approval prompt for that tool. Kiro Crew re-filters those lists when the ceiling tightens, but a session already negotiated keeps its grants until it restarts.
+- **Governance governs Kiro Crew's own gate, not the harness's blanket allow-list.** A tool listed in the agent's own `allowedTools` makes the harness stop sending permission requests, skipping Kiro Crew's approval prompt for that tool. Kiro Crew re-filters those lists when the ceiling tightens, but a session already negotiated keeps its grants until it restarts.
 - **The web terminal PTY is ungoverned by design.** It is an operator-only surface; a command typed into it passes neither the `commands` scope nor the sandbox classifier.
 - **Secrets can still leave if you hand them out.** Nothing stops *you* pasting a token into a prompt, or an MCP server you installed from doing what it was built to do. These layers constrain the agent and the host; they do not vet third-party code you chose to trust.
 - **On a non-enterprise host, the ceiling is yours to lower.** Everything here is "secure by default, not by mandate" — the one invariant is that the *agent* cannot edit the policy/profile files. A human at the keyboard can.

@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 20 min
 surfaces: [dashboard, channels]
 tags: [slack, code-channels, worktree, approval-mode, agents]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew 0.13.0 or later
@@ -60,7 +60,7 @@ The approval mode has three values. They are stored as `ask`, `trust_reads` and 
 | Reads | The same, plus searches of memory, past chats, skills and the knowledge library. |
 | Trust | Every tool. |
 
-Trust means anyone allowed to talk to the bot in the channel drives an agent whose tools run unprompted, and sessions it starts inherit that. Slack access is owner-only, so that is you in practice, but pick Trust on purpose.
+Trust means anyone allowed to talk to the bot in the channel drives an agent whose tools run unprompted, and sessions it starts inherit that. Code channels answer only the owner, also when you share Slack access with other people, so that is you in practice. Still, pick Trust on purpose.
 
 ### 4. Open a code channel
 
@@ -111,6 +111,26 @@ A turn is resumed automatically only once. A turn that takes the gateway down ca
 ## Reconnect in the Slack panel
 
 Tokens and the owner ID you save in the Slack panel apply when you click **Reconnect**, with no gateway restart. A changed owner ID, or a token for a different workspace, is refused there and still needs a restart.
+
+## Let other people use the bot outside code channels
+
+**Share Slack access**, under **Settings > Messaging Channels > Slack**, lets people you list talk to the bot in DMs, mentions and threads. They act as you, with your files and credentials, so add only people you trust. They cannot use your code channels.
+
+Since 0.17, each person has a name and a role:
+
+- **Guest**, the default: the agent's memory look-up is closed in their threads.
+- **Member**: the agent can look up your saved memory, list your lessons and save a lesson under their name.
+
+A role is not a wall. Either way, a person on the list can still reach your memory through the agent's other tools.
+
+To change a role from Slack, write to the bot yourself, in a thread or in your DM with it:
+
+```prompt
+Make Ana a member.
+```
+
+The bot posts a card with the change. Nothing is saved until you press **Save**, and the card lapses after one hour.
+
 ## Verify
 
 - **Update your Slack app** reads **Up to date**.
@@ -125,6 +145,7 @@ Tokens and the owner ID you save in the Slack panel apply when you click **Recon
 - **`/create-pr` is missing.** The repository has no GitHub remote Kiro Crew may reach, or `gh` is not signed in.
 - **The agent switch is refused.** A turn is running. Wait for it to finish, or stop it.
 - **A setting disappeared.** A folder or agent deleted after you saved it is flagged on the page and skipped. The other defaults still apply.
+- **`/kirocrew` does nothing in relay mode (0.17+).** With `slack.transport` set to `relay`, slash commands and direct messages are off. Use the default `socket` for this recipe.
 
 ## What you learned
 

@@ -48,7 +48,7 @@ Each recipe is one shape: **problem, steps, verify, gotchas.** You can read one 
 1. **[Install Kiro Crew step by step](./start/install.md)** — every prerequisite, the installer, the gateway, keeping it running.
 2. **[Your first hour](./start/first-hour.md)** — install, open the dashboard, get one useful task done.
 3. **[Bring your Kiro setup](./start/bring-your-kiro-setup.md)** — steering, agents, skills, MCP servers and hooks from Kiro CLI or IDE.
-4. **[What's new in 0.16](./start/whats-new-0.16.md)** — Bot Soul, Do not disturb, the agent's browser and what else changed.
+4. **[What's new in 0.17](./start/whats-new-0.17.md)** — changed safety defaults, Kiro Agent without kiro-cli, Computer Use on Linux and what else changed.
 
 ## Concepts
 

@@ -1,0 +1,78 @@
+/* What happens to this command: controls, the command line, four checks in a row, a reason
+   strip, a grid of every mode and the verdict. Runs = accent, asks = warning, refused = error. */
+
+[data-widget="command-check"] {
+  --cc-runs: var(--vc-accent); --cc-asks: var(--vc-warning); --cc-refused: var(--vc-error);
+}
+.cc-body { line-height: 1.4; }
+.kw .cc-body p { margin: 0; }
+.kw .cc-body .kw-label { margin: 0 0 6px; }
+
+/* ── Controls ── */
+.cc-controls { display: grid; gap: 14px; }
+.cc-cmds .kw-chip { font-family: var(--vc-font-code); font-size: 0.75rem; text-align: left; overflow-wrap: anywhere; }
+.cc-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 28px; }
+.cc-switches { display: flex; flex-wrap: wrap; gap: 8px 24px; padding-bottom: 6px; }
+.cc-switches .kw-switch { text-align: left; }
+.cc-switches .kw-switch__track { flex: none; }
+.cc-switches .kw-switch:disabled { opacity: 0.45; cursor: default; }
+
+/* ── The command ── */
+.cc-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  padding: 12px 14px; background: var(--vc-layer-2); border-left: 3px solid var(--vc-accent); }
+.cc-line-main { flex: 1 1 240px; display: grid; gap: 4px; min-width: 0; }
+.kw .cc-line-text { padding: 0; border: 0; background: none; font-family: var(--vc-font-code); font-size: 0.9375rem;
+  color: var(--vc-text); overflow-wrap: anywhere; white-space: normal; }
+.kw .cc-about { font-size: 0.8125rem; color: var(--vc-text-body); }
+.cc-badge { flex: none; padding: 4px 12px; font-size: 0.8125rem; white-space: nowrap; color: var(--vc-text);
+  background: var(--vc-layer-1); border: 1px solid var(--vc-border-strong); }
+.cc-badge[data-state="runs"] { border-color: var(--cc-runs); }
+.cc-badge[data-state="asks"] { border-color: var(--cc-asks); }
+.cc-badge[data-state="refused"] { border-color: var(--cc-refused); }
+
+/* ── Checks ── */
+.cc-track { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--vc-border-subtle); }
+.cc-gate { display: grid; gap: 4px; align-content: start; padding: 10px 12px; border: 0; border-top: 3px solid var(--vc-border);
+  background: var(--vc-layer-2); color: var(--vc-text); font: inherit; text-align: left; cursor: pointer;
+  transition: background var(--vc-dur-fast), border-color var(--vc-dur-moderate), opacity var(--vc-dur-moderate); }
+.cc-gate:hover, .cc-gate.is-picked { background: var(--vc-layer-3); }
+.cc-gate:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: -2px; }
+.cc-gate-n { font-family: var(--vc-font-code); font-size: 0.75rem; color: var(--vc-text-muted); }
+.cc-gate-label { font-size: 0.875rem; }
+.cc-gate-mark { font-size: 0.75rem; color: var(--vc-text-muted); }
+.cc-gate[data-state="pass"] { border-top-color: var(--vc-border-strong); }
+.cc-gate[data-state="idle"] .cc-gate-label { color: var(--vc-text-muted); text-decoration: line-through; }
+.cc-gate[data-state="runs"] { border-top-color: var(--cc-runs); }
+.cc-gate[data-state="asks"] { border-top-color: var(--cc-asks); }
+.cc-gate[data-state="refused"] { border-top-color: var(--cc-refused); }
+.cc-gate:is([data-state="runs"], [data-state="asks"], [data-state="refused"]) .cc-gate-mark { color: var(--vc-text); font-weight: 600; }
+.cc-gate.is-here { background: var(--vc-accent-soft); }
+
+/* ── Reason ── */
+.cc-detail { display: grid; gap: 4px; min-height: 92px; align-content: start; padding: 12px 14px;
+  border: 1px solid var(--vc-border-subtle); background: var(--vc-layer-1); }
+.kw .cc-detail-head { font-size: 0.75rem; color: var(--vc-text-muted); }
+.kw .cc-detail-why { font-size: 0.875rem; color: var(--vc-text); }
+.kw .cc-detail-hint { font-size: 0.8125rem; color: var(--vc-text-muted); }
+
+/* ── Every mode ── */
+.cc-grid { display: grid; grid-template-columns: minmax(64px, auto) repeat(4, minmax(0, 1fr)); gap: 4px; align-items: center; }
+.cc-grid-mode, .cc-grid-rule { font-size: 0.75rem; color: var(--vc-text-muted); }
+.cc-grid-mode { padding: 0 8px; }
+.cc-cell { padding: 7px 8px; border: 0; border-left: 3px solid var(--vc-border); background: var(--vc-layer-2);
+  color: var(--vc-text); font: inherit; font-size: 0.8125rem; text-align: left; cursor: pointer; }
+.cc-cell:hover { background: var(--vc-layer-3); }
+.cc-cell:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 2px; }
+.cc-cell--runs { border-left-color: var(--cc-runs); }
+.cc-cell--asks { border-left-color: var(--cc-asks); }
+.cc-cell--refused { border-left-color: var(--cc-refused); }
+.cc-cell.is-current { background: var(--vc-layer-3); box-shadow: inset 0 0 0 1px var(--vc-border-strong); }
+.kw .cc-body .cc-note { margin-top: 8px; font-size: 0.8125rem; color: var(--vc-text-muted); }
+.cc-note[hidden] { display: none; }
+
+@media (max-width: 560px) {
+  .cc-track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cc-grid { grid-template-columns: 44px repeat(4, minmax(0, 1fr)); gap: 3px; }
+  .cc-grid-mode { padding: 0 2px; font-size: 0.6875rem; }
+  .cc-cell { padding: 7px 4px; font-size: 0.6875rem; }
+}

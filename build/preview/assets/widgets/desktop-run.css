@@ -1,0 +1,90 @@
+/* How does the agent add one task in a desktop app: three choices, a drawn app window with
+   numbered controls beside the agent's calls, a detail strip and the verdict.
+   Outcomes: read = info, done = accent, refused = error. A card waiting for you = warning. */
+
+[data-widget="desktop-run"] {
+  --dr-read: var(--vc-info); --dr-done: var(--vc-accent); --dr-refused: var(--vc-error); --dr-card: var(--vc-warning);
+}
+.dr-body { gap: 14px; line-height: 1.4; }
+.dr-body > * { min-width: 0; }
+
+/* ── Controls ── */
+.dr-controls { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+.kw .dr-control .kw-label { margin: 0 0 6px; }
+.kw .dr-hint { margin: 0; font-size: 0.8125rem; color: var(--vc-text-muted); }
+
+/* ── Stage ── */
+.dr-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 760px) { .dr-stage { grid-template-columns: minmax(0, 1fr); } }
+.dr-left { display: grid; gap: 8px; min-width: 0; }
+.kw .dr-caption { margin: 0; font-size: 0.75rem; color: var(--vc-text-muted); }
+
+/* ── The app window ── */
+.dr-win { display: grid; align-content: start; min-height: 290px; border: 1px solid var(--vc-border-strong); background: var(--vc-bg); }
+.dr-row { display: flex; align-items: center; gap: 8px; padding: 5px 10px; min-width: 0; }
+.dr-row--title { background: var(--vc-layer-3); border-bottom: 1px solid var(--vc-border-subtle); }
+.dr-row--banner { background: var(--vc-layer-2); border-bottom: 1px solid var(--vc-border-subtle); border-left: 3px solid var(--dr-card); }
+.dr-row--form { background: var(--vc-layer-1); border-block: 1px solid var(--vc-border-subtle); }
+.dr-row--item { padding: 1px 10px 1px 26px; }
+
+.dr-el { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 28px; padding: 3px 6px;
+  border: 1px solid transparent; background: transparent; color: var(--vc-text); font: inherit; font-size: 0.8125rem;
+  text-align: left; cursor: pointer; }
+.dr-el:disabled { cursor: default; color: var(--vc-text); opacity: 1; }
+.dr-el:not(:disabled):hover { background: var(--vc-layer-2); }
+.dr-el:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 1px; }
+.dr-text { min-width: 0; overflow-wrap: anywhere; }
+.dr-el--button { flex: none; border-color: var(--vc-border-strong); background: var(--vc-layer-2); }
+.dr-el--textfield { flex: 1 1 0; border-color: var(--vc-border); background: var(--vc-layer-1); }
+.dr-el--textfield .dr-text { color: var(--vc-text-muted); }
+.dr-el--textfield .dr-text.has-value { color: var(--vc-text); }
+.dr-row--banner .dr-el--label, .dr-row--item .dr-el { flex: 1 1 0; }
+.dr-el--list { color: var(--vc-text-muted); }
+.dr-el.is-target { border-color: var(--dr-done); box-shadow: 0 0 0 1px var(--dr-done); }
+.dr-el.is-refused { border: 1px dashed var(--dr-refused); box-shadow: 0 0 0 1px var(--dr-refused); }
+.dr-el.is-picked { background: var(--vc-accent-soft); }
+.dr-el.is-new .dr-text { font-weight: 600; }
+.dr-num { flex: none; display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px;
+  background: var(--vc-accent); color: var(--vc-text-on-accent); font-family: var(--vc-font-code); font-size: 0.6875rem; line-height: 1;
+  animation: dr-pop 0.24s var(--vc-ease-productive) both; }
+.dr-el.is-refused .dr-num { background: var(--dr-refused); }
+@keyframes dr-pop { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: none; } }
+
+/* ── The calls ── */
+.kw .dr-steps { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.kw .dr-steps > li { margin: 0; padding: 0; min-width: 0; }
+.dr-step { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 0;
+  border-left: 3px solid var(--vc-border); background: var(--vc-layer-2); color: var(--vc-text-body); font: inherit;
+  text-align: left; cursor: pointer; transition: background var(--vc-dur-fast) var(--vc-ease-productive); }
+.dr-step:hover, .dr-step.is-current { background: var(--vc-layer-3); }
+.dr-step:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: -2px; }
+.dr-step.is-past, .dr-step.is-current { border-left-color: var(--dr-done); }
+.dr-step--read.is-past, .dr-step--read.is-current { border-left-color: var(--dr-read); }
+.dr-step--refused.is-past, .dr-step--refused.is-current { border-left-color: var(--dr-refused); }
+.dr-step-n { flex: none; width: 16px; font-family: var(--vc-font-code); font-size: 0.75rem; color: var(--vc-text-muted); }
+.dr-step-main { flex: 1 1 0; display: grid; gap: 1px; min-width: 0; }
+.dr-step-title { font-size: 0.875rem; color: var(--vc-text); }
+.dr-step-tool { font-family: var(--vc-font-code); font-size: 0.6875rem; color: var(--vc-text-muted); overflow-wrap: anywhere; }
+.dr-tags { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 45%; }
+.dr-tag { padding: 1px 7px; border: 1px solid var(--vc-border); font-size: 0.6875rem; white-space: nowrap; color: var(--vc-text); }
+.dr-tag--card { border-color: var(--dr-card); }
+.dr-tag--read { border-color: var(--dr-read); }
+.dr-tag--done { border-color: var(--dr-done); }
+.dr-tag--refused { border-color: var(--dr-refused); }
+
+/* ── Detail ── */
+.dr-detail { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--vc-border-subtle);
+  border-left: 3px solid var(--vc-accent); background: var(--vc-layer-2); min-width: 0; }
+.kw .dr-detail p { margin: 0; }
+.kw .dr-detail .dr-detail-head { color: var(--vc-text); font-size: 0.9375rem; }
+.kw .dr-detail .dr-note { color: var(--vc-text-body); font-size: 0.875rem; }
+.kw .dr-detail .dr-small { color: var(--vc-text-muted); font-size: 0.8125rem; }
+.dr-block { display: grid; gap: 4px; min-width: 0; }
+.kw .dr-block .dr-block-label { color: var(--vc-text-muted); font-size: 0.6875rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.kw .dr-pre { margin: 0; padding: 8px 10px; border: 1px solid var(--vc-border-subtle); background: var(--vc-bg); color: var(--vc-text);
+  font-family: var(--vc-font-code); font-size: 0.75rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.kw .dr-pre--reply { max-height: 260px; overflow-y: auto; }
+.kw .dr-pre.is-refused { border-color: var(--dr-refused); }
+.dr-pre:focus-visible { outline: 2px solid var(--vc-focus); outline-offset: 1px; }
+
+@media (prefers-reduced-motion: reduce) { .dr-num { animation: none; } .dr-step { transition: none; } }

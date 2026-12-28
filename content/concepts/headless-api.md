@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 12 min
 surfaces: [cli]
 tags: [headless, api, automation, ci]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew 0.14.0 or later
@@ -123,6 +123,31 @@ A local app with its own Crew API credential can do more for its own work:
 - With `bots:chat`, run a turn with a Bot it is allowed to use through `/v1/responses`. Each tool call waits for the owner.
 - With `conversations:read`, read the event stream of its own conversations through `GET /v1/crew/events`, as paged JSON or a live stream.
 
+## Follow chats, wake Bots and more (0.17+)
+
+Kiro Crew 0.17 added routes for the owner and for local apps. None of the ones below needs a feature preview switch, but Kiro Crew still labels these routes as preview, so check them after an update.
+
+**Follow a dashboard chat (owner only).** Take the chat's id from `GET /v1/crew/chats`, then:
+
+- `GET /v1/crew/chats/{chat_id}/stream` follows the running turn as Server-Sent Events: text, tool calls and approvals.
+- `GET /v1/crew/chats/{chat_id}/items` reads the finished turns.
+- `GET /v1/crew/events` without a conversation also says when a chat opens, changes or closes, and when its turns start and end. An app with `chats:list` gets these chat events too.
+
+**Wake a Bot.** `POST /v1/crew/bots/{bot_id}/wake` with a body such as `{"ref": "build-4812"}` starts a turn with that Bot. The body takes that short reference and nothing else, so the Bot has to look the details up. An app needs `bots:wake` and a Bot in its grant. The answer says `started`, `queued`, or `coalesced` when this reference replaced one that was waiting. A caller gets 20 wakes an hour per Bot and 120 in all, and the `X-Crew-RateLimit-*` headers show what is left. Send an `Idempotency-Key`, so a retry does not wake the Bot twice.
+
+**More routes for the owner and for apps.** Where the table names an entitlement, the app has to ask for it together with the scope, and you have to give both:
+
+| Route | What it does | An app needs |
+|---|---|---|
+| `POST /v1/crew/knowledge/search` | Searches your knowledge library, up to 10 results | scope `knowledge:read`, entitlement `knowledge.read` |
+| `POST /v1/crew/workflows/runs` | Starts a saved workflow; `GET` lists runs, and `GET .../{run_id}` reads one | scope `workflows:run`, entitlement `workflows.run` |
+| `POST /v1/files` | Uploads an image (up to 10 MB) or a txt, md, csv or json file (up to 100 KB) | scope `responses:write` |
+| `POST /v1/crew/notifications` | Puts a note in your bell | scope `notifications:send`, entitlement `notifications.send` |
+
+An app starts only Python workflows you allowed for apps, sees only its own runs, and sends at most 10 notes an hour. A turn can read an uploaded text file through an `input_file` part. Images can be uploaded, but `/v1/responses` does not take `input_image` yet.
+
+**Answer approvals inside your app's page.** An app still cannot answer an approval itself. It can show `/embed?approval=<approval id>` in a frame instead. That page belongs to Kiro Crew: you sign in through a small window it opens, then deny in the frame or confirm an allow in a second window. It works only for a page served from the same machine.
+
 ## Unattended chats from the terminal
 
 If you do not want to write HTTP calls, `kirocrew chat --headless` runs one chat on the local gateway and returns when it ends. The flags decide how it behaves:
@@ -133,6 +158,7 @@ If you do not want to write HTTP calls, `kirocrew chat --headless` runs one chat
 - `--timeout` caps the run. The default is 6 hours, and `0` removes the limit.
 - `--budget` caps the Kiro credits the run may spend.
 - `--json` prints the result in a form a script can parse.
+- `--detach` (0.17+) starts the run, prints the chat and exits 0 once the first turn has started. The gateway keeps the run going, and you stop it from the dashboard. It cannot be combined with `--until-done`, `--timeout` or `--budget`, because no command is left to enforce them.
 
 The command exits with a distinct code for each outcome, so a pipeline can tell a finished task from a timeout without reading the output.
 

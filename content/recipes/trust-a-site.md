@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 10 min
 surfaces: [dashboard]
 tags: [browser, trust, approvals, security, local-preview]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew 0.16.0 or later
@@ -28,7 +28,7 @@ Press Play to walk the grants from none to YOLO. Turn on **Agent asks before eac
 
 Three things hold whatever you pick:
 
-- **The address gate comes first.** The browser opens public http(s) pages and the exact `host:port` entries you list in Local preview. An unlisted `localhost` port or a private IP address is refused under YOLO too.
+- **The address gate comes first.** The browser opens public http(s) pages and the exact `host:port` entries you list in Settings > Browser. An unlisted `localhost` port or private IP address is refused under YOLO too.
 - **A site grant names one host.** `docs.example.com` and `example.com` are two hosts. A dev server's grant names its port too.
 - **cdp and http_get always ask, unless you trust all tools.** No site grant covers them. `cdp` can read every site's cookies and control every tab, and `http_get` fetches outside the browser.
 
@@ -64,11 +64,11 @@ If your agent asks before every browser step, its approval card has a **Trust** 
 
 Pick read for a site you only want summarized. Pick act for a site the agent has to work. A site grant has no lifetime option: it lasts for the session.
 
-### 4. Add your dev server to Local preview
+### 4. Add your dev server to the local addresses
 
-To let the agent test your own dev server, open **Settings > Browser > Local preview** and add its address, such as `localhost:5173`. An entry is `host:port`, with the host `localhost`, `127.0.0.1`, `[::1]` or a dev name such as `myapp.test`. The port is required and matched exactly, so one entry opens one server. The dashboard's own port is refused even when listed.
+To let the agent test your own dev server, open **Settings > Browser > More** and add its address, such as `localhost:5173`, under **Local addresses for the Preview tab and Kiro's browser**. An entry is `host:port`, with the host `localhost`, `127.0.0.1`, `[::1]`, a dev name such as `myapp.test`, or a private IPv4 address such as `192.168.1.20`. The port is required and matched exactly, so one entry opens one server. The dashboard's own port is refused even when listed.
 
-You cannot list a private IP address such as `192.168.1.20`. The agent can still reach an internal site by a host name that resolves to a private address. A name that resolves to loopback or an IPv4 link-local address is refused.
+The agent can also reach an internal site by a host name that resolves to a private address. A name that resolves to loopback or an IPv4 link-local address is refused.
 
 The agent cannot add entries for itself while its sandbox is on. Add them yourself.
 
@@ -81,6 +81,6 @@ The agent cannot add entries for itself while its sandbox is on. Add them yourse
 - **The step asked again on the site you trusted.** The page moved to another host, by a redirect or a link, between the approval and the step. The step is refused with `trust_scope_changed` and the agent's retry meets a card. Check where the page is before you allow it.
 - **An upload still asks after you trusted the site.** The file is in a folder the agent's sandbox hides, such as `~/.kube`. Those ask even under Trust all tools or YOLO.
 - **The card has no Trust choice.** Your operator named the browser tool in `hooks.confirm_tools`, which always puts it to a person, or the card is for a `js` in another tab, `cdp` or `http_get`.
-- **The agent cannot open your dev server.** The address is not listed in Local preview, the port differs, or you listed the dashboard's own port. A private IP cannot be listed at all.
+- **The agent cannot open your dev server.** The address is not in the local addresses, the port differs, or you listed the dashboard's own port.
 - **An internal page loads but its data does not.** That is a different setting. **Settings > Security > Browser** has `browser.local_network_access`, which lets a page you opened fetch from your private network. It is on by default and never opens loopback or cloud metadata addresses.
 - **An app's agent keeps asking for uploads.** An app's own agent browses only the **Browsing sites** you approved on the app's page. That list never covers `upload`, `js`, `cdp`, `http_get` or closing a tab, so those still ask.

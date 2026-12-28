@@ -6,7 +6,7 @@ difficulty: beginner
 time: 5 min
 surfaces: [dashboard, cli]
 tags: [concepts, gateway, harness]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 ---
 
@@ -20,13 +20,13 @@ There are three things, stacked. People confuse them, and that is where the trou
 
 | Layer | What it is | Example |
 |---|---|---|
-| The harness | The agent runtime. Runs the model, runs tools, holds one session. | `kiro-cli` |
+| The harness | The agent runtime. Runs the model, runs tools, holds one session. | Kiro Agent (KAS), or Claude Code |
 | The agent config | A JSON file that says how the agent behaves: prompt, tools, MCP servers. | `~/.kiro/agents/kirocrew.json` |
 | Kiro Crew | The gateway. One process that wraps the harness and adds everything it lacks. | the `kirocrew` gateway |
 
-`kiro-cli` on its own gives you one session in one terminal. That is it. No memory between sessions. No schedule. No second agent.
+A harness on its own gives you a session. It does not keep Kiro Crew's memory between sessions, run your schedules or answer you in Slack.
 
-Kiro Crew wraps that same harness and adds the missing parts:
+Kiro Crew wraps the harness and adds the missing parts:
 
 - **Many sessions at once** — dashboard tabs, chat channels, cron jobs, subagents.
 - **Memory** — it remembers across sessions. Preferences, projects, lessons.
@@ -44,7 +44,7 @@ The agent is the same. Kiro Crew is what makes it a system.
 - box: Kiro Crew gateway
   note: One process. Memory, schedules, safety, tabs.
   accent: true
-- box: "`kiro-cli`, the harness"
+- box: Kiro Agent, the harness
   note: It runs the model and the tools.
   via: ACP, a JSON-RPC pipe
 - split:
@@ -63,7 +63,7 @@ These five words are the whole vocabulary. Learn them and the dashboard stops be
 - **Session** — one conversation. A dashboard tab is a session. A cron run is a session.
 - **Agent** — a config that sets the behavior. `kirocrew` is the default one; it is just another config.
 - **Memory** — what carries between sessions. Not every session shares the same memory (see the memory recipe).
-- **Harness** — the runtime under the agent. By default that is Kiro Agent (KAS), run through `kiro-cli`.
+- **Harness** — the runtime under the agent. By default that is Kiro Agent (KAS), an engine Kiro Crew ships. You can pick another one, such as Claude Code or Codex, under **Settings > Agent Harness**.
 
 ## Why the gateway, not just the CLI
 
