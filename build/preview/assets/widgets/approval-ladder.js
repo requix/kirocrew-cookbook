@@ -199,7 +199,7 @@ mount("approval-ladder", ({ head, body, data }) => {
     if (risky.length) {
       summary.set(`${t.ran} steps ran without asking, ${risky.map((s) => s.call).join(", ")} included. Only the safety floor still blocks.`, "stop");
     } else if (eff === "approve_for_me") {
-      summary.set(`${t.ran} ran on their own and ${cards}. KAS blocked ${steps.filter((s) => s.kas === "block").length} step it judged risky.`, "ok");
+      summary.set(`${t.ran} ran on their own and ${cards}. Kiro Agent blocked ${steps.filter((s) => s.kas === "block").length} step it judged risky.`, "ok");
     } else {
       summary.set(`${t.ran} ran on their own, ${t.blocked} blocked, ${cards}.`, t.asked > 5 ? "info" : "ok");
     }

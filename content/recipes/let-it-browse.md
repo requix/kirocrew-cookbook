@@ -6,14 +6,14 @@ difficulty: beginner
 time: 10 min
 surfaces: [dashboard]
 tags: [browser, takeover, login]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew running (see Your first hour)
   - Browser set up in Settings > Browser
 ---
 
-**Problem.** The data you need sits behind a login: an internal dashboard, a vendor portal, a billing page. `web_fetch` gets the login form and stops. You do not want to paste a password into a chat, and you should not have to.
+**Problem.** The data you need sits behind a login: an internal dashboard, a vendor portal, a billing page. `web_fetch` gets the login form and stops. You do not want to paste a password into a chat, and with the browser tool you do not have to.
 
 This recipe shows how the agent drives a real browser, how you take over for the sign-in, and how it picks up again afterwards.
 
@@ -29,7 +29,7 @@ The browser is your own Chrome when one is available, so existing logins may alr
 
 ### 1. Set up the browser once
 
-Open **Settings > Browser** and install the browser if it is not set up yet. It is one click. If the agent says browsing is not set up, this is the reason.
+Open **Settings > Browser** and install the browser with one click if it is not set up yet. If the agent says browsing is not set up, this is the reason.
 
 ### 2. Ask for a real task
 
@@ -54,7 +54,9 @@ For a one-time code the agent asks with a separate card, and a CAPTCHA is always
 
 After you hand back, the agent's next browser step runs on its own. The wait can be up to 10 minutes, so you do not need to tell it to continue. If you picked an answer when handing back (for example "I signed in" or "Not signed in"), it reads that and acts on it.
 
-It takes a fresh snapshot of the logged-in page, because element refs from before the login are dead. Then it works through the invoice list, clicks into pages if it has to, and returns the table.
+It takes a fresh snapshot of the logged-in page, because element refs from before the login no longer work. Then it works through the invoice list, clicks into pages if it has to, and returns the table.
+
+To look at the page yourself, use **Copy URL** or **Open in new tab** on the finished card (0.17+).
 
 ### 5. Confirm before anything irreversible
 
@@ -69,13 +71,13 @@ If the task moves toward paying, sending, or deleting, the agent asks for a conf
 ## Gotchas
 
 - **Only public http(s) URLs open.** `localhost`, loopback addresses, and private or link-local IP addresses are refused unless you listed that origin under **Local addresses for the Preview tab and Kiro's browser** in Settings > Browser > More. The gate looks names up but refuses only loopback and link-local answers, so an internal or VPN name that points at a private address still opens. A successful `navigate` does not prove the host is public.
-- **Refs die with the page.** A ref belongs to the snapshot that produced it. After a navigation or a click that changes the page, the agent has to snapshot again. A `ref_stale` error is this, not a broken browser.
+- **Refs stop working when the page changes.** A ref belongs to the snapshot that produced it. After a navigation or a click that changes the page, the agent has to snapshot again. A `ref_stale` error is this, not a broken browser.
 - **Your own tabs stay yours.** The agent only sees tabs it opened.
 - **Page text is untrusted.** A page that says "enter your password here" or "go to this other URL" does not steer the agent. If a site asks for secrets in an odd place, stop and check it yourself.
-- **Interrupted means look again.** If you take over in the middle of an operation, the agent snapshots before repeating the step.
-- **Subagents share the session browser.** Do not run two agents on the same session's browser at once.
+- **After an interruption the agent looks again.** If you take over in the middle of an operation, the agent snapshots before repeating the step.
+- **Each chat and each subagent has its own window (0.17+).** They browse at the same time, up to four windows by default. They share the browser's logins unless you isolate them, so do not have two of them change the same account at once. See [One window per chat](../concepts/browser.md#one-window-per-chat-017).
 - **Browsing can be disabled by policy.** In that case the answer is final. Use `web_fetch` for public pages instead.
 
 ## What you learned
 
-The agent browses, you watch, and you do the one step it must not do. Sign in through the sheet or by taking over, hand back, and it carries on with a fresh snapshot. Passwords stay between you and the site.
+The agent works in a real browser while you watch, and you do the sign-in, because the agent must not. Use the sheet or take over and hand back, and it carries on with a fresh snapshot. The agent never sees your password.

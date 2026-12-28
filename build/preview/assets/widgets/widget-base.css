@@ -65,3 +65,6 @@
 .vc-prose .kw ul > li::before, .vc-prose .kw ol > li::before { content: none; }
 .vc-prose .kw ul, .vc-prose .kw ol { margin: 0; padding: 0; }
 .vc-prose .kw li { margin: 0; padding: 0; }
+
+/* The page prose gives p a bottom margin, which pushes the title off centre. */
+.vc-prose .kw .kw-title { margin: 0; }

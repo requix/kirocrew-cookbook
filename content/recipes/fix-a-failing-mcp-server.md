@@ -6,14 +6,14 @@ difficulty: beginner
 time: 10 min
 surfaces: [dashboard, cli]
 tags: [mcp, troubleshooting, oauth, secrets]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew 0.16.0 or later (0.16.1 for OAuth sign-in on KAS)
   - At least one MCP server of your own in Customize > MCP Servers
 ---
 
-**Problem.** You added an MCP server and its row says Error, or a chat will not start, or the agent simply has none of the server's tools. "Error" alone does not say whether the program is missing, a key is missing, the server crashed or it is only slow. Each of those has a different fix, and guessing costs an afternoon.
+**Problem.** You added an MCP server and its row says Error, or a chat will not start, or the agent has none of the server's tools. "Error" alone does not say whether the program is missing, a key is missing, the server crashed or it is only slow. Each of those has a different fix, and guessing costs an afternoon.
 
 Kiro Crew checks a server in a fixed order before it calls it healthy, and it stops at the first check that fails. This recipe shows that order, what you see at each stop, and the one thing to fix. For how MCP servers fit in with the rest, read [How it fits together](../concepts/how-it-fits.md).
 
@@ -55,7 +55,7 @@ The hint appears for four shapes of error:
 | A missing environment variable, such as `Missing required environment variable: GITHUB_TOKEN` | The server needs an environment variable it does not have. Add it to this server's env, then test it again. |
 | `timeout` | The server did not answer in time. Check that it starts on this computer, then test it again. |
 
-Any other error gets no hint, never a guess. Read its `stderr:` line instead: that is the server's own reason, and servers print it last.
+Any other error gets no hint, because Kiro Crew never guesses here. Read its `stderr:` line instead: that is the server's own reason, and servers print it last.
 
 ### 2. Fix the one thing
 
@@ -77,7 +77,7 @@ When it still runs out, the error names each waiting server's place in the queue
 kirocrew config set agent.session_start_timeout_secs 300
 ```
 
-Far back behind a queue that did not move, time is not what held it. Take the servers this agent does not need off it instead.
+If the server was far back in a queue that did not move, more time does not help. Remove the servers this agent does not need from the agent instead.
 
 ### 4. Test it again
 

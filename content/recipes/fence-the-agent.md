@@ -6,14 +6,14 @@ difficulty: intermediate
 time: 20 min
 surfaces: [dashboard, cli]
 tags: [security, sandbox, governance, deny-rules, config]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew 0.13.0 or later
   - Linux or macOS for the read-only folders. The pending-edit review applies to a Linux host with the sandbox.
 ---
 
-**Problem.** The agent runs with write access to far more of your disk than it needs. A mounted Windows drive, a folder of finished work or a shared archive is somewhere you want it to read and never change. At the same time, a settings file that confines the agent should not be something a stray script can quietly rewrite. This recipe covers the knobs 0.13.0 gives you for both, plus two switches that decide how firm the command deny rules and the write guard are.
+**Problem.** The agent runs with write access to far more of your disk than it needs. It should be able to read a mounted Windows drive, a folder of finished work or a shared archive, and never change them. You also do not want a stray script to rewrite the settings file that confines the agent without you noticing. This recipe covers the settings 0.13.0 gives you for both, plus two switches that decide how strict the command deny rules and the write guard are.
 
 For how the layers fit together, read [How Kiro Crew keeps you safe](../concepts/security.md) first. This page only sets values.
 
@@ -47,7 +47,7 @@ Some entries are skipped, each with a SECURITY warning in the log:
 
 Kiro Crew's own masks and seals go on top of your list and always win, so a read-only entry can never expose a hidden path. In the other direction, making the project directory, the Kiro Crew data home or the agent's own state directories read-only breaks the agent there. Leave those out.
 
-The fence only exists where Kiro Crew applies its own sandbox. It is not enforced when `agent.sandbox` is `off`, when a macOS spawn is delegated to kiro-cli's internal sandbox, or on Windows, which logs a SECURITY warning instead.
+The fence only exists where Kiro Crew applies its own sandbox. It is not enforced when `agent.sandbox` is `off` or on Windows, which logs a SECURITY warning instead.
 
 Try it below. Pick a folder, set the two lists, and see whether the agent may write there.
 
@@ -80,27 +80,29 @@ kirocrew config pending apply config.json <signature>
 kirocrew config pending discard config.json <signature>
 ```
 
-The first command lists each held file with what changed and prints the exact apply and discard lines, signature included. The signature names the version you were shown, so an edit made after you looked cannot ride your decision. Both commands refuse to run inside the agent sandbox. The agent cannot approve its own edits.
+The first command lists each held file with what changed and prints the exact apply and discard lines, signature included. The signature names the version you were shown, so your decision never covers an edit made after you looked. Both commands refuse to run inside the agent sandbox, so the agent cannot approve its own edits.
 
-This is why step 1 matters on a Linux host. If you edit `config.json` in a text editor instead of using `kirocrew config set` or the dashboard, your fence waits for your own approval too.
+The review also applies to the lists from step 1 on a Linux host. If you edit `config.json` in a text editor instead of using `kirocrew config set` or the dashboard, your fence waits for your own approval too.
 
 ### 3. Decide whether a deny rule can be overridden
 
-When the command deny list refuses a shell command in a dashboard chat you are driving, Kiro Crew shows a card instead of a plain refusal. You can allow the command once or for the session, or reject it.
+Since 0.17 every built-in deny rule ships off, and an off rule stops nothing. Turn on the ones you want in **Settings > Security > Denied Commands** first, or add your own patterns there. [Layer 2 of the security page](../concepts/security.md#what-is-always-refused) lists what is refused without any rule.
 
-`agent.deny_override` (shown as **Deny Rule Override Card**) turns that card on and off. It is on by default. Set it to `false` and every such refusal is final: no card, no wait for an answer. Overrides you granted earlier stop applying while it is off, and apply again if you turn it back on, until that session ends. It is read on each request, so no restart is needed.
+When a rule that is on matches a shell command in a dashboard chat you are driving, Kiro Crew shows a card instead of a plain refusal. You can allow the command once or for the session, or reject it. Two groups differ: rules held for you, such as `rm -rf` on an absolute path, offer **Allow once** only, and rules that guard credentials have no card and always refuse. In YOLO, most rules pass without a card.
+
+`agent.deny_override` (shown as **Deny Rule Override Card**) turns that card on and off. It is on by default. Set it to `false` and every such refusal is final, in YOLO too: no card, no wait for an answer. Overrides you granted earlier stop applying while it is off, and apply again if you turn it back on, until that session ends. It is read on each request, so no restart is needed.
 
 ```bash
 kirocrew config set agent.deny_override false
 ```
 
-Turn it off on a machine where nobody sits at the dashboard to judge a card, or where you want the deny list to mean exactly what it says.
+Turn it off on a machine where nobody sits at the dashboard to judge a card, or where you want the rules you turned on to apply without exceptions.
 
 ### 4. Keep the batch write guard on
 
 `hooks.batch_write_guard` (shown as **Batch write guard**) is on by default in 0.13.0. It refuses a write sent in the same parallel tool batch as a read, but only when the write quotes an id or value the agent has not seen yet. That catches a guessed commit sha or issue number written before the read that would have returned it. A write beside a read that quotes nothing unseen goes through.
 
-The guard is a discipline control, not a security control. The security floor runs first and is unchanged. `hooks.batch_write_guard_commands` (**Batch write guard commands**) is an empty list where you can add write-command prefixes the guard should treat as writes, such as `myctl apply`. It has no effect unless the guard is on.
+The guard catches careless writes and is not a security control. The security floor runs first and is unchanged. `hooks.batch_write_guard_commands` (**Batch write guard commands**) is an empty list where you can add write-command prefixes the guard should treat as writes, such as `myctl apply`. It has no effect unless the guard is on.
 
 You can still turn the guard off by setting `hooks.batch_write_guard` to `false` in `config.json`. The rest of this recipe assumes you leave it on.
 
@@ -122,7 +124,7 @@ The first write should fail with a read-only filesystem error on Linux. The seco
 
 **Problem:** You set `agent.sandbox_readonly_paths` and the agent can still write there.
 
-**Fix:** Check that the entry is an absolute path that exists, and that the session started after your change. Then check `agent.sandbox`. With it `off`, or on a macOS spawn delegated to kiro-cli's internal sandbox, the list is not enforced. Look in the log for a SECURITY warning that names the skipped entry.
+**Fix:** Check that the entry is an absolute path that exists, and that the session started after your change. Then check `agent.sandbox`. With it `off`, the list is not enforced. Look in the log for a SECURITY warning that names the skipped entry.
 
 **Problem:** The agent breaks after you made a large folder read-only.
 

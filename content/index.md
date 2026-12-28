@@ -32,46 +32,46 @@ paths:
 
 # Kiro Crew Cookbook
 
-A hands-on guide to running Kiro Crew for real work. Not reference docs — recipes.
+This is a hands-on guide to running Kiro Crew for real work. It is a set of recipes, not reference docs.
 
-Each recipe is one shape: **problem, steps, verify, gotchas.** You can read one and do the thing. You do not need to read them in order.
+Each recipe has the same shape: **problem, steps, verify, gotchas.** You can pick one and follow it. You do not need to read them in order.
 
 ## Pick your path
 
 - **New to Kiro:** [Install Kiro Crew step by step](./start/install.md), then [Your first hour](./start/first-hour.md).
 - **I use Kiro CLI or IDE:** [Bring your Kiro setup](./start/bring-your-kiro-setup.md).
-- **I want to share it:** [Shared Kiro Crew](./concepts/crew-for-teams.md) — one crew for the whole team.
+- **I want to share it:** [Shared Kiro Crew](./concepts/crew-for-teams.md), one crew for the whole team.
 - **Kiro Crew is running:** [Security](./concepts/security.md), [Bots](./concepts/bots.md), [the knowledge library](./concepts/knowledge-base.md).
 
 ## Get started
 
-1. **[Install Kiro Crew step by step](./start/install.md)** — every prerequisite, the installer, the gateway, keeping it running.
-2. **[Your first hour](./start/first-hour.md)** — install, open the dashboard, get one useful task done.
-3. **[Bring your Kiro setup](./start/bring-your-kiro-setup.md)** — steering, agents, skills, MCP servers and hooks from Kiro CLI or IDE.
-4. **[What's new in 0.16](./start/whats-new-0.16.md)** — Bot Soul, Do not disturb, the agent's browser and what else changed.
+1. **[Install Kiro Crew step by step](./start/install.md)**: every prerequisite, the installer, the gateway, keeping it running.
+2. **[Your first hour](./start/first-hour.md)**: install, open the dashboard, get one real task done.
+3. **[Bring your Kiro setup](./start/bring-your-kiro-setup.md)**: steering, agents, skills, MCP servers and hooks from Kiro CLI or IDE.
+4. **[What's new in 0.17](./start/whats-new-0.17.md)**: changed safety defaults, Kiro Agent without kiro-cli, Computer Use on Linux and what else changed.
 
 ## Concepts
 
-- **[What Kiro Crew actually is](./concepts/what-kirocrew-is.md)** — the mental model. Gateway, session, agent, memory, in one picture.
-- **[How Kiro Crew keeps you safe](./concepts/security.md)** — the checks every tool call passes before it runs.
-- **[Bots](./concepts/bots.md)** — agents with their own memory, workspace and job.
-- **[Conductor mode](./concepts/conductor-mode.md)** — a chat that hands each task to its own worker chat.
-- **[The knowledge library](./concepts/knowledge-base.md)** — let the agent search your docs and cite them.
+- **[What Kiro Crew actually is](./concepts/what-kirocrew-is.md)**: gateway, session, agent and memory in one picture.
+- **[How Kiro Crew keeps you safe](./concepts/security.md)**: the checks every tool call passes before it runs.
+- **[Bots](./concepts/bots.md)**: agents with their own memory, workspace and job.
+- **[Conductor mode](./concepts/conductor-mode.md)**: a chat that hands each task to its own worker chat.
+- **[The knowledge library](./concepts/knowledge-base.md)**: let the agent search your docs and cite them.
 
 ## Recipes
 
-1. **[Make it remember](./recipes/make-it-remember.md)** — memory and lessons, done right. What to teach it, what to keep out.
-2. **[Teach it a skill](./recipes/teach-it-a-skill.md)** — a project-local skill, from a real case.
-3. **[Schedule real work](./recipes/schedule-real-work.md)** — a cron job you would actually keep.
-4. **[Answer from anywhere](./recipes/answer-from-anywhere.md)** — reply to a waiting session from the sidebar or your own chat app.
-5. **[Fence the agent](./recipes/fence-the-agent.md)** — read-only folders and config edits that wait for your review.
-6. **[Trace every agent turn](./recipes/trace-agent-turns.md)** — send turn traces to Langfuse or any OTLP collector.
-7. **[Slack code channels](./recipes/slack-code-channels.md)** — one Slack channel per coding task, each in its own worktree.
-8. **[When it goes wrong](./recipes/when-it-goes-wrong.md)** — loops, blocked tools, drift, recovery.
+1. **[Make it remember](./recipes/make-it-remember.md)**: memory and lessons, what to teach it and what to keep out.
+2. **[Teach it a skill](./recipes/teach-it-a-skill.md)**: a project-local skill, from a real case.
+3. **[Schedule real work](./recipes/schedule-real-work.md)**: a cron job you would keep.
+4. **[Answer from anywhere](./recipes/answer-from-anywhere.md)**: reply to a waiting session from the sidebar or your own chat app.
+5. **[Fence the agent](./recipes/fence-the-agent.md)**: read-only folders and config edits that wait for your review.
+6. **[Trace every agent turn](./recipes/trace-agent-turns.md)**: send turn traces to Langfuse or any OTLP collector.
+7. **[Slack code channels](./recipes/slack-code-channels.md)**: one Slack channel per coding task, each in its own worktree.
+8. **[When it goes wrong](./recipes/when-it-goes-wrong.md)**: loops, blocked tools, drift, recovery.
 
 ## Who this is for
 
-Engineers who are new to Kiro Crew. If you already use Kiro CLI or Kiro IDE, the guide skips "what is an agent" and gets to the parts that trip people up. If you have never used a Kiro product, start with the install page: it assumes nothing.
+Engineers who are new to Kiro Crew. If you already use Kiro CLI or Kiro IDE, the guide skips "what is an agent" and gets to the parts that cause problems. If you have never used a Kiro product, start with the install page: it assumes nothing.
 
 ---
 

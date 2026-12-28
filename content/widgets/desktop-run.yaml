@@ -1,0 +1,104 @@
+# One desktop task, call by call: the agent adds an entry in a small to-do app.
+# The Tasks app, its window and its entries are example data. The calls, the reply
+# sentences and the rules follow Kiro Crew 0.17.0:
+#   tools:     computer_use/types_tools.py (names), validation_parts/computer_use_schemas.py (arguments)
+#   tree:      computer_use/render.py (_render_record), snapshot_linux.py (role names)
+#   replies:   computer_use/tools.py (ACTION_RESULT_HEADER, REFUSAL_READ_AGAIN, REFUSAL_STATE_HEADER),
+#              computer_use/linux_driver_texts.py, computer_use/effect.py
+#   drift:     computer_use/service.py (_drifted), render.py (fingerprint), types.py (ERR_INDEX_DRIFT)
+#   expiry:    computer_use/types.py (SNAPSHOT_TTL_SECS = 90, ERR_STALE_STATE)
+#   Wayland:   computer_use/linux_driver_keys.py (press_key), linux_driver_texts.py (_ERR_NO_RAW_INPUT),
+#              types.py (NO_CAPTURE_ROUTE_NOTE)
+#   approvals: hook_runtime/gate_tiers.py. Trust runs every call past the safety floor. In Normal
+#              an MCP call asks, computer_get_state included, unless the engine marks it as a read.
+# The steps are worked out in build/preview/widgets/desktop_run.py.
+
+title: "How does the agent add one task in a desktop app?"
+task: "Add \"Call the plumber\" to my Tasks app"
+app: "Tasks"
+process: "tasks"
+entry: "Call the plumber"
+items: ["Water the plants", "Pay the rent"]
+banner: "Reminder: bins go out tonight"
+
+approvals:
+  - id: normal
+    label: "Normal"
+    note: "Normal mode: this call waits on a card until you allow it."
+  - id: trust
+    label: "Trust"
+    note: "Trust mode: this call runs without a card. The checks inside Computer Use still apply."
+
+desktops:
+  - id: x11
+    label: "Linux, X11"
+    note: "The agent gets a screenshot and can press keys."
+  - id: wayland
+    label: "Linux, Wayland"
+    note: "Controls only. No screenshot, no key presses, no clicks at a point."
+
+events:
+  - id: calm
+    label: "Nothing"
+    note: "The window stays as the agent last saw it."
+  - id: banner
+    label: "A banner appears"
+    note: "Just before the agent fills in the name, a reminder pushes every number down by two."
+  - id: wait
+    label: "Two minutes pass"
+    note: "The agent's reading of the window is good for 90 seconds. A card you answer late uses that up."
+
+labels:
+  approval: "Approval mode"
+  desktop: "Desktop"
+  event: "What happens in between"
+  unread: "Not read yet. Numbers appear when the agent reads the window."
+  read: "Numbers from the agent's last reading. Click one to see its line."
+  call: "Call"
+  reply: "Reply, shortened"
+  line: "Line in the reply"
+  use: "A call that uses it"
+
+outcomes:
+  read: "Read"
+  done: "Done"
+  refused: "Refused"
+
+steps:
+  look:
+    title: "Read the window"
+    note: "The reply lists the window's controls, each with a number. The agent acts on those numbers."
+  open:
+    title: "Press New task"
+    note: "The press goes through the app's accessibility layer, so your pointer stays where it is. The reply has the new window: number 2 was the search box and is now the name field."
+  fill:
+    title: "Fill in the name"
+    note: "computer_set_value writes the whole field and sends no keys. The field was read back, so the Effect line says confirmed."
+  fill_drift:
+    title: "Fill in the name"
+    note: "Number 2 is now the Dismiss button. The check compares role and name before it acts, so nothing was sent."
+  fill_stale:
+    title: "Fill in the name"
+    note: "The reading is older than 90 seconds, so nothing was sent. The refusal brings the window as it is now."
+  refill:
+    title: "Fill in the name again"
+    note: "The refusal carried a fresh reading, so the agent finds the name field in it and goes on without another look."
+  enter:
+    title: "Press Return"
+    note: "On X11 a key press moves your keyboard focus into the app. Nothing reads a key press back, so the agent has to look for the change in the list."
+  enter_refused:
+    title: "Press Return"
+    note: "Kiro Crew sends no keys on a Wayland desktop. The agent should not retry this; it uses a control instead."
+  add:
+    title: "Press Add"
+    note: "The same result through a numbered control, which works on Wayland."
+  check:
+    title: "Check the result"
+    note: "The new entry is in the list. That line is the proof, not the earlier call returning without an error."
+
+verdict:
+  none: "The task is added in {calls} calls. {cards}"
+  one: "The task is added in {calls} calls, with 1 refused before anything was sent. {cards}"
+  many: "The task is added in {calls} calls, with {refused} refused before anything was sent. {cards}"
+  cards_normal: "You answer {calls} cards."
+  cards_trust: "You see no cards."

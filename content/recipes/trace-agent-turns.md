@@ -6,14 +6,14 @@ difficulty: intermediate
 time: 15 min
 surfaces: [dashboard, cli]
 tags: [observability, telemetry, traces, opentelemetry, langfuse]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew 0.13.0 or later
   - For export only, a collector that accepts OTLP over HTTP
 ---
 
-**Problem.** An agent turn took four minutes and you do not know where the time went. It might be the model, a slow tool, an approval nobody answered, or a compaction. Logs do not show the shape of a turn. A trace does: one record per turn, with a span for each model call and each tool call, laid out in time.
+**Problem.** An agent turn took four minutes and you do not know where the time went. It might be the model, a slow tool, an approval nobody answered, or a compaction. Logs do not show how a turn was spent. A trace does, because it is one record per turn, with a span for each model call and each tool call, laid out in time.
 
 Kiro Crew 0.13.0 can write those traces. They are off by default, they stay on your machine until you name a collector, and they do not hold your text.
 
@@ -62,7 +62,7 @@ Start a chat, run a task, anything that makes the agent take a turn. Spans are w
 kirocrew trace show <key>
 ```
 
-`<key>` can be a turn id, a session key or id, an ACP session id or a trace id. The command prints the most recent trace holding that key as an indented tree. You get a time bar per span, the sub-agents, and a line for each stretch where nothing under a parent was running. Those gaps are usually the answer to "where did the time go".
+Since 0.17.0 `kirocrew trace list` prints the recent traces, newest first, so you can pick a key from there. `<key>` can be a turn id, a session key or id, an ACP session id or a trace id. The command prints the most recent trace holding that key as an indented tree. You get a time bar per span, the sub-agents, and a line for each stretch where nothing under a parent was running. Those gaps are usually the answer to "where did the time go".
 
 The command only reads the local files. It needs no running gateway and no OpenTelemetry SDK. It shows span names, timing and the error type, nothing else.
 
@@ -79,7 +79,7 @@ Local files are enough for step 3. To see traces in Langfuse, CloudWatch or anot
 kirocrew config set telemetry.traces_otlp_endpoint https://cloud.langfuse.com/api/public/otel/v1/traces
 ```
 
-The endpoint is only read while `telemetry.traces_enabled` is on. Some rules to know:
+The endpoint is only read while `telemetry.traces_enabled` is on. These rules apply to it:
 
 - It must be `https://`, unless the host is loopback (a collector on the same machine).
 - It cannot carry `user:password`, a query string or a fragment. A credential goes in a header, see below.
@@ -107,11 +107,11 @@ For an AWS X-Ray endpoint such as `https://xray.us-east-1.amazonaws.com/v1/trace
 
 1. Run a turn.
 2. Run `kirocrew trace show <session key>` and check you get a tree back.
-3. Open your collector. The turn should appear in the collector. In Langfuse, the model call shows up as a generation with its usage.
+3. Open your collector. The turn should appear there. In Langfuse, the model call shows up as a generation with its usage.
 
 ## Two related settings
 
-**`kirocrew models`** lists the model names that `--model` accepts and marks the default with `*`. Add `--json` for a script, or pass a name to check it: `kirocrew models claude-sonnet` exits 1 with the closest match if the name is not valid. Handy when a trace shows a model you did not expect.
+**`kirocrew models`** lists the model names that `--model` accepts and marks the default with `*`. Add `--json` for a script, or pass a name to check it: `kirocrew models claude-sonnet` exits 1 with the closest match if the name is not valid. Use it when a trace shows a model you did not expect.
 
 **`telemetry.plan_alert_pcts`** sends one notification per plan period when your plan's credits cross each percentage you list. There is no settings page for it yet:
 

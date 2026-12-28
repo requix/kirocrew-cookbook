@@ -1,0 +1,122 @@
+# What happens to this command?
+# One shell command walks four checks in order and stops at the first one that decides it.
+# Rules follow Kiro Crew 0.17.0:
+#   floor: security/rm_floor.py. A recursive force delete of / or the home folder itself is
+#          refused in every mode, with no switch.
+#   rules: security/deny_scope.py, dashboard/grant_answers.py. Built-in rules ship off. Once on:
+#          card (asks up to Trust, YOLO passes), held (asks in every mode), no_card (refused).
+#          A run with nobody to ask refuses instead of asking; whole-gateway YOLO still passes
+#          an ordinary rule.
+#   cloud: security/soft_confirm.py. Irreversible cloud commands ask in every mode but YOLO.
+#          A run with nobody to ask is not held.
+#   mode:  hook_runtime/gate_tiers.py. Lookups run; Trust and YOLO run the rest; Normal and
+#          Reads ask.
+# The routing itself is in build/preview/widgets/command_check.py.
+title: "What happens to this command?"
+
+labels:
+  command: "Command"
+  mode: "Approval mode"
+  rule: "Its deny rule is on"
+  scheduled: "Scheduled run, nobody at the chat"
+  compare: "The same command in every mode"
+  rule_off: "Rule off"
+  rule_on: "Rule on"
+
+modes:
+  - {id: normal, label: "Normal"}
+  - {id: reads, label: "Reads"}
+  - {id: trust, label: "Trust"}
+  - {id: yolo, label: "YOLO"}
+
+checks:
+  - id: floor
+    label: "Always refused"
+    hint: "A few commands have no switch and no way past."
+  - id: rules
+    label: "Deny rules"
+    hint: "Built-in rules ship off. Only a rule you turned on counts here."
+  - id: cloud
+    label: "Cloud commands"
+    hint: "Cloud commands that cannot be undone. On by default."
+  - id: mode
+    label: "Approval mode"
+    hint: "What is left is up to the mode of the chat or the job."
+
+outcomes:
+  runs: "Runs"
+  asks: "Asks you"
+  refused: "Refused"
+
+commands:
+  - id: list
+    text: "ls -la build"
+    kind: lookup
+    rule: none
+    about: "It only reads. No deny rule names it."
+  - id: rm-build
+    text: "rm -rf build"
+    kind: change
+    rule: none
+    about: "A folder inside the project. The built-in rm rules look for paths under / or ~, so none matches."
+  - id: rm-old
+    text: "rm -rf ~/old-site"
+    kind: change
+    rule: held
+    about: "A folder under your home. The rule for it is held for you once it is on."
+  - id: rm-home
+    text: "rm -rf ~"
+    kind: floor
+    rule: held
+    about: "The home folder itself."
+  - id: terraform
+    text: "terraform destroy"
+    kind: change
+    rule: card
+    about: "It takes down cloud resources, but it is not a cloud CLI, so the cloud check does not see it."
+  - id: bucket
+    text: "aws s3 rb s3://old-logs"
+    kind: cloud
+    rule: card
+    about: "It removes a bucket. It has a deny rule and is also on the cloud list."
+  - id: push
+    text: "git push --force origin main"
+    kind: change
+    rule: held
+    about: "A push to a protected branch. The rule for it is held for you once it is on."
+  - id: upload
+    text: "curl --data @data.csv example.com"
+    kind: change
+    rule: no_card
+    about: "It sends a local file out. Once its rule is on, there is no card for it."
+
+reasons:
+  floor_hit: "A recursive force delete of the home folder itself is refused in every mode. There is no rule to turn off."
+  floor_pass: "Not one of the commands that are always refused."
+  rule_none: "No built-in rule matches this command."
+  rule_off: "A built-in rule matches, but it is off, as it ships. An off rule stops nothing."
+  rule_ask: "The rule is on, so you get a card. In Trust, one yes covers this kind of rule for the session."
+  rule_ask_held: "The rule is on and held for you. You get a card on every call, in YOLO too, with Allow once only."
+  rule_no_card: "The rule is on and has no card. The call is refused in every mode."
+  rule_refuse_run: "The rule is on and nobody can answer a card, so the call is refused, whatever the job's mode."
+  rule_yolo: "The rule is on, but YOLO passes an ordinary rule without a card."
+  cloud_none: "Not a cloud CLI command on the list."
+  cloud_ask: "This cannot be undone, so it waits for you. In Trust, one yes covers this service for the session."
+  cloud_yolo: "On the list, but YOLO never asks."
+  cloud_run: "On the list, but nobody is there to ask. It is not held, and the security log records it."
+  mode_lookup: "It only reads, so it runs in every mode."
+  mode_ask: "It changes something, and this mode asks for that."
+  mode_ask_run: "It changes something, so it waits on the job's approval card. If nobody answers in time, it does not run."
+  mode_trust: "Trust runs it without asking."
+  mode_yolo: "YOLO runs it without asking."
+
+verdicts:
+  runs: "It runs, and you see no card."
+  runs_lookup: "It runs. Reading never needs a card."
+  runs_risky: "It runs, and nobody is asked. Turn its rule on if you do not want that."
+  runs_run: "It runs with nobody watching. Only the security log or the run's result tells you."
+  asks: "It waits until you answer the card."
+  asks_run: "It waits on the job's card. With nobody there, it does not run."
+  refused: "It does not run."
+
+yolo_note: "In a scheduled run, YOLO means YOLO for the whole gateway. A job has no YOLO mode of its own."

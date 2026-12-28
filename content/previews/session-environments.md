@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 10 min
 surfaces: [dashboard]
 tags: [session-environments, remote, coder, sprites, boxd, preview]
-updated: 2026-11-08
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew 0.12.0 or later
@@ -14,13 +14,13 @@ prerequisites:
   - An account with Coder, Fly.io Sprites or boxd
 ---
 
-A session normally works on the machine that runs the gateway. That is fine for a laptop project. It gets awkward when the code, the build tools and the credentials live in a cloud development environment, because you end up copying files back and forth or running the gateway inside the workspace.
+A session normally works on the machine that runs the gateway. For a project on your laptop, that is enough. When the code, the build tools and the credentials live in a cloud development environment, you end up copying files back and forth or running the gateway inside the workspace.
 
 Session Environments, a preview in 0.12.0, lets a chat session use a remote workspace as its environment. You pick the workspace in the composer, and the session's files, git state and shell come from that workspace.
 
 ## Turn it on
 
-Session Environments is a Feature Preview, so it is off by default. Two things have to be true:
+Session Environments is a Feature Preview, so it is off by default. You need both of these steps:
 
 1. Turn it on under **Settings > Developer > Feature Previews**.
 2. Start the gateway with `KIROCREW_DEV_MODE` set. Without it, the developer-only features stay off, even if the preview toggle is on.
@@ -33,7 +33,7 @@ Open **Settings > Session Environments** and connect a provider. Three are suppo
 - Fly.io Sprites
 - boxd
 
-Each connected workspace becomes something you can pick as an environment.
+After that, you can pick each connected workspace as an environment.
 
 ## What changes in the chat
 

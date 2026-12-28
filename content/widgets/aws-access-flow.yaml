@@ -11,7 +11,7 @@ steps:
   - id: blocked
     label: Sandbox blocks
     short: No ~/.aws
-    detail: The sandbox hides ~/.aws, so the command finds no credentials and fails.
+    detail: On the strict sandbox tier ~/.aws is hidden, so the command finds no credentials and fails. On the standard tier your own setup works and no card is needed.
   - id: asks
     label: Agent asks
     short: aws_access tool
@@ -30,4 +30,4 @@ start:
 
 notes:
   - Not for scheduled runs, governed hosts, or Windows.
-  - Three deny rules block credential export commands.
+  - The deny rules for credential export commands ship off since 0.17. Turn them on under Settings > Security > Denied Commands.

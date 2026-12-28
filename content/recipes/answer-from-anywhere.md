@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 15 min
 surfaces: [dashboard]
 tags: [notifications, approvals, slack, telegram, discord, webex, feishu, sidebar]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew 0.13.0 or later
@@ -43,7 +43,7 @@ Go to **Settings > Notifications** and open **Sources**. Each row is a notificat
 
 Under a row you see **Deliver to** and a checkbox for each chat app. The row offers only apps that are connected right now. If you pick an app that later disconnects, it stays checked and is marked unavailable, so your choice is not lost.
 
-The supported apps are Slack, Discord, Telegram, Webex, WeCom and Feishu. Tick the ones you want for that source. The note arrives in your own DM with the bot, not in a channel. Kiro Crew only sends it when it can tell which single person owns that DM.
+The supported apps are Slack, Discord, Telegram, Webex and Feishu. Tick the ones you want for that source. The note arrives in your own DM with the bot, not in a channel. Kiro Crew only sends it when it can tell which single person owns that DM.
 
 Once at least one app is ticked, a priority menu appears. Its options are:
 
@@ -86,7 +86,7 @@ How you answer depends on the app:
 
 A single-choice question card gets one button per option in Slack. On Telegram, Discord and Webex you reply with the number of the option.
 
-Only you can answer. The sender has to be the owner of that DM, and a reply from anyone else changes nothing. If the request was already answered or has expired, the bot says so.
+Only you can answer. The sender has to be the owner of that DM, and a reply from anyone else changes nothing. On Discord, if `discord.allowed_user_ids` lists more than one person, set `discord.owner_id` to your own user ID (0.17+) and keep that ID in the allowed list too. Without it, Kiro Crew cannot tell who the owner is. If the request was already answered or has expired, the bot says so.
 
 If you do not see buttons in Slack, answer from the dashboard and check the app's connection in step 2.
 

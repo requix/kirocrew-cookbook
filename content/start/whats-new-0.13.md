@@ -6,13 +6,13 @@ difficulty: beginner
 time: 6 min
 surfaces: [dashboard, cli]
 tags: [release, upgrade, whats-new]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew 0.13.0 or later
 ---
 
-**Problem.** You upgraded to 0.13 and some settings moved, some defaults changed, and a few things you used to turn on are just there. You want to know which ones matter for you.
+**Problem.** You upgraded to 0.13 and some settings moved, some defaults changed, and a few things you used to turn on no longer need a switch. You want to know which of these changes affect you.
 
 Scan the list below and follow the links for the parts you use. The full list is in the release notes, which now live under **Settings > About**.
 
@@ -26,16 +26,16 @@ The conductor now plans from the goal, tests the plan before it starts, and chec
 See [Conductor mode: a chat that runs a crew](../concepts/conductor-mode.md).
 
 ### Answer from anywhere
-A session that waits on you no longer needs a trip into the chat. Rest the pointer on it in the sidebar, or press the right arrow key, and a card opens with its recap, every approval and question in full, and a quick reply box. **Settings > Chat > Sessions > Quick Reply Card on Hover** turns the hover behavior off.
+You can answer a session that waits on you without opening its chat. Rest the pointer on it in the sidebar, or press the right arrow key, and a card opens with its recap, every approval and question in full, and a quick reply box. **Settings > Chat > Sessions > Quick Reply Card on Hover** turns the hover behavior off.
 
 Under **Settings > Notifications > Sources**, each source row also gains Deliver to, which sends its notes to your own Slack, Discord, Telegram, Webex or Feishu DM while that channel is connected. Only critical notes go by default, unless you lower the floor.
 
 See the [answer from anywhere recipe](../recipes/answer-from-anywhere.md).
 
-### Updates you can see coming
+### Upcoming updates
 When a newer version is announced, **Settings > About** shows an Upcoming update block with its version, expected date and highlights. About also holds the release notes that used to have their own Releases page. In the desktop app it adds Restart gateway, which restarts the local gateway without updating.
 
-### Chat that works your way
+### Chat shortcuts and settings
 - Cmd+Shift+T (Ctrl+Shift+T, or Alt+Shift+T in a browser tab) reopens the session you closed last.
 - `/fork <prompt>` continues in a copy of the conversation. A reply's More menu adds Fork with another model.
 - **Settings > Chat > Composer > Optimize Before Sending** rewrites your message on Send and leaves it for you to check.
@@ -89,7 +89,7 @@ To turn it off, use any one of these:
 
 ## Previews
 
-These are behind **Settings > Developer > Feature Previews**. Turn one on when you want to try it, and expect rough edges. For how previews work, see [Previews](../previews/index.md).
+These are behind **Settings > Developer > Feature Previews**. Turn one on when you want to try it, and expect some unfinished parts. For how previews work, see [Previews](../previews/index.md).
 
 - **Kiro Cloud Sessions.** A KAS chat runs in its own cloud sandbox. This one also needs `KIROCREW_DEV_MODE`, and its profiles live under **Settings > Session Environments**.
 - **Agent Harness for worker chats.** A main chat starts each worker chat on another harness such as Claude or Codex.

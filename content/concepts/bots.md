@@ -6,16 +6,16 @@ difficulty: intermediate
 time: 15 min
 surfaces: [dashboard, cli]
 tags: [bots, crewmates, memory, routing, agents]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: true
 prerequisites:
   - Kiro Crew running (see Your first hour)
   - You have used the default agent for real work
 ---
 
-The default agent carries everything you teach it in one shared memory, works in your default workspace, and runs one standing conversation. That works until two jobs start fighting over it. You tell it your incident runbook and later its notes about a side project leak into an on-call answer. You want a build watcher that wakes on its own schedule without cluttering your main chat. You want one assistant that only reasons about Terraform and never about the frontend.
+The default agent carries everything you teach it in one shared memory, works in your default workspace, and runs one standing conversation. That works until you give it two different jobs. You tell it your incident runbook, and later its notes about a side project leak into an on-call answer. Or you want a build watcher that wakes on its own schedule and does not fill your main chat, or an assistant that only reasons about Terraform and never about the frontend.
 
-A bot is a named assistant with its own memory store, so what it learns stays with it. The codebase still calls this object a **mate**, a **crew member**, or a **crewmate** in places — the code also says `crews`, and the routing tools say `member`. The dashboard and the product call them **Bots**. They are one entry in the `agents` map of `~/.kiro/crew/config.json`.
+A bot is a named assistant with its own memory store, so what it learns stays with it. The codebase still calls this object a **mate**, a **crew member**, or a **crewmate** in places. The code also says `crews`, and the routing tools say `member`. The dashboard and the product call them **Bots**. Each bot is one entry in the `agents` map of `~/.kiro/crew/config.json`.
 
 ## What a bot is made of
 
@@ -62,17 +62,17 @@ Settings > Display > Bots > **Bot status mark** sets how a Bot's face shows its 
 
 ### Conversation starters
 
-The owner can set up to four **Conversation starters** in a Bot's Profile settings. The Bot's empty chat shows them as buttons that send that prompt as the first message. Use them to give new users a quick way in without having to know what to ask.
+The owner can set up to four **Conversation starters** in a Bot's Profile settings. The Bot's empty chat shows them as buttons that send that prompt as the first message. They help new users who do not know what to ask yet.
 
 ## The conductor/worker split
 
-A bot's chat runs on its **conductor** — a special agent that only plans and dispatches. It never does the heavy work itself. When you ask a bot to review code, research something, or fix a bug, the conductor hands that task to a **worker** session. Workers appear in the sidebar, so you can see what is running and take over if you need to.
+A bot's chat runs on its **conductor**, a special agent that only plans and dispatches. It never does the heavy work itself. When you ask a bot to review code, research something, or fix a bug, the conductor hands that task to a **worker** session. Workers appear in the sidebar, so you can see what is running and take over if you need to.
 
 This split matters for three reasons:
 
 1. **The bot stays responsive.** While a worker spends twenty minutes on a code review, you can still talk to the conductor and ask questions or redirect.
-2. **Parallel work is natural.** The conductor can spin up several workers at once — one per task — and bring results back to one thread.
-3. **Context stays clean.** The conductor carries your conversation and your direction. Workers carry the task context. They do not mix.
+2. **Parallel work is natural.** The conductor can start several workers at once, one per task, and bring results back to one thread.
+3. **Context stays clean.** The conductor holds your conversation and your direction, and the workers hold the task context, so the two do not mix.
 
 The conductor has no `spawn_run` or subagent tools. It hands work to worker sessions using `session_create` and `session_send`, then reads results with `session_read_message`. That is the only delegation path a bot has.
 
@@ -84,11 +84,11 @@ A bot's sessions are listed on its own **Sessions** tab. To also show them in yo
 
 ## How work reaches a bot
 
-There are four ways, and they are not interchangeable.
+There are five ways, and they are not interchangeable.
 
-**Its own chat.** Opening a bot on the Bots page opens one durable, pinned thread — the same thread every time, with its history, surviving gateway restarts. This is the point of a bot over an ordinary session: the context you built with it is where you left it. The Bots page is the main home for these threads, and the bot's sessions show in your Sessions list only if you turn that on (see the conductor/worker split above).
+**Its own chat.** Opening a bot on the Bots page opens one durable, pinned thread. It is the same thread every time, with its history, and it survives gateway restarts. This is the main reason to use a bot over an ordinary session, because the context you built with it is still there when you come back. The Bots page is the main home for these threads, and the bot's sessions show in your Sessions list only if you turn that on (see the conductor/worker split above). Since 0.17, starred Bots stay at the top of the roster; drag them, or press Alt+Arrow Up and Alt+Arrow Down, to order them.
 
-**Routing by triggers.** An orchestrating agent reads the roster and decides where a task belongs. Triggers are comma-separated phrases; a phrase scores as the fraction of its own words present in the task text, and a bot scores as its best phrase. Anything below a 0.7 overlap is not a match. A phrase prefixed with `!` is a negative — if all its words appear, that bot is excluded. A phrase prefixed with `=` must match case exactly (`=Excel` fires on "Excel", not "excel").
+**Routing by triggers.** An orchestrating agent reads the roster and decides where a task belongs. Triggers are comma-separated phrases; a phrase scores as the fraction of its own words present in the task text, and a bot scores as its best phrase. Anything below a 0.7 overlap is not a match. A phrase prefixed with `!` is a negative: if all its words appear, that bot is excluded. A phrase prefixed with `=` must match case exactly (`=Excel` fires on "Excel", not "excel").
 
 **A parent agent spawning a run.** Delegation only moves work onto a bot's memory and template when you pass `crew=`:
 
@@ -97,9 +97,11 @@ spawn_run(crew="oncall")      # runs on oncall's memory store + template
 spawn_run(agent="oncall")     # runs oncall's TEMPLATE on the CALLER's memory
 ```
 
-This distinction bites people. `agent=` names an installed template and nothing else; from a default-crew orchestrator it runs on the default store, which is how one bot's work ends up in another's notes. `crew=` is the only argument that selects the memory store.
+The two are easy to mix up. `agent=` names an installed template and nothing else; from a default-crew orchestrator it runs on the default store, which is how one bot's work ends up in another's notes. `crew=` is the only argument that selects the memory store.
 
 **Cron jobs owned by a bot.** A scheduled job can be bound to a bot so it runs on that bot's memory. Bind it with `member_id` when you create the cron.
+
+**Telegram.** Since 0.17, send `/bots` in a DM or forum topic and pick a Bot. That conversation then runs with the Bot's agent, workspace and memory. Only the owner can do this, and after a gateway restart you pick again.
 
 ## Memory isolation
 
@@ -112,59 +114,65 @@ Each bot reads and writes only its own store. What you teach one stays with it; 
 - If you delete a bot and later want its memory back, **Advanced settings** in the New bot dialog can take over the kept memory of the deleted bot.
 - **Summarize old messages at**, on the Profile card, sets the bot's own auto-compact threshold, so a long-running bot condenses its history on its own schedule.
 
-Routing records intent; it changes nothing until you spawn. When `route_crew` returns nothing in either `matches` or `unavailable`, no bot claims the task — handle it on the default crew rather than picking the least-bad row.
+Routing records intent; it changes nothing until you spawn. When `route_crew` returns nothing in either `matches` or `unavailable`, no bot claims the task. Handle it on the default crew and do not pick the closest row anyway.
 
 ## Goals, milestones and check-ins
 
-A bot's **Goals** tab holds what it works toward. This is agent-managed through cards you press.
+A bot's **Goals** tab holds what it works toward. The bot manages the tab through cards you press.
 
-- **Goals** — as many as you like, each one paragraph. A new goal starts as a conversation: the bot asks what matters, writes the goal down, and proposes it on a card (`set_goal`). Nothing is stored until you press it.
-- **Milestones** — key results that show how far the bot is from its goals. The bot works them out, links each to its goals, and proposes them on one card (`set_key_results`). After you confirm, it records readings itself with `key_result_progress`; a reading is a number or a short note.
-- **Check-ins** — four switches, each off by default:
-  - **Daily Goal Reminder** — the bot takes fresh readings, then carries on with its next task.
-  - **Weekly report** — on a weekday you pick.
-  - **Monthly review** — on a day of the month you pick; when the bot finds a goal or its key results no longer fit the work, it proposes new ones on a card.
-  - **Heartbeat** — the bot wakes every 30 minutes, 1 hour, 2 hours, or 4 hours (you pick) to move work forward on its own. It only writes in the chat when something needs your attention. Otherwise it works quietly and records what it did on its Dashboard tab.
+- **Goals**: as many as you like, each one paragraph. A new goal starts as a conversation: the bot asks what matters, writes the goal down, and proposes it on a card (`set_goal`). Nothing is stored until you press it.
+- **Milestones**: key results that show how far the bot is from its goals. The bot works them out, links each to its goals, and proposes them on one card (`set_key_results`). After you confirm, it records readings itself with `key_result_progress`; a reading is a number or a short note.
+- **Check-ins**: four switches, each off by default:
+  - **Daily Goal Reminder**: the bot takes fresh readings, then carries on with its next task.
+  - **Weekly report**: on a weekday you pick.
+  - **Monthly review**: on a day of the month you pick. When the bot finds a goal or its key results no longer fit the work, it proposes new ones on a card.
+  - **Heartbeat**: the bot wakes every 30 minutes, 1 hour, 2 hours, or 4 hours (you pick) to move work forward on its own. It only writes in the chat when something needs your attention. Otherwise it works quietly and records what it did on its Dashboard tab.
 
-Weekly reports and monthly reviews are saved under `Crewmates/<name>/Reports` in Artifacts. The goal record lives at `member-records/member-goals/<slug>.json`, apart from the bot's rules and with the same protection: nothing the bot runs can read or change that folder, so it only ever changes a goal through a card you press.
+Weekly reports and monthly reviews are saved under `Crewmates/<name>/Reports` in Artifacts. The goal record lives at `member-records/member-goals/<slug>.json`, apart from the bot's rules and with the same protection: nothing the bot runs can read or change that folder, so it changes a goal through a card you press.
+
+Since 0.17 you can make one exception. List `goal`, `key_results` or both in `agents.<name>.self_apply` in `config.json`, and the bot's own check-ins apply that change without a card to press first. The chat shows what changed, normally with **Undo**. A goal the bot adds still waits for you, and so does a change from any other turn. The list is empty by default, and the bot cannot edit it.
 
 ## The dashboard tab
 
-A bot can maintain its own **Dashboard tab** — a custom page that shows where its work stands without you opening any session transcript. The bot proposes a page once, after its milestones are confirmed, with `offer_dashboard_page`. You press the card; the bot writes the page.
+A bot can maintain its own **Dashboard tab**, a custom page that shows where its work stands without you opening any session transcript. The bot proposes a page once, after its milestones are confirmed, with `offer_dashboard_page`. You press the card; the bot writes the page.
 
 What goes on the dashboard:
 
-- What the bot is doing — every workstream it runs, every task inside each one
-- What it cost — credits per task, per workstream, over time
-- What came out — accepted, rejected, still in flight
-- What it needs from you — blocked tasks, open questions, and the lines the bot itself wants you to act on
+- What the bot is doing: every workstream it runs, every task inside each one
+- What it cost: credits per task, per workstream, over time
+- What came out: accepted, rejected, still running
+- What it needs from you: blocked tasks, open questions, and the lines the bot itself wants you to act on
 
-The bot updates this page using `dashboard_write` and `dashboard_save`. To keep a copy, use **Download as HTML** on the Dashboard tab. It saves the page as one file that opens offline. The **Refresh** button beside Download asks the Bot to update its page, and a line above the page says when the Bot last wrote a value. The chat stays focused on findings, handoffs, and questions that need your attention. When you want to inspect activities, the related sessions are available to review.
+The bot updates this page using `dashboard_write` and `dashboard_save`. To keep a copy, use **Download as HTML** on the Dashboard tab. It saves the page as one file that opens offline. The **Refresh** button beside Download asks the Bot to update its page, and a line above the page says when the Bot last wrote a value.
+
+Since 0.17 the tab marks fields that are out of date, 24 hours after the bot wrote them unless the field sets its own `stale_after_s`. Kiro Crew then starts a short turn in the bot's chat to rewrite them, at most one per bot every 30 minutes. Each turn uses credits. To stop these wakes for all bots, find `Dashboard: wake Bots with out-of-date fields` in `kirocrew cron list` and pass its id to `kirocrew cron pause`.
+
+The chat stays focused on findings, handoffs, and questions that need your attention. To check the work behind them, open the related sessions.
 
 ## Capability changes and how you approve them
 
-A bot cannot grant itself tools. In its own chat it can ask for a change, and each ask is a card with a button — nothing changes until you press it.
+A bot cannot grant itself tools. In its own chat it can ask for a change, and each ask is a card with a button. Nothing changes until you press it.
 
-- `request_capabilities` — add or remove tools, MCP servers or skills. The card says where each server comes from and exactly which of its tools would run without asking. Pressing it adds the server or skill to this bot's own settings only, not to your global MCP config.
-- `set_model` — a different model or reasoning effort.
-- `set_approval_mode` — a different approval mode for that chat.
+- `request_capabilities`: add or remove tools, MCP servers or skills. The card says where each server comes from and exactly which of its tools would run without asking. Pressing it adds the server or skill to this bot's own settings only, not to your global MCP config.
+- `set_model`: a different model or reasoning effort.
+- `set_approval_mode`: a different approval mode for that chat.
 
 Asking for tools this way is a preview, off by default per bot. While it is off, the bot asks you once, on a card marked **Preview**, whether it may ask at all. Turning that on only lets it ask; each tool still needs its own approval card.
 
 ## When a bot is the wrong tool
 
-A bot is a standing identity with its own memory and thread. That is overhead you do not want for one-off or stateless work.
+A bot is a standing identity with its own memory and thread, which is overhead you do not want for one-off or stateless work.
 
-| What you want | Reach for |
+| What you want | Use |
 |---|---|
-| A repeated action with no memory of its own | A cron job — `persistent_session=false`, `minimal_context=true` |
-| A reusable procedure | A skill — markdown on disk, no memory store, no roster row |
-| A one-off parallel fan-out | A subagent — `spawn_run(tasks=[...])`, disposable |
+| A repeated action with no memory of its own | A cron job with `persistent_session=false`, `minimal_context=true` |
+| A reusable procedure | A skill: markdown on disk, no memory store, no roster row |
+| A one-off parallel fan-out | A subagent: `spawn_run(tasks=[...])`, disposable |
 | Memory isolation and a standing thread | A bot |
 
 ## Steps: create a build watcher
 
-A bot that owns one repo, watches CI, and keeps its notes out of your main memory.
+This example bot owns one repo, watches CI, and keeps its notes out of your main memory.
 
 ### 1. Open the Bots page
 
@@ -172,7 +180,7 @@ In the dashboard, open **Bots** (the left-rail row under Sessions, route `/membe
 
 ### 2. Name it and open Advanced settings
 
-Enter a name — `build-watcher`. Press **Edit avatar** if you want a distinct face and color so its sessions are easy to spot. Then unfold **Advanced settings** to set the rest in the same card.
+Enter a name, here `build-watcher`. Press **Edit avatar** if you want a distinct face and color so its sessions are easy to spot. Then unfold **Advanced settings** to set the rest in the same card.
 
 ### 3. Pick its workspace and set triggers
 
@@ -186,7 +194,7 @@ Keep phrases specific. A single generic word like `build` will match loosely; a 
 
 ### 4. Create it from the CLI (optional)
 
-The whole thing is one command:
+You can also create the bot with one command:
 
 ```bash
 kirocrew agent create --name build-watcher --kiro-agent kirocrew --workspace default
@@ -216,7 +224,7 @@ Or open its own thread on the Bots page and talk to it directly.
 ## Verify
 
 - On the Bots page, `build-watcher` has its own row and opening it shows one standing thread, not a fresh chat each time.
-- Ask it something in its chat, then ask the default agent the same thing in a plain session. The default agent should not know what you told the bot — that confirms the stores are separate.
+- Ask it something in its chat, then ask the default agent the same thing in a plain session. The default agent should not know what you told the bot, which confirms the stores are separate.
 - `kirocrew agent list` shows `build-watcher` with its model pin (or `(inherit)`).
 - A delegated `crew="build-watcher"` run answers from what you told the bot, not from the default agent's notes.
 

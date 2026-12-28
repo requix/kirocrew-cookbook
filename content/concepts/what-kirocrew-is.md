@@ -1,41 +1,39 @@
 ---
 title: What Kiro Crew actually is
-description: The mental model in one page. Harness, agent config, gateway, and the five words behind the dashboard.
+description: Harness, agent config and gateway on one page, and the five words behind the dashboard.
 category: Concepts
 difficulty: beginner
 time: 5 min
 surfaces: [dashboard, cli]
 tags: [concepts, gateway, harness]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 ---
 
-You already know agents. You have used Kiro in your editor and on the CLI. So skip the pitch. Here is the one thing that matters:
-
-**Kiro Crew is not an agent. It is the layer around the agent.**
+You have used Kiro in your editor and on the CLI, so you already know agents. Kiro Crew is not another one: it is **the layer around the agent**.
 
 ## The three layers
 
-There are three things, stacked. People confuse them, and that is where the trouble starts.
+There are three layers, one on top of the other, and they are easy to confuse:
 
 | Layer | What it is | Example |
 |---|---|---|
-| The harness | The agent runtime. Runs the model, runs tools, holds one session. | `kiro-cli` |
+| The harness | The agent runtime. Runs the model, runs tools, holds one session. | Kiro Agent (KAS), or Claude Code |
 | The agent config | A JSON file that says how the agent behaves: prompt, tools, MCP servers. | `~/.kiro/agents/kirocrew.json` |
 | Kiro Crew | The gateway. One process that wraps the harness and adds everything it lacks. | the `kirocrew` gateway |
 
-`kiro-cli` on its own gives you one session in one terminal. That is it. No memory between sessions. No schedule. No second agent.
+A harness on its own gives you a session. It does not keep Kiro Crew's memory between sessions, run your schedules or answer you in Slack.
 
-Kiro Crew wraps that same harness and adds the missing parts:
+Kiro Crew wraps the harness and adds the missing parts:
 
-- **Many sessions at once** — dashboard tabs, chat channels, cron jobs, subagents.
-- **Memory** — it remembers across sessions. Preferences, projects, lessons.
-- **Schedules** — cron jobs that run work while you sleep.
-- **Subagents** — spin up helpers to do parts in parallel.
-- **Learning** — it turns your corrections into rules for later.
-- **A safety gate** — every tool call is checked before it runs.
+- **Many sessions at once**: dashboard tabs, chat channels, cron jobs, subagents.
+- **Memory**: it remembers your preferences, projects and lessons across sessions.
+- **Schedules**: cron jobs that run work while you sleep.
+- **Subagents**: helpers that do parts of the work in parallel.
+- **Learning**: it turns your corrections into rules for later.
+- **A safety gate**: every tool call is checked before it runs.
 
-The agent is the same. Kiro Crew is what makes it a system.
+The agent itself stays the same. Kiro Crew adds these parts around it.
 
 ## The picture
 
@@ -44,7 +42,7 @@ The agent is the same. Kiro Crew is what makes it a system.
 - box: Kiro Crew gateway
   note: One process. Memory, schedules, safety, tabs.
   accent: true
-- box: "`kiro-cli`, the harness"
+- box: Kiro Agent, the harness
   note: It runs the model and the tools.
   via: ACP, a JSON-RPC pipe
 - split:
@@ -53,26 +51,24 @@ The agent is the same. Kiro Crew is what makes it a system.
         note: bash, files, grep, MCP
 ```
 
-One line to remember: **the gateway talks to the harness; the harness talks to the model.**
+As you can see, **the gateway talks to the harness; the harness talks to the model.**
 
 ## Words you will see
 
-These five words are the whole vocabulary. Learn them and the dashboard stops being confusing.
+The dashboard is much less confusing once you know these five words:
 
-- **Gateway** — the Kiro Crew process. Everything runs through it.
-- **Session** — one conversation. A dashboard tab is a session. A cron run is a session.
-- **Agent** — a config that sets the behavior. `kirocrew` is the default one; it is just another config.
-- **Memory** — what carries between sessions. Not every session shares the same memory (see the memory recipe).
-- **Harness** — the runtime under the agent. By default that is Kiro Agent (KAS), run through `kiro-cli`.
+- **Gateway**: the Kiro Crew process. Everything runs through it.
+- **Session**: one conversation. A dashboard tab is a session, and so is a cron run.
+- **Agent**: a config that sets the behavior. `kirocrew` is the default one; it is just another config.
+- **Memory**: what carries over between sessions. Not every session shares the same memory (see the memory recipe).
+- **Harness**: the runtime under the agent. By default that is Kiro Agent (KAS), an engine Kiro Crew ships. You can pick another one, such as Claude Code or Codex, under **Settings > Agent Harness**.
 
 ## Why the gateway, not just the CLI
 
-Three reasons, plain:
+There are three reasons:
 
 1. **Work runs without you.** Cron jobs and subagents act with nobody typing.
-2. **It gets better over time.** Corrections become lessons. A later session starts smarter.
+2. **It gets better over time.** Your corrections become lessons, so a later session starts with them.
 3. **One safety line.** The gateway checks every tool call, and the agent cannot turn that check off.
 
-That is the model. Everything in the recipes is one of these five words doing its job.
-
-The rest of the vocabulary, from projects and steering to mates and apps, is on one diagram in [How the pieces fit](how-it-fits.md).
+Everything in the recipes builds on these five words. The rest of the vocabulary, from projects and steering to mates and apps, is on one diagram in [How the pieces fit](how-it-fits.md).

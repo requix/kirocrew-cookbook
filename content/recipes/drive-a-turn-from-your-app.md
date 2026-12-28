@@ -6,7 +6,7 @@ difficulty: advanced
 time: 20 min
 surfaces: [cli]
 tags: [api, headless, apps, approvals, automation]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew 0.16.0 or later
@@ -14,13 +14,13 @@ prerequisites:
   - A Bot the app's grant may run
 ---
 
-**Problem.** Your app sends a turn with `POST /v1/responses` and the request just hangs. It does not know whether the Bot is thinking, waiting for a tool approval, or stopped because you paused the app. Your app can't answer the approval itself, and it has no response id to cancel with until the turn ends. The conversation's event stream answers all of that, if you open it first and read it right.
+**Problem.** Your app sends a turn with `POST /v1/responses` and the request hangs. The app does not know whether the Bot is thinking, waiting for a tool approval, or stopped because you paused the app. Your app can't answer the approval itself, and it has no response id to cancel with until the turn ends. The conversation's event stream answers all of that, if you open it before you send the turn.
 
 This recipe walks one turn from a local app through the Crew API, event by event. For the routes in general, read [Headless mode and the Crew API](../concepts/headless-api.md).
 
 ## See one turn, event by event
 
-Three lanes: your app, Kiro Crew, and you as the owner. Time runs down. Solid arrows are HTTP calls, dashed arrows are events on the conversation's stream, numbered by their `seq`.
+The diagram has three lanes: your app, Kiro Crew, and you as the owner. Time runs from top to bottom. Solid arrows are HTTP calls, dashed arrows are events on the conversation's stream, numbered by their `seq`.
 
 ```widget turn-timeline
 ```
@@ -70,6 +70,8 @@ Idempotency-Key: 6b1f0c2e-build-summary
 
 `model` is the name of a Bot your grant may run. The request stays open until the turn ends. Add `"stream": true` if you want the reply text as it is written.
 
+For a long turn on 0.17, send `"background": true` instead. The request then answers `queued` at once with the `resp_` id, the turn runs on without the connection, and you read it with `GET /v1/responses/{response_id}`. It cannot be combined with `"stream": true`.
+
 The stream now sends `turn.started`. Its `response` field is the turn's `resp_` id. Keep it: you need it to cancel.
 
 A conversation runs one turn at a time. A second turn sent while the first runs gets `409 response_in_progress`.
@@ -84,7 +86,9 @@ POST /v1/crew/owner/approvals/{approval_id}/decision
 {"decision": "allow"}
 ```
 
-That route takes only the owner's credential. Once it is answered, the stream sends `approval.decided` with `state` set to `allowed` or `denied`. A deny refuses that one call and the turn goes on without it. Nobody answering is a decision too: after `agent.tool_approval_timeout_secs` (600 seconds unless set) the approval reads `expired` with reason `timeout`.
+That route takes only the owner's credential. Since 0.17 your page can also show `/embed?approval=<approval_id>` in a frame, if the page is served from the same machine. The frame is Kiro Crew's own page: the owner signs in and confirms an allow in small windows it opens, and your app never gets the credential.
+
+Once the approval is answered, the stream sends `approval.decided` with `state` set to `allowed` or `denied`. A deny refuses that one call and the turn goes on without it. If nobody answers, the approval reads `expired` with reason `timeout` after `agent.tool_approval_timeout_secs` (600 seconds unless set).
 
 ### 5. Cancel if the user gives up
 
@@ -106,7 +110,7 @@ GET /v1/conversations/{conversation_id}/items
 
 - **The app gets `403 grant_paused`.** You paused the app's grant. Its running turns stop as a revoke stops them, and its open event stream closes without a frame. The last events are still written. Every route but `GET /v1/crew/grant` refuses the app until you resume it. The message says not to retry on a timer, so show the user why the app stopped. After `POST /v1/crew/owner/grants/{grant_id}/resume`, reconnect with `Last-Event-ID` to read what was missed.
 - **The stream answers `410 resync_required`.** The cursor can't be continued from: it is past the newest event, or below events the stream lost or dropped. Read the current state and continue from the `latest_seq` the error gives.
-- **The app's connection dropped mid-turn.** The turn is stopped and answers `500`, and it is not kept. A retry with the same `Idempotency-Key` runs a new turn. Tool calls that ran before the stop are not undone.
+- **The app's connection dropped mid-turn.** Unless it was a background turn, the turn is stopped and answers `500`, and it is not kept. A retry with the same `Idempotency-Key` runs a new turn. Tool calls that ran before the stop are not undone.
 - **A retry got `409 idempotency_key_in_use`.** The first request with that key is still running. The error carries its `response_id` once the turn can be read; follow that turn instead of sending a new one.
 - **`404 model_not_found` on the turn.** The Bot is not in the app's grant. Ask the owner to grant it.
 - **The owner's allow is refused with `approval_requires_dashboard`.** The tool call needs a security rule override. Those can be allowed only from the dashboard; deny still works through the route.

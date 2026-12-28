@@ -88,7 +88,7 @@ function init(root) {
   }
   function draw(task, k) {
     const want = task.steps.map(st => st.loc)
-    dr.render(stateAt(task, k), { want, empty: has(task, 'chat.memory-mode'), mates: has(task, 'page.members'), next: want[k] })
+    dr.render(stateAt(task, k), { want, empty: has(task, 'chat.memory-mode'), next: want[k] })
   }
   function mark(task, upto) {
     task.steps.forEach((st, i) => {

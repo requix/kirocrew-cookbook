@@ -1,0 +1,63 @@
+# What does each sub-agent spend before something stops it?
+# One chat sends three sub-agents. Every run has its own credit budget, and its spend is known
+# only when one of its prompts ends.
+# Rules follow Kiro Crew 0.17.0:
+#   budget:  subagent_manager/limit_bail.py limit_reached (more than the budget, not equal to
+#            it; 0 is off) and over_budget (checked before the run opens another prompt).
+#            Kiro Agent reports a prompt's credits when it ends (acp/session_handle_kas.py
+#            _apply_kas_turn_completion), so a prompt is never cut by the budget, and one that
+#            finished normally is kept as the result (docs/subagents.md, Credit budget).
+#   retries: a Stop hook can send a finished run back to work (subagent_manager/stop_hooks.py),
+#            at most agent.max_stop_hook_nudges times, 100 by default.
+#   notice:  a stalled run only (subagent_manager/health_notice.py): silent for more than 120
+#            seconds, seen on two sweeps 60 seconds apart. A busy run sends none, however long.
+#   model:   call, then kind of work, then light tier, then the general sub-agent setting
+#            (dashboard/messaging_api/spawn.py _light_tier_pins, subagent_manager/run_start.py).
+# The runs, credits, minutes and model sizes are example data.
+
+title: "What does each sub-agent spend?"
+example: "Example figures. The credits, minutes and model sizes are invented to show the rules."
+horizon: 100      # minutes shown
+notice_after: 4   # minutes of silence before the parent hears about it
+
+budgets:
+  - { value: 500, label: "500" }
+  - { value: 2000, label: "2000" }
+  - { value: 5000, label: "5000 (default)" }
+  - { value: 0, label: "0 (off)" }
+
+troubles:
+  - { id: none, label: "All behave" }
+  - { id: loop, label: "Coding never finishes" }
+  - { id: quiet, label: "Research goes quiet" }
+
+# cost multiplies the credits below. The names stand for three models of your own choice.
+models:
+  - { id: small, label: "Small", cost: 0.4 }
+  - { id: medium, label: "Medium", cost: 1 }
+  - { id: large, label: "Large", cost: 2 }
+general: medium   # agent.role_models.subagent in this example
+light: small      # agent.role_models.subagent_light in this example
+
+# credits and minutes of the first prompt on the medium model. retry: what each further prompt
+# adds in the "never finishes" case. quiet_at: the minute the run goes silent.
+runs:
+  - id: research
+    label: "Research"
+    task: "Find how other teams handle login retries"
+    credits: 300
+    minutes: 11
+    light: true
+    quiet_at: 5
+  - id: coding
+    label: "Coding"
+    task: "Fix the login retry bug"
+    credits: 600
+    minutes: 14
+    retry: { credits: 650, minutes: 8 }
+  - id: review
+    label: "Review"
+    task: "Review the login module"
+    credits: 200
+    minutes: 9
+    call: large

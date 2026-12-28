@@ -1,4 +1,10 @@
 {
   "title": "Previews",
-  "pages": ["index", "session-environments"]
+  "pages": [
+    "index",
+    "bot-messaging",
+    "ask-kiro-crew-on-mac",
+    "automations",
+    "session-environments"
+  ]
 }

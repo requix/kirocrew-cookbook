@@ -6,16 +6,16 @@ difficulty: beginner
 time: 10 min
 surfaces: [dashboard]
 tags: [browser, live-view, sign-in, settings, takeover]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew 0.12.0 or later
   - A dashboard chat session
 ---
 
-Before 0.12.0, a browsing agent was a black box. It opened pages somewhere you could not see, and you found out what happened from its summary. When a page needed a login, you had no good way to help, and you could not stop a wrong click until after it landed.
+Before 0.12.0, a browsing agent opened pages somewhere you could not see, and you found out what happened from its summary. When a page needed a login, you had no good way to help, and you could not stop a wrong click before it happened.
 
-The live browser changes that. When the agent uses a browser, the chat shows the page in the transcript while it works. You watch it navigate, read and click, and you can step in at any point.
+With the live browser, the chat shows the page in the transcript while the agent works. You watch it navigate, read and click, and you can step in at any point.
 
 ## What you see
 
@@ -23,7 +23,32 @@ The agent drives one browser that the gateway owns. On a computer with a display
 
 The agent works in a loop: open a URL, read the page as an outline with element references, act on an element, then read the page again. A reference belongs to the snapshot that produced it, so after the page changes the agent takes a fresh snapshot before it clicks anything. If it used a stale reference the click would be refused, not sent to the wrong element.
 
-The agent can only open public http(s) URLs. Local and private addresses are refused. The one exception is a local dev server you list under **Settings > Browser > Local preview** (the field **Local addresses for the Preview tab and Kiro’s browser**): `localhost`, `127.0.0.1`, `[::1]` or a dev name, each with its port. Plain reading of a static page does not need the browser at all, and the agent uses a cheaper fetch for that.
+The agent can only open public http(s) URLs. Local and private addresses are refused. The one exception is a local dev server you list under **Settings > Browser > More**, in the field **Local addresses for the Preview tab and Kiro's browser**: `localhost`, `127.0.0.1`, `[::1]`, a dev name or a private IPv4 address, each with its port. Plain reading of a static page does not need the browser at all, and the agent uses a cheaper fetch for that.
+
+## One window per chat (0.17+)
+
+There is still one browser, but since 0.17 each chat works in a window of its own. A slow page in one chat no longer holds up the others. Inside one chat, browser steps still run one after another.
+
+- **Subagents get their own window too.** The chat that started a subagent can list that window's tabs, but it cannot drive them.
+- **Taking over holds one chat.** Agents in other chats keep browsing while you use this one's window.
+- **Logins are shared by default.** A site you signed in to in one chat is signed in for the others. To give each chat its own cookies, set **Browser isolation** in Settings > Browser to **Isolated browser per chat**. Those cookies are gone when the chat ends.
+
+Two settings limit the windows:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `browser.windows.max_open` | 4 | How many chat windows can be open at once, from 1 to 16. Each costs about as much memory as an open tab. |
+| `browser.windows.idle_minutes` | 15 | Closes a window after this many minutes without a browser step. The next step opens a new one. |
+
+A window also closes when its chat ends. When all of them are taken, the next chat waits up to about two minutes for one to close. After that its agent is told the browser is busy. If you run many browsing chats and the host has memory to spare, raise the limit:
+
+```bash
+kirocrew config set browser.windows.max_open 8
+```
+
+## Copy the page address (0.17+)
+
+The live view has a **Copy URL** button for the page the agent is on. The finished card in the chat keeps it and adds **Open in new tab**, which opens the page in the browser you read the dashboard with. That browser has its own logins, so a page behind a login may ask you to sign in again. A local or private address does not open this way.
 
 ## Private network access (0.16+)
 
@@ -41,7 +66,7 @@ If you take over while an operation is in flight, the agent sees that it was int
 
 The browser's upload and script (`js`) approval cards now have a **Trust** choice for the site beside Allow and Deny. Trusting a site lets the agent read, click, type in and script that site for the rest of the chat without asking again for each action. The trust ends when the chat ends.
 
-This is useful when you are working with a site the agent needs to interact with repeatedly, such as a dashboard, an admin panel or a documentation site. Instead of approving each upload or script, trust it once and let the agent work. An agent that asks before every step offers the same grant in its Trust menu, split into reading and acting. See [Trust a site](../recipes/trust-a-site.md) for what each grant covers.
+Use it for a site the agent has to work with repeatedly, such as a dashboard, an admin panel or a documentation site. You trust the site once instead of approving each upload or script. An agent that asks before every step offers the same grant in its Trust menu, split into reading and acting. See [Trust a site](../recipes/trust-a-site.md) for what each grant covers.
 
 ## The sign-in sheet
 
@@ -62,9 +87,14 @@ Open **Settings > Browser** to control the setup. It covers three things:
 
 - which browser the gateway drives
 - the quality of the live view in the chat
-- whether each chat gets its own isolated browser (**Browser isolation**)
+- whether chats share logins or each gets its own cookies (**Browser isolation**)
 
-The same page is where you add a local preview address, for example a dev server you want the agent to open, and where you install the built-in browser if it is not set up on your host. Until it is set up, the agent falls back to fetch and search and tells you to install it from this page.
+The same page is where you add a local address (under **More**), for example a dev server you want the agent to open, and where you install the built-in browser if it is not set up on your host. Until it is set up, the agent falls back to fetch and search and tells you to install it from this page.
+
+## What changed in 0.17.0
+
+- **A window per chat.** Chats browse at the same time, with a limit on open windows and an idle timeout.
+- **Copy URL** in the live view, and **Copy URL** and **Open in new tab** on a finished card.
 
 ## What changed in 0.16.0
 
@@ -87,9 +117,10 @@ If you had automation or prompts that named the old browser tool, they now go th
 
 ## Gotchas
 
-- **Local addresses are refused by default.** A localhost or private address fails until you list it under **Settings > Browser**. Add it yourself. The agent will not add it for you.
+- **Local addresses are refused by default.** A localhost or private address fails until you list it under **Settings > Browser > More**. Add it yourself. The agent will not add it for you.
 - **A successful navigation does not prove the host is public.** The check looks the name up but refuses only loopback and link-local answers, so an internal hostname that points at a private address can get through. Treat what the agent reads off a page as untrusted.
 - **Take-over waits, it does not cancel.** If you hold the browser and forget, the agent's next operation waits up to 10 minutes, then the agent stops and waits for you.
+- **The agent says the browser is busy (0.17+).** Every chat window is taken. End a chat that is done browsing, wait for the idle timeout, or raise `browser.windows.max_open`.
 - **A policy denial is final.** If browsing is turned off by policy, the agent says so and stops.
 
-For how approvals and permissions work around actions like these, see [security](security.md). For the layer the browser sits on, see [what-kirocrew-is](what-kirocrew-is.md).
+For an app that is not a web page, see [Let it use your desktop](../recipes/let-it-use-your-desktop.md). For how approvals and permissions work around actions like these, see [security](security.md). For the layer the browser sits on, see [what-kirocrew-is](what-kirocrew-is.md).

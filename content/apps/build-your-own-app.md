@@ -6,7 +6,7 @@ difficulty: advanced
 time: 60 min
 surfaces: [dashboard, cli]
 tags: [apps, app-kit, scaffold, agent, cron, vite]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: true
 prerequisites:
   - Kiro Crew running, gateway up
@@ -96,7 +96,7 @@ Replace `agents/standup-writer.json`:
 }
 ```
 
-Three fields do the real work.
+Three of these fields need an explanation:
 
 - `name` is how you call the agent. Kiro Crew writes the file as `~/.kiro/agents/standup-notes--standup-writer.json`, but agents are found by the `name` inside the file. So the agent is `standup-writer`, not `standup-notes--standup-writer`.
 - `tools` is what the agent can use. `git log` needs the shell, which is `execute_bash`. The scaffold ships `"tools": []`, and with that the agent cannot run anything. `@kirocrew-core/skill_search` mounts one tool from Kiro Crew's own server; Kiro Crew fills in that server's spec when it registers the agent. Nothing here is auto-approved, so each git call asks you first, as in any chat.
@@ -210,7 +210,7 @@ cp -r /tmp/standup-ui/standup-notes/ui ~/apps/standup-notes/ui
 rm -rf /tmp/standup-ui
 ```
 
-The file that matters is `ui/vite.config.ts`. It builds one ES module and marks the host's modules as external, so they are not bundled:
+The build settings are in `ui/vite.config.ts`. It builds one ES module and marks the host's modules as external, so they are not bundled:
 
 ```ts
 import { defineConfig } from 'vite'
@@ -397,10 +397,10 @@ The run asks before it runs `git log`, like your chat did. A manifest cron canno
 If you want the 08:30 run to need nobody, change the job itself:
 
 ```bash
-kirocrew cron update <job-id> --approval-mode auto
+kirocrew cron update <job-id> --approval-mode trust
 ```
 
-Risk: `auto` approves every tool call in that job, not just `git log`. The manifest does not own this setting, so an app update keeps it. A disable, enable or reinstall deletes and recreates the job, and then you set it again.
+Risk: `trust` approves every tool call in that job, not just `git log`. The manifest does not own this setting, so an app update keeps it. A disable, enable or reinstall deletes and recreates the job, and then you set it again.
 
 Check:
 
@@ -434,7 +434,7 @@ It fails closed: no secret, a missing or malformed header, a timestamp more than
 
 Changes to `app.json`, the agent or the skill reach Kiro Crew through `kirocrew app update`, as in Level 2 step 6.
 
-For UI work, dev mode saves the reinstall. It serves the page with caching off, watches the installed `ui/` folder, and reloads the page when a file changes. Point the installed `ui/` at your source folder with one link for the whole folder. A link to a single file answers `404`.
+For UI work, use dev mode, so you do not have to update the app after every change. It serves the page with caching off, watches the installed `ui/` folder, and reloads the page when a file changes. Point the installed `ui/` at your source folder with one link for the whole folder. A link to a single file answers `404`.
 
 ```bash
 mv ~/.kiro/crew/apps/standup-notes/ui ~/.kiro/crew/apps/standup-notes/ui.installed
@@ -468,7 +468,7 @@ So far the app installs from a path on your machine. Publishing puts it in a reg
 - **Install refuses an installed app.** It says `already installed` and points you to `kirocrew app update`, or to uninstall first.
 - **Uninstall drops the trust grant.** Your data stays, but you confirm trust again on the next enable.
 - **A scheduled run has no project folder.** Name the repository by full path in the cron `message`.
-- **A manifest cron cannot set its approval mode.** Each tool call waits for you unless you set the job to `auto` yourself.
+- **A manifest cron cannot set its approval mode.** Each tool call waits for you unless you set the job to `trust` yourself.
 - **A daily cron starts late without `strict_schedule`.** The random delay can reach 59 minutes.
 - **A cron time without `timezone` is not your local time.** It is the gateway's zone, then UTC.
 - **A UI build is not live until you update the app** or use dev mode.

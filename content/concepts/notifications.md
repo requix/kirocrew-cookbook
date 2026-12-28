@@ -6,13 +6,13 @@ difficulty: beginner
 time: 8 min
 surfaces: [dashboard]
 tags: [notifications, dnd, alerts]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew 0.16.0 or later
 ---
 
-Kiro Crew sends notifications when work finishes, when something needs your attention, and when things go wrong. Some of these you want to see right away. Others can wait. Do not disturb lets you decide which is which.
+Kiro Crew sends notifications when work finishes, when something needs your attention, and when things go wrong. Some of these you want to see right away, and others can wait. Do not disturb holds back the ones that can wait.
 
 ## The notification sources
 
@@ -49,7 +49,7 @@ This setting works alongside Do not disturb. With both on, Bot chats are complet
 
 ## Update reminders
 
-Turn off **Remind me about updates** on Settings > About to hide the update popup, the desktop notice and the top bar's update button. Updates still install overnight by default on `cli.sh` installs and in the desktop app (see [What's new in 0.16](../start/whats-new-0.16.md)), but Kiro Crew stops telling you about them. A required update is always shown.
+Turn off **Remind me about updates** on Settings > About to hide the update popup, the desktop notice and the top bar's update button. Since 0.17, **Update overnight** on the same page is off by default, so an update waits until you restart Kiro Crew. An install that already stored it as on keeps updating overnight (see [What's new in 0.17](../start/whats-new-0.17.md)). A required update is always shown.
 
 ## What always comes through
 

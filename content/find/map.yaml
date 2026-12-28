@@ -15,7 +15,9 @@
 #   state  what must be open for the part to show, e.g. {panel: true}
 #
 # A group with `auto: customize` or `auto: settings` lists every tab of that
-# page, with the description the dashboard itself shows (cookbook-site/data/ui-text.json).
+# page. Customize tabs use the description the dashboard itself shows
+# (cookbook-site/data/ui-text.json). Most Settings tabs have none, so `texts`
+# describes them; the build fails if a Settings tab has no text at all.
 
 tour: [shell.search, page.chat, x.session-row, sessions.create-menu, x.message-box, composer.approval-mode,
        x.project-pill, x.agent-selector, x.side-panel, page.capabilities, page.settings, shell.notifications]
@@ -45,6 +47,11 @@ groups:
       - at: page.chat
         name: Sessions
         text: Your chats. Each one is a session with its own agent, project folder and history.
+      - at: page.members
+        name: Bots
+        text: Your bots. Pick one to chat with it, or open its profile to change how it works.
+        task: chat-with-bot
+        see: concepts/bots
       - at: page.schedule
         name: Schedule
         text: Jobs that run on a timer, such as reminders, reports and checks. Each run can post its result to your notifications.
@@ -66,7 +73,7 @@ groups:
         task: app-on-off
       - at: page.projects
         name: Task Runner
-        text: A page that is on by default. Hand it a multi-step job, and it runs to the end on its own.
+        text: Hand it a multi-step job, and it runs to the end on its own. The page is off on a new install.
         task: task-runner
       - at: shell.terminal
         name: Terminal
@@ -97,7 +104,7 @@ groups:
         text: Finds a chat in the list by its title.
       - at: x.session-row
         name: A chat in the list
-        text: The small line on top is the agent the chat runs on. Point at a chat to see its buttons; ⋮ holds pin and rename.
+        text: The small line on top is the agent the chat runs on. Point at a chat to see its buttons; ⋮ holds Pin and Title, which renames it.
         task: pin-chat
       - at: sessions.row-duplicate
         name: Fork chat
@@ -121,7 +128,7 @@ groups:
         task: browser-panel
       - at: x.side-panel
         name: Side panel
-        text: Tabs beside the chat, such as the summary, git and artifacts. The + adds more, like the browser.
+        text: Tabs beside the chat, such as the summary, git and artifacts. The + adds more, like the browser, which is called Preview.
         state: { panel: true }
         task: browser-panel
 
@@ -132,7 +139,7 @@ groups:
         text: "Type here. / runs a command, @ adds a file, $ uses a skill, and ! runs a shell command."
       - at: composer.add-menu
         name: Add files & options
-        text: "The +: add a file, an upload, a screenshot, a sketch, a skill or a command."
+        text: "The +: add a file, an upload, a screenshot, a sketch, a skill or a command. Optimize prompt, which rewrites your draft into a clearer one, is here too."
         task: attach-file
       - at: composer.automation
         name: Set a goal
@@ -140,15 +147,12 @@ groups:
         task: set-goal
       - at: composer.approval-mode
         name: Approval mode
-        text: "Normal asks before each tool call. Reads runs reads without asking. Trust trusts this chat. YOLO approves everything, so use it with care."
+        text: "How often this chat asks you. Normal asks before changes, Reads also lets the agent search memory and past chats, and Trust asks only for risky actions. YOLO is turned on in Settings > Security."
         task: approval-mode
         see: concepts/security
       - at: composer.voice
         name: Microphone
         text: Dictate instead of typing.
-      - at: x.optimize
-        name: Optimize prompt
-        text: Rewrites what you typed into a clearer prompt before you send it.
       - at: composer.send
         name: Send
         text: Sends the message. While the agent works, a stop button lets you end its turn.
@@ -177,3 +181,23 @@ groups:
 
   - group: Settings
     auto: settings
+    texts:
+      kiro-account: Your Kiro sign-in and Kiro API key.
+      general: Language, the top bar, the Command Bar, the desktop window, and backup and import.
+      usage: Your sessions and messages in numbers.
+      agent: Which agent harness runs your chats, and how many subagents can run at once.
+      chat: How chats look and behave, the default model and approval mode, and what the agent knows about you.
+      display: Theme, zoom, fonts, what the sidebar shows, and the terminal.
+      voice: Reading replies aloud, and dictation.
+      notifications: Which sources alert you, desktop alerts, sounds and Do not disturb.
+      shortcuts: The keyboard shortcuts, and the switch that turns them on.
+      skills: Skills made from your sessions, and extra folders to load skills from.
+      memory: What the agent remembers, such as your preferences and lessons, and the switch for pinned memory.
+      channels: Slack, Teams, Telegram and the other chat platforms.
+      browser: Which browser the agent drives, and the live view in chat.
+      computer-use: Lets the agent use desktop apps. The setup and the live view are here.
+      instances: Crews on other machines that you open from this dashboard.
+      privacy: The anonymous usage heartbeat and the recorded metrics.
+      security: Denied commands, irreversible cloud commands, trust for third-party apps, and YOLO.
+      connections: Sign-ins to outside services, and their OAuth apps.
+      developer: Feature Previews, logs, system metrics, storage and the session archive.

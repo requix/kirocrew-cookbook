@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 8 min
 surfaces: [dashboard]
 tags: [aws, credentials, security]
-updated: 2026-12-02
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew 0.14.0 or later (see Your first hour)
@@ -14,6 +14,8 @@ prerequisites:
 ---
 
 **Problem.** You ask the agent to list a bucket. It runs `aws s3 ls` and gets "Unable to locate credentials". The sandbox hides `~/.aws`, so the agent sees none of your profiles. It then starts guessing `--profile` names, which is slow and wrong.
+
+That happens when `agent.sandbox` is `strict`. The default tier leaves `~/.aws` visible: `aws` works with your own profiles there, and the agent needs no card.
 
 This recipe shows how the agent asks for access, what you approve, and how long it lasts.
 
@@ -24,11 +26,11 @@ This recipe shows how the agent asks for access, what you approve, and how long 
 
 The agent has a tool called `aws_access`. When `aws` finds no credentials, or a profile is missing, the agent calls it once instead of retrying.
 
-The call raises an approval card in the chat. The card names the account and the role. Nothing happens until you answer.
+The call raises an approval card in the chat. The card names the account and the role. Nothing happens until you answer. In Trust or YOLO there is no card: the mode says yes for you.
 
-If you say Yes, Kiro Crew gives the `aws` commands short-lived credentials for that account and role. The agent never reads your credential files.
+If you say Yes, Kiro Crew gives the `aws` commands short-lived credentials for that account and role. The agent never needs to read your credential files.
 
-The grant is shared. Every chat that asks for the same account and role gets the same access. It lasts until Kiro Crew restarts.
+Your Yes is shared. Every chat that asks for the same account and role gets the same access, until Kiro Crew restarts. A yes that came from Trust or YOLO covers that session only.
 
 ## Steps
 
@@ -46,7 +48,7 @@ The agent runs `aws` plainly first. That uses your default setup when it is visi
 
 If credentials are missing, the agent calls `aws_access`. A card appears with the account and the role.
 
-Read both before you answer. A card for the wrong account is the one case where Yes costs you something.
+Read both before you answer. If the card names the wrong account, a Yes gives the agent access you did not want it to have.
 
 ### 3. Approve
 
@@ -54,17 +56,19 @@ Answer Yes on the card. The agent reruns its `aws` command and it works. You do 
 
 ### 4. Know when it ends
 
-Access ends when Kiro Crew restarts. After a restart the agent asks again and you get a new card. Nothing from yesterday carries over.
+Access ends when Kiro Crew restarts. An earlier Yes does not carry over, so after a restart the agent asks again and you get a new card.
 
-## What it blocks
+## Close the ways around the card
 
-Three built-in rules in **Settings > Security > Denied Commands** stop the agent from reaching around the card:
+Some commands print AWS keys directly. Since 0.17 no built-in deny rule is on until you turn it on, so nothing blocks these by default. In **Settings > Security > Denied Commands**:
 
-- `aws configure export-credentials`
-- `aws configure get` for a secret key or session token
-- `ada credentials print`
+1. Turn on the rule for `aws configure export-credentials`.
+2. Turn on the rule for `aws configure get` with a secret key or session token.
+3. If you use `ada`, add your own pattern `ada\s+credentials\s+print`, with a note that says to use `aws_access`. The built-in rule for it shows up only when an organization policy pins it.
 
-Gateway AWS keys also no longer reach agents. The only route to credentials is the card.
+The first two have no approval card. Once on, they refuse the command in every mode, YOLO included.
+
+AWS keys in the gateway's own environment do not reach agents, whatever the rules say.
 
 If a command hits one of these rules, do not rewrite it. Use `aws_access`.
 
@@ -80,7 +84,8 @@ AWS access does not cover your SSH keys. For git over SSH and commit signing, op
 
 ## Gotchas
 
-- **Not for scheduled runs.** A cron job has nobody to answer the card.
+- **Scheduled runs cannot answer the card.** A job gets access only if you already said Yes for that account and role since the last restart, or if the job runs in Trust or under whole-gateway YOLO.
+- **Deletes still ask.** Access does not cover commands such as `aws s3 rb`. In a chat you drive, those [wait for you](../concepts/security.md#cloud-commands-that-cannot-be-undone) outside YOLO.
 - **Not on governed hosts.** If your organization manages the host, the grant is not available.
 - **Not on Windows.**
 - **Shared across chats.** A Yes in one chat covers every chat that asks for that account and role. Say No if you do not want that.
@@ -89,4 +94,4 @@ AWS access does not cover your SSH keys. For git over SSH and commit signing, op
 
 ## What you learned
 
-The sandbox hides your AWS files, so the agent asks. You read the account and role on the card, approve, and short-lived credentials work until Kiro Crew restarts. Three deny rules keep the agent from taking keys any other way, and SSH keys have their own switch.
+When the sandbox hides your AWS files, the agent asks. You read the account and role on the card, approve, and short-lived credentials work until Kiro Crew restarts. The deny rules that keep the agent from printing keys are yours to turn on, and SSH keys have their own switch.

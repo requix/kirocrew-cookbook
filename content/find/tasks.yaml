@@ -33,7 +33,7 @@
         screen: chat
         steps:
           - { draw: page.chat, label: Sessions }
-          - { draw: x.project-pill, label: Project, under the message box }
+          - { draw: x.project-pill, label: "Project, under the message box" }
           - { draw: x.project-picker, label: Pick a folder }
         source: "Kiro Crew docs, configuration.md: click the project folder in the project pill"
       note: Each chat has its own project folder. It sets the agent's working directory, file search and project steering.
@@ -41,12 +41,12 @@
     - id: switch-agent
       task: Use a different agent in this chat
       why: name
-      terms: [agent, custom agent, switch agent, kiro_default, mode]
+      terms: [agent, custom agent, switch agent, mode]
       manual:
         screen: chat
         steps:
           - { draw: page.chat, label: Sessions }
-          - { draw: x.agent-selector, label: Agent, under the message box }
+          - { draw: x.agent-selector, label: "Agent, under the message box" }
           - { draw: x.agent-list, label: Pick the agent }
         source: "Kiro Crew docs, agents.md: the agent selector, or /agent <name> in the chat"
       note: "Or type /agent <name> in the chat."
@@ -60,9 +60,9 @@
       task: Stop being asked before every tool call
       why: name
       at: composer.approval-mode
-      terms: [approve, approval, yolo, trust, reads, permissions, auto approve]
-      note: "Normal asks each time. Reads runs reads without asking. Trust trusts this chat. YOLO approves everything, so use it with care."
-      see: concepts/security
+      terms: [approve, approval, trust, reads, approve for me, permissions, auto approve]
+      note: "Normal asks before changes. Reads also lets the agent search memory and past chats. Trust asks only for risky actions. Approve for me shows in chats that support it."
+      see: recipes/pick-an-approval-mode
     - id: memory-mode
       task: Switch a new chat to incognito
       why: state
@@ -95,6 +95,18 @@
       why: menu
       at: chat.side-panel.browser
       terms: [browser, preview, side panel, web page]
+      note: The tab is called Preview.
+    - id: background-tasks
+      task: See or stop a chat's background tasks
+      why: state
+      terms: [background tasks, background job, long command, running, stop task]
+      manual:
+        screen: chat
+        steps:
+          - { draw: page.chat, label: Sessions }
+          - { draw: x.tasks-bar, label: "Background tasks, above the message box" }
+        source: "Kiro Crew changelog, 0.17.0: Background tasks"
+      note: The list shows once the chat has a background task, with Stop on each one and Stop all tasks. The side panel has the same list.
 
 - group: The session list
   tasks:
@@ -226,11 +238,31 @@
       why: state
       at: schedule.secret-approve
       terms: [secret, token, approve, credential]
+    - id: job-approval
+      task: Set how often a scheduled job asks you
+      why: state
+      terms: [approval, job approval, trust, reads, unattended, cron, permissions]
+      manual:
+        screen: schedule
+        steps:
+          - { draw: page.schedule, label: Schedule }
+          - { draw: x.job-row, label: Pick the job in the list }
+          - { draw: x.job-approval, label: "Approval, on the job's Details tab" }
+        source: "Kiro Crew docs, cron-and-scheduling.md: Approval Mode"
+      note: "Each job has its own mode: Normal, Reads or Trust. Only you can turn on Reads or Trust; an agent cannot."
+      see: recipes/schedule-real-work
+    - id: automations
+      task: See everything that starts work on its own
+      why: preview
+      at: tab.capabilities.automations
+      terms: [automations, schedules, loops, monitors, webhooks, check-ins]
+      note: A read-only list, new in 0.17.0. Each row links to the page that controls it.
     - id: task-runner
       task: Hand over a long multi-step job
-      why: name
+      why: preview
       at: page.projects
       terms: [task runner, spec, unattended, projects]
+      note: The page is off on a new install. An upgraded install keeps the state it had.
 
 - group: Apps
   tasks:
@@ -260,6 +292,13 @@
       why: deep
       at: setting:chat.default-model
       terms: [default model, model]
+    - id: default-approval-mode
+      task: Choose the approval mode new chats start on
+      why: deep
+      at: setting:chat.default-approval-mode
+      terms: [default approval, trust by default, reads by default, new chats]
+      note: New in 0.17.0. It changes no open chat unless you turn on Apply to open chats under it.
+      see: recipes/pick-an-approval-mode
     - id: about-you
       task: Tell the agent about yourself
       why: deep
@@ -268,13 +307,26 @@
     - id: language
       task: Change the dashboard language
       why: deep
-      at: setting:display.language
+      at: setting:general.language
       terms: [language, locale, translate]
+    - id: holiday-theme
+      task: Switch to a holiday theme
+      why: deep
+      at: setting:display.theme
+      terms: [christmas, new year, holiday, theme, colors, seasonal]
+      note: 0.17.0 adds Kiro Christmas and Kiro New Year, each in light and dark.
     - id: agent-harness
-      task: Change the agent backend
+      task: Change the agent harness
       why: name
       at: settings.tab.agent
-      terms: [backend, harness, kas, kiro-cli, acp, claude, codex]
+      terms: [backend, harness, kiro agent, kas, kiro-cli, acp, claude code, codex, strands]
+      note: Kiro Agent is the default. Since 0.17.0 Kiro Crew no longer installs or uses kiro-cli.
+    - id: kiro-account
+      task: Sign out of Kiro or switch accounts
+      why: name
+      at: setting:kiro-account.kiro-sign-in
+      terms: [login, sign in, logout, kiro account, api key, kiro-cli login]
+      note: The login of kiro-cli is not read. From a terminal, kirocrew kas login signs in too.
     - id: connect-slack
       task: Connect Slack, Teams or Telegram
       why: name
@@ -286,7 +338,22 @@
       why: deep
       at: settings.sub.security.rules
       terms: [deny, block command, denied commands]
+      note: Since 0.17.0 the built-in rules ship off. Turn on the ones you want, or add your own pattern.
       see: concepts/security
+    - id: cloud-commands
+      task: Choose which cloud commands ask you first
+      why: deep
+      at: settings.sub.security.soft_confirm
+      terms: [irreversible, aws, gcloud, azure, delete bucket, terminate, cloud cli]
+      note: New in 0.17.0. A cloud command that cannot be undone waits for your yes, except in YOLO and in unattended runs. The commands you always allowed are listed here too.
+      see: concepts/security
+    - id: yolo
+      task: Turn on YOLO
+      why: name
+      at: settings.sub.security.approval
+      terms: [yolo, auto approve, approve everything, no prompts]
+      note: "Pick Whole gateway, or Per chat to get YOLO in each chat's approval picker. It approves nearly everything, so use it with care."
+      see: recipes/pick-an-approval-mode
     - id: yolo-timeout
       task: Make YOLO turn itself off
       why: deep
@@ -294,20 +361,51 @@
       terms: [yolo, auto approve, timeout, expire]
     - id: memory-details
       task: See what the agent remembers
-      why: deep
-      at: overview.memory-details
+      why: name
+      at: settings.tab.memory
       terms: [memory, remember, facts, lessons]
       see: recipes/make-it-remember
+    - id: pinned-memory
+      task: Turn pinned memory on or off
+      why: deep
+      at: setting:memory.pinned-memory
+      terms: [pin, pinned memory, compaction, forget]
+      note: "It is on by default. The agent can pin a memory, and the chat gets it again each time it is compacted. The switch is on the page's Settings tab."
     - id: export
       task: Back up or move your setup
       why: name
       at: backup.export
       terms: [backup, export, import, migrate, zip]
-    - id: advanced-settings
-      task: Change a setting that has no switch of its own
+      note: Import and restore are on the same page.
+    - id: computer-use
+      task: Let the agent use desktop apps
       why: name
-      at: settings.tab.advanced
-      terms: [advanced, config, config.json, every setting, developer, key]
+      at: settings.tab.computer-use
+      terms: [computer use, desktop, setup, mouse, windows, linux, mac]
+      note: Choose Set up Computer Use. A short dialog goes through what your computer needs.
+    - id: computer-use-live
+      task: Watch the agent use a desktop app live
+      why: deep
+      at: setting:computer-use.live-view-of-the-agent-s-window
+      terms: [live view, computer use, watch, stream, desktop]
+      note: New in 0.17.0 and off by default. The switch is under More on that page.
+    - id: update-overnight
+      task: Install updates at night
+      why: deep
+      at: setting:about.update-overnight
+      terms: [auto update, automatic updates, overnight, restart, upgrade]
+      note: Off by default, so an update waits until you restart Kiro Crew.
+    - id: feature-previews
+      task: Turn on a feature that is still in preview
+      why: deep
+      at: settings.sub.developer.feature-previews
+      terms: [preview, experimental, beta, feature flag, labs]
+    - id: advanced-settings
+      task: Look up a config value that has no switch
+      why: deep
+      at: settings.sub.developer.config
+      terms: [advanced, config, config.json, developer, key]
+      note: This page sums up a few keys. To change any other key, run kirocrew config set with the key and the value in a terminal.
     - id: webhooks
       task: Let another system start a chat
       why: preview

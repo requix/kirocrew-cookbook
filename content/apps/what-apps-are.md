@@ -6,20 +6,20 @@ difficulty: intermediate
 time: 14 min
 surfaces: [dashboard, cli]
 tags: [apps, app-store, permissions, trust, manifest]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew running (see Your first hour)
   - Comfortable with the dashboard sidebar and the kirocrew CLI
 ---
 
-Your Kiro Crew surface is not fixed. The pages in the sidebar, the agents in the picker, the skills on disk, the MCP tools an agent can call, the jobs on the schedule — a chunk of all that comes from apps, and it changes when you enable or disable one. If a tool you expected is missing, or a page appeared you did not add, an app is usually the reason. This page explains what an app is, what it can bring, how it installs and gets trusted, and how an agent reaches into one.
+Many of the things you see in Kiro Crew come from apps: pages in the sidebar, agents in the picker, skills on disk, MCP tools an agent can call, jobs on the schedule. They change when you enable or disable an app. So if a tool you expected is missing, or a page appeared that you did not add, an app is usually the reason. This page explains what an app is, what it can bring, how it installs and gets trusted, and how an agent reaches into one.
 
 ## What an app is
 
-An app is a folder with an `app.json` manifest at its root. The manifest declares the app's identity (`name`, `version`, `displayName`, `description`) and then, optionally, every resource and capability the app contributes. Kiro Crew reads the manifest to decide what the app adds and what it is allowed to do. Nothing about an app is magic: it is data in a JSON file plus the files that data points at.
+An app is a folder with an `app.json` manifest at its root. The manifest declares the app's identity (`name`, `version`, `displayName`, `description`) and then, optionally, every resource and capability the app contributes. Kiro Crew reads the manifest to decide what the app adds and what it is allowed to do. An app is that JSON file plus the files it points at.
 
-The `name` is a kebab-case identifier and becomes a directory name, so it is checked hard at install — it cannot be `system`, `library`, `registry` and a few other reserved segments, and it cannot be a Windows device stem like `con` or `nul`.
+The `name` is a kebab-case identifier and becomes a directory name, so install checks it strictly: it cannot be `system`, `library`, `registry` and a few other reserved segments, and it cannot be a Windows device stem like `con` or `nul`.
 
 ## What an app can add
 
@@ -39,11 +39,11 @@ Every item below is a field in the [manifest reference](https://github.com/kirod
 | A backend | `backend` | A process (`entryPoint`) or in-gateway hooks (`backend.hooks`) |
 | Notification channels | `notifications.channels` | Up to 8 app-owned bell channels |
 | Artifact publish target | `publishProvider` | One destination in the artifact publishing UI |
-| Host-surface overlay | `ui.overlays` | Replaces a host surface like quick-search — **builtin apps only** |
+| Host-surface overlay | `ui.overlays` | Replaces a host surface like quick-search (**builtin apps only**) |
 
-Two of these have real caps worth remembering: at most 2 session controls per app, and the dashboard renders at most 2 across all apps, so with three contributing apps a declared control can be absent. `ui.overlays` is validated for any manifest but only a builtin can claim a slot; an installed app that declares one is refused at install.
+Session controls have two caps: at most 2 per app, and the dashboard renders at most 2 across all apps, so with three contributing apps a declared control can be absent. `ui.overlays` is validated for any manifest but only a builtin can claim a slot; an installed app that declares one is refused at install.
 
-What an app contributes is not fixed at build time either. A contributed command needs no page, no bundle and no backend — a manifest plus the skill its prompt names is the whole app.
+What an app contributes is not fixed at build time either. A contributed command needs no page, no bundle and no backend, so a manifest plus the skill its prompt names can be the whole app.
 
 ## Where apps come from
 
@@ -51,7 +51,7 @@ What an app contributes is not fixed at build time either. A contributed command
 - **The official store.** The **Discover** page (`/apps`) reads the published catalog at `apps.crew.kiro.dev`, cached for an hour. When the fetch fails it falls back to a small seed list bundled in your build.
 - **An external registry.** Open **Manage app sources** on **Discover** to add an organization's own registry.
 - **A local path.** `kirocrew app install /path/to/my-app` installs a directory you built. Local-path installs skip the `onInstall` build hook, so build first.
-- **A plugin package.** `kirocrew app import` converts a manifest-declared plugin package into an app directory. Conversion only reads JSON and copies files — no code in the package runs during the import.
+- **A plugin package.** `kirocrew app import` converts a manifest-declared plugin package into an app directory. Conversion only reads JSON and copies files, so no code in the package runs during the import.
 
 ## The lifecycle
 
@@ -66,7 +66,7 @@ kirocrew app uninstall my-app        # keeps app data
 
 The states run install, trust, enable, update, disable and uninstall.
 
-**Enable** is the activation gate. A disabled app contributes no pages, no agents, no skills, no crons and no backend process. **Disable** reverses all of that but keeps the app's data directory.
+**Enable** activates the app. A disabled app contributes no pages, no agents, no skills, no crons and no backend process. **Disable** reverses all of that but keeps the app's data directory.
 
 **Update** happens when the catalog version is newer than yours. The **Updates** worklist (`/apps/-/updates`) collects every pending update with **Update All**, and each Library tile keeps its own Update button. A registry update re-runs the `onInstall` hook, so write that hook to be idempotent.
 
@@ -74,13 +74,13 @@ The states run install, trust, enable, update, disable and uninstall.
 
 ## Trust and permissions
 
-Enabling an app runs its code in the gateway's own process. App Python is imported into the gateway; there is no process-level sandbox around app code, and the manifest's `permissions` block gates the SDK tool surface handed to the app, not its imports, filesystem or network use. So the honest rule is the plain one: only enable apps you trust.
+Enabling an app runs its code in the gateway's own process. App Python is imported into the gateway; there is no process-level sandbox around app code, and the manifest's `permissions` block gates the SDK tool surface handed to the app, not its imports, filesystem or network use. So only enable apps you trust.
 
-Kiro Crew makes the boundary explicit instead of hiding it. The decision lives in one place — `apps/execution.py` — and it defaults to deny.
+Kiro Crew decides whether an app may run in one place, `apps/execution.py`, and it defaults to deny.
 
 - **Builtin apps are trusted like core.** Anything loaded from outside the package is third-party.
 - **Third-party execution is deny-by-default.** `agent.apps_allow_third_party` defaults to `false`, so enabling a third-party app is refused, and so are its hooks, backend, install scripts and `openCommand`, until you grant trust. In the dashboard the refusal becomes a consent dialog that names what the app receives; confirming it trusts that app alone (`agent.apps_trusted`) and retries.
-- **Turning trust off revokes it.** The app's tracked backend process is stopped — at the moment you change the setting, at the next gateway start, and by a periodic liveness check that re-reads the policy.
+- **Turning trust off revokes it.** The app's tracked backend process is stopped at the moment you change the setting, at the next gateway start, and by a periodic liveness check that re-reads the policy.
 
 To trust every third-party app at once, turn on **Trust every third-party app** in **Settings > Security > Third-party apps**. That writes `agent.apps_allow_third_party`. The per-app consent dialog is the narrower choice.
 
@@ -99,7 +99,7 @@ The `permissions` block itself:
 | `spawn` | May start a background agent through the host's subagent manager |
 | `jobs` | May run durable background work through `ctx.job` |
 
-These gate the SDK surface handed to the app, not what in-process app code can do with its own imports, files or network. A permission an install did not approve, or one an update added, waits on the app's detail page (`/apps/detail/<name>`) until you approve it there. Treat the block as a declaration you read before enabling, not a cage around the code.
+These gate the SDK surface handed to the app, not what in-process app code can do with its own imports, files or network. A permission an install did not approve, or one an update added, waits on the app's detail page (`/apps/detail/<name>`) until you approve it there. Read the block before you enable an app, as a declaration of what it asks for. It does not contain the code.
 
 ## How agents use apps
 
@@ -113,7 +113,7 @@ An app backend sits behind the gateway at `/apps/<name>/api/`. The app routes ne
 
 ## Apps vs skills vs bots vs MCP servers
 
-These overlap, so here is when to reach for each.
+These overlap. The table shows when to use each one.
 
 | You want to… | Use | Why |
 |---|---|---|
@@ -122,7 +122,7 @@ These overlap, so here is when to reach for each.
 | Give one job its own isolated memory and standing conversation | **Bot** | A named agent with its own memory store; set up in the dashboard, not by the agent |
 | Expose an external system's tools to agents | **MCP server** | A tool surface; an app can bundle one, but a plain MCP server is just the tools |
 
-An app can bundle a skill, an agent and an MCP server, so the question is rarely "app or skill" — it is whether you need the whole bundle behind one install, or just the one piece.
+An app can bundle a skill, an agent and an MCP server. So ask whether you need several of these behind one install, or just the one piece.
 
 ## Where apps live on disk
 
@@ -132,7 +132,7 @@ An installed app's files are copied to `~/.kiro/crew/apps/<app-name>/`, and its 
 
 - It cannot run its code until it is both enabled and, if third-party, trusted.
 - It cannot claim a host overlay slot (like quick-search) unless it is a builtin.
-- A command it contributes cannot name a host agent — only one of the app's own agents — so app-authored prompt text cannot borrow a broader agent's tool reach.
+- A command it contributes cannot name a host agent, only one of the app's own agents, so app-authored prompt text cannot borrow a broader agent's tool reach.
 - It cannot use a reserved name, traverse outside its own root with resource paths, or forge builtin provenance through its installed metadata.
 - It cannot create a bot on its own; `proposeCrewmate` is a switched-off preview, and even when live each proposal is an owner change card the owner presses.
 
@@ -142,6 +142,6 @@ An installed app's files are copied to `~/.kiro/crew/apps/<app-name>/`, and its 
 - **A missing app tool usually means "not enabled."** Confirm with `kirocrew app list`, then enable it from **Library**. Do not swap the tool call for a `curl`; the route refuses it.
 - **Disable and uninstall both keep data; only `--purge-data` deletes it.** Uninstall also removes the app's trust grant, so a reinstall asks for trust again.
 - **A cron shipped disabled resets to paused after you disable and re-enable the app.** Disabling an app deletes its registered crons and re-enabling re-registers them from the manifest, so a job that shipped with `"enabled": false` and was later resumed goes back to paused and must be resumed again.
-- **The store shelf can be short.** When the catalog fetch fails, Discover falls back to a bundled seed list; your installed apps in Library are unaffected.
+- **Discover can show fewer apps than you expect.** When the catalog fetch fails, Discover falls back to a bundled seed list; your installed apps in Library are unaffected.
 
 For the catalog of what ships, see [built-in apps](./built-in-apps.md). To write your own, see [build your own app](./build-your-own-app.md). The trust boundary is part of the wider [security](../concepts/security.md) model; bots are covered in [bots](../concepts/bots.md); and teaching the agent a standalone procedure is [teach it a skill](../recipes/teach-it-a-skill.md).

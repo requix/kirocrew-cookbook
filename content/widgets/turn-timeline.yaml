@@ -2,7 +2,7 @@
 # A local app runs one turn through the Crew API and follows it on the conversation's
 # event stream. Three lanes: the app, Kiro Crew, and the machine owner, who answers tool
 # approvals and can pause the app's grant. Event names, data fields, states and result
-# words follow Kiro Crew 0.16.1:
+# words follow Kiro Crew 0.17.0:
 #   routes:    dashboard/routes/crew_api.py (register), dashboard/crew_api_auth.py
 #              (APP_SERVED_ROUTES, PAUSED_SERVED_ROUTES, grant_paused), crew_api_scopes.py
 #              (the scope of each route).
