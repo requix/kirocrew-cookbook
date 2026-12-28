@@ -10,13 +10,11 @@ updated: 2026-12-28
 featured: false
 ---
 
-**Problem.** It is looping on the same fix. A command got blocked. The session drifted off what you asked. This is the recipe nobody writes, and it is the one you reach for most.
-
-Here is what each failure looks like and what to do.
+**Problem.** Sooner or later the agent repeats the same failing fix, a command gets blocked, or the session drifts away from what you asked. Each of these looks different in the chat and needs a different reaction from you. The sections below show how to recognize each failure and what to do.
 
 ## It is stuck in a loop
 
-**Looks like:** it tries a fix, fails, tries almost the same fix, fails again. Three rounds, no progress.
+**Looks like:** it tries a fix, fails, tries almost the same fix, fails again. After three rounds there is no progress.
 
 **Do this:**
 
@@ -24,31 +22,31 @@ Here is what each failure looks like and what to do.
    ```prompt
    Stop. This isn't working.
    ```
-2. Make it step back, not patch again:
+2. Ask for the root cause before it patches again:
    ```prompt
    Don't try another small change. Tell me the root cause first, then propose a different approach.
    ```
 
-A good agent switches tracks after two failures on its own. When it does not, this forces it.
+A good agent changes its approach after two failures on its own. When it does not, this prompt forces it.
 
 ## A command was blocked
 
 **Looks like:** a refusal that says why the command was blocked, or an approval prompt you did not expect.
 
-**Know this first:** a block is a **decision**, not a bug. Kiro Crew checks every tool call at a safety gate. Some blocks are built in (deleting things, force-pushing to main). Some are your own rules. Some are just missing credentials.
+**Why it happens:** Kiro Crew checks every tool call at a safety gate, so a block is a **decision** and not a bug. A few blocks are always there, such as a recursive force delete of your home folder. Others come from rules you turned on in **Settings > Security > Denied Commands**, and some only mean that credentials are missing.
 
 **Do this:**
 
 - **Read the reason.** The refusal says *why*. That tells you which of the three it is.
 - **If it is missing credentials:** fix the credential, then retry. ("Run `aws sso login` first.")
-- **If it is your own rule and you meant it:** good. The gate did its job.
-- **If you genuinely want this one command:** approve it when it asks. An approval is for that one call, not forever.
+- **If it is your own rule and you meant it:** leave it. The gate did what you asked for.
+- **If you want this one command:** approve it when it asks. An approval is for that one call, not forever.
 
-**Never** ask it to rewrite the command to dodge the check. That is the one move that is always wrong.
+**Never** ask it to rewrite the command to get around the check. This is always wrong, because the check is there to stop what the command does.
 
 ## The session drifted
 
-**Looks like:** you started on one task, three topics happened, now its answers are muddled by old context.
+**Looks like:** you started on one task, went through three other topics, and now its answers mix in old context.
 
 **Do this:**
 
@@ -56,7 +54,7 @@ A good agent switches tracks after two failures on its own. When it does not, th
 Reset this conversation — start fresh, forget the earlier context.
 ```
 
-The tab stays, your transcript stays, but the agent gets a clean head. **First** copy out anything you still need — a path, a decision — because the agent will not see it after the reset.
+The tab and your transcript stay, but the agent starts with an empty context. **First** copy out anything you still need, such as a path or a decision, because the agent will not see it after the reset.
 
 ## It won't start at all
 
@@ -74,7 +72,7 @@ Common ones:
 
 - **"Not signed in to Kiro"**: sign in under **Settings > Kiro account**, or run `kirocrew kas login`. A `kiro-cli` login does not count since 0.17.
 - **The engine is missing**: `kirocrew kas status` shows what is installed, and `kirocrew kas install` downloads it.
-- **Gateway not running** — `kirocrew gateway`.
+- **Gateway not running**: start it with `kirocrew gateway`.
 
 ## A turn was slow or failed and you do not know why
 
@@ -99,8 +97,8 @@ The list is newest first, and a `!` marks a trace in which something failed. Tra
   ```prompt
   Show me what you changed and undo it.
   ```
-- **For git:** nothing is pushed to protected branches without you — that is blocked. Local changes you can reset.
-- **Teach it the boundary:** turn the mistake into a rule so it never repeats.
+- **For git:** local changes you can reset. A push is different: in Normal and Reads it waits for your yes, but in Trust and YOLO it runs, to `main` too. To guard your branches, turn on the git publish rules in **Settings > Security > Denied Commands**.
+- **Teach it the boundary:** turn the mistake into a rule so it does not happen again.
   ```prompt
   Never edit config files without asking me first.
   ```
@@ -108,11 +106,11 @@ The list is newest first, and a `!` marks a trace in which something failed. Tra
 
 ## Gotchas
 
-- **Two failures is the signal.** If it has tried twice, do not let it try a third small patch. Make it change approach.
-- **A block is information.** Read the reason before you react. It tells you which fix you need.
-- **Reset loses the agent's context, not your transcript.** You can still read the old messages; the agent cannot. Save what matters first.
-- **`kirocrew doctor` is the first move for any startup failure.** Not the last. Run it before you guess.
+- **Step in after two failures.** If it has tried twice, do not let it try a third small patch. Make it change its approach.
+- **Read the reason for a block before you react.** It tells you which fix you need.
+- **Reset loses the agent's context, not your transcript.** You can still read the old messages, but the agent cannot. Save what you need first.
+- **Run `kirocrew doctor` first for any startup failure.** Do this before you start to guess.
 
 ## What you learned
 
-For a loop, stop it and demand a root cause. For a block, read the reason and never dodge it. For drift, reset after saving what you need. If it won't start, run `kirocrew doctor`. And every mistake is a chance to teach it a rule so it does not happen twice.
+When the agent loops, stop it and ask for the root cause. When a command is blocked, read the reason and never try to get around it. A drifted session needs a reset, after you saved what you still need, and a Kiro Crew that won't start needs `kirocrew doctor`. If the agent did something you did not want, teach it a rule so it does not happen twice.

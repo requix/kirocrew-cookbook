@@ -43,7 +43,7 @@ Go to **Settings > Notifications** and open **Sources**. Each row is a notificat
 
 Under a row you see **Deliver to** and a checkbox for each chat app. The row offers only apps that are connected right now. If you pick an app that later disconnects, it stays checked and is marked unavailable, so your choice is not lost.
 
-The supported apps are Slack, Discord, Telegram, Webex, WeCom and Feishu. Tick the ones you want for that source. The note arrives in your own DM with the bot, not in a channel. Kiro Crew only sends it when it can tell which single person owns that DM.
+The supported apps are Slack, Discord, Telegram, Webex and Feishu. Tick the ones you want for that source. The note arrives in your own DM with the bot, not in a channel. Kiro Crew only sends it when it can tell which single person owns that DM.
 
 Once at least one app is ticked, a priority menu appears. Its options are:
 

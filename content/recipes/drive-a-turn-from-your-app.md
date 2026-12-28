@@ -14,13 +14,13 @@ prerequisites:
   - A Bot the app's grant may run
 ---
 
-**Problem.** Your app sends a turn with `POST /v1/responses` and the request just hangs. It does not know whether the Bot is thinking, waiting for a tool approval, or stopped because you paused the app. Your app can't answer the approval itself, and it has no response id to cancel with until the turn ends. The conversation's event stream answers all of that, if you open it first and read it right.
+**Problem.** Your app sends a turn with `POST /v1/responses` and the request hangs. The app does not know whether the Bot is thinking, waiting for a tool approval, or stopped because you paused the app. Your app can't answer the approval itself, and it has no response id to cancel with until the turn ends. The conversation's event stream answers all of that, if you open it before you send the turn.
 
 This recipe walks one turn from a local app through the Crew API, event by event. For the routes in general, read [Headless mode and the Crew API](../concepts/headless-api.md).
 
 ## See one turn, event by event
 
-Three lanes: your app, Kiro Crew, and you as the owner. Time runs down. Solid arrows are HTTP calls, dashed arrows are events on the conversation's stream, numbered by their `seq`.
+The diagram has three lanes: your app, Kiro Crew, and you as the owner. Time runs from top to bottom. Solid arrows are HTTP calls, dashed arrows are events on the conversation's stream, numbered by their `seq`.
 
 ```widget turn-timeline
 ```
@@ -88,7 +88,7 @@ POST /v1/crew/owner/approvals/{approval_id}/decision
 
 That route takes only the owner's credential. Since 0.17 your page can also show `/embed?approval=<approval_id>` in a frame, if the page is served from the same machine. The frame is Kiro Crew's own page: the owner signs in and confirms an allow in small windows it opens, and your app never gets the credential.
 
-Once the approval is answered, the stream sends `approval.decided` with `state` set to `allowed` or `denied`. A deny refuses that one call and the turn goes on without it. Nobody answering is a decision too: after `agent.tool_approval_timeout_secs` (600 seconds unless set) the approval reads `expired` with reason `timeout`.
+Once the approval is answered, the stream sends `approval.decided` with `state` set to `allowed` or `denied`. A deny refuses that one call and the turn goes on without it. If nobody answers, the approval reads `expired` with reason `timeout` after `agent.tool_approval_timeout_secs` (600 seconds unless set).
 
 ### 5. Cancel if the user gives up
 

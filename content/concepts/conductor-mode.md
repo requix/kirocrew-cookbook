@@ -15,7 +15,7 @@ prerequisites:
 
 A regular chat is one agent working through your request one step after another. That is fine for a question or a small fix. When a request splits into several pieces that could run side by side, one agent ends up carrying all of them in a single context, and you wait for each piece in turn.
 
-Conductor mode changes who does the work. The chat you type into becomes a conductor, and the conductor hands each task to its own worker chat. It shipped as the Ultra Mode preview in 0.12.0 and became generally available in 0.13.0 under its new name. If you see Ultra Mode or Crew Mode in older notes, it is the same thing.
+In conductor mode, the chat you type into becomes a conductor, and the conductor hands each task to its own worker chat. It shipped as the Ultra Mode preview in 0.12.0 and became generally available in 0.13.0 under its new name. If you see Ultra Mode or Crew Mode in older notes, it is the same thing.
 
 ## Turn it on
 
@@ -30,7 +30,7 @@ The LTS edition does not offer conductor mode. There, the conductor templates ar
 
 ## How it works
 
-The chat runs on a conductor, a specialised agent called `kirocrew-conductor`. To run a different conductor, set `agent.crew_mode_agent`. The conductor does not do the leaf work itself. It keeps a goal and a list of items, and for each item it opens a separate worker chat and hands the task over. The chat keeps its memory and history after the switch.
+The chat runs on a conductor, a specialised agent called `kirocrew-conductor`. To run a different conductor, set `agent.crew_mode_agent`. The conductor does not work on the items itself. It keeps a goal and a list of items, and for each item it opens a separate worker chat and hands the task over. The chat keeps its memory and history after the switch.
 
 ```widget conductor-run
 ```
@@ -71,9 +71,9 @@ In the Sessions list the chat appears as a crew card, and the **Conductor mode**
 
 Use conductor mode when the request splits into pieces that can run independently, such as reviewing several files against the same checklist, investigating a handful of unrelated failures, or preparing a change across separate parts of a repo. It also fits work you expect to leave running while you do something else.
 
-Use a regular chat when the task is a single thread. A question, a one-file fix, a refactor where each step depends on the last, or a conversation where you want to steer every move gains nothing from a conductor. It also adds overhead: more chats and more tokens, because each worker starts with its own context.
+Use a regular chat when the task is a single thread. A question, a one-file fix, a refactor where each step depends on the last, or a conversation where you want to steer every move gains nothing from a conductor. A conductor also adds overhead: more chats and more tokens, because each worker starts with its own context.
 
-If you are unsure, start regular. You can turn an ongoing chat into a conductor mode chat later when the work turns out to be wider than you thought.
+If you are unsure, start regular. You can turn an ongoing chat into a conductor mode chat later when the work turns out to be bigger than you thought.
 
 ## Verify
 
@@ -86,7 +86,7 @@ If you are unsure, start regular. You can turn an ongoing chat into a conductor 
 ## Gotchas
 
 - **The conversion is one way.** An ongoing chat that becomes a conductor mode chat stays one.
-- **Needs you does not push itself at you.** A blocked worker waits quietly, so check the Board when you return.
+- **Needs you is easy to miss.** A blocked worker waits quietly, so check the Board when you return.
 - **Pause is not cancel.** A step that was cut off by the pause runs again from the start on resume.
 - **More workers cost more.** Each worker has its own context and its own model usage.
 

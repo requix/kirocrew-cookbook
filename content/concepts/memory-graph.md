@@ -35,7 +35,7 @@ The dots glow when a recall or a new session reads them. Watch the graph while y
 
 Since 0.14, each experience in the main store shows a **strength** chip, a fade curve and the date newer memories outrank it. The Memories list has a Strength filter and sort with three labels: **Strong**, **Fading soon** and **Faded**.
 
-Fading is how old experiences leave on their own. You rarely need to delete them by hand.
+Old experiences fade on their own, so you rarely need to delete them by hand.
 
 ## Navigate the graph
 
@@ -68,7 +68,7 @@ Ask the agent to pin a memory to the current chat. It can also pin one itself wh
 
 - Show in the chat's side panel under **Pinned memory**
 - Survive compaction: the chat gets the current text of every pin again
-- A pin's line in the chat opens the Pinned memory panel at that pin
+- Have a line in the chat that opens the Pinned memory panel at that pin
 
 A rule the agent saves when you correct it is pinned for the rest of that chat.
 
@@ -78,9 +78,7 @@ Since 0.15, select memories in the **Settings > Memory** list or on the graph an
 
 ## Send memories between Bots
 
-Since 0.16, a chat can offer a card that sends a set of its memories to another Bot. You see what will be sent and press **Send**; **Undo** takes it back. The receiving Bot is told only the counts.
-
-This is useful when you want one Bot to inherit what another learned.
+Since 0.16, a chat can offer a card that sends a set of its memories to another Bot. You see what will be sent and press **Send**; **Undo** takes it back. The receiving Bot is told only the counts. Use this when one Bot should know what another one learned.
 
 ## Fix and tidy
 
@@ -105,7 +103,7 @@ kirocrew memory restore --store <bot store> --merge-from <memory.db>
 ## Gotchas
 
 - **The graph shows one store at a time.** Use the store switcher to move between Global memory and each Bot's private store.
-- **Memories light up when recalled, not when mentioned.** The glow shows what the agent actually used, not what it talked about.
+- **Memories light up when recalled, not when mentioned.** The glow shows what the agent used, not what it talked about.
 - **Pinned memory can still be off after an upgrade.** It is on by default since 0.17, but a stored `off` is kept. Check the switch in Settings > Memory.
 - **Fading is automatic.** You do not need to delete old memories; they fade when newer ones outrank them.
 

@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 15 min
 surfaces: [dashboard]
 tags: [knowledge, bedrock, aws]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew 0.12.0 or later running (see Your first hour)
@@ -23,7 +23,7 @@ Kiro Crew does not import anything. It queries the knowledge base live on each s
 Three things decide whether this works, so check them first.
 
 - Only the gateway owner can add a Bedrock knowledge base. If you are not the owner, the option will not do anything for you.
-- The knowledge base must already exist. This recipe registers it, it does not create one.
+- The knowledge base must already exist. This recipe registers it and does not create one.
 - The optional `bedrock` extra must be installed on the gateway host. Without it, the live queries have nothing to call AWS with.
 
 Each search that reaches the knowledge base is billed by AWS, because every query is a real Bedrock call. A chatty agent that searches often will show up on your bill.

@@ -14,15 +14,15 @@ prerequisites:
   - A git repository on the machine that runs Kiro Crew
 ---
 
-**Problem.** A coding task in a shared DM thread gets buried. You lose the branch name, the state of the pull request and what the agent changed. A code channel gives each task its own Slack channel. The channel is one Kiro Crew session, and it works in its own git worktree, so two tasks on the same repository do not step on each other's files.
+**Problem.** A coding task in a shared DM thread gets buried. You lose the branch name, the state of the pull request and what the agent changed. A code channel gives each task its own Slack channel. The channel is one Kiro Crew session, and it works in its own git worktree, so two tasks on the same repository do not change each other's files.
 
-This recipe turns the feature on, sets sensible defaults, and covers the controls you use once a channel exists. It assumes Slack is connected already. If it is not, finish that first with the [Slack integration doc](https://github.com/kirodotdev/KiroCrew/blob/v0.13.0/src/kiro_crew/docs/slack-integration.md).
+This recipe turns the feature on, sets the defaults for new channels, and covers the controls you use once a channel exists. It assumes Slack is connected already. If it is not, finish that first with the [Slack integration doc](https://github.com/kirodotdev/KiroCrew/blob/v0.13.0/src/kiro_crew/docs/slack-integration.md).
 
 ## What you get
 
 With `slack.code_channels` on, the agent can open a code channel for a coding task. Slack is rolling code channels out gradually, so your workspace may not have them yet.
 
-- **One worktree per channel.** If the session's project is a git repository, Kiro Crew cuts a worktree on a branch named `slack/<slug>-<hash>` from the repository's default branch and points the session at it. A project that is not a repository gets no worktree and no error.
+- **One worktree per channel.** If the session's project is a git repository, Kiro Crew creates a worktree on a branch named `slack/<slug>-<hash>` from the repository's default branch and points the session at it. A project that is not a repository gets no worktree and no error.
 - **A diff tab.** The channel's Code tab shows what changed in the worktree. It is refreshed at the end of each turn, and only when it changed.
 - **A context bar.** It shows the repo, the branch, the pull request and its CI state when they exist. The agent can add its own items after those.
 - **A dashboard badge.** The channel's session in the dashboard carries a **Slack code channel** badge that opens the channel in Slack. Messages in the channel and in the dashboard session are one conversation.
@@ -31,7 +31,7 @@ With `slack.code_channels` on, the agent can open a code channel for a coding ta
 
 ### 1. Turn on Code channels
 
-Open **Settings > Messaging Channels > Slack** and find the **Slack Code** section. Switch on **Code channels**. It is off by default and applies without a restart. In config terms this is `slack.code_channels`.
+Open **Settings > Messaging Channels > Slack** and find the **Slack Code** section. Switch on **Code channels**. It is off by default and applies without a restart. The config key is `slack.code_channels`.
 
 The switch adds six scopes to the generated app manifest: `code_channels:manage`, `chat:write.customize`, `canvases:write`, `channels:write.invites`, `groups:write.invites` and `pins:write`. Slack grants scopes only when the app is installed, so the switch does nothing until your installed app has them. Until then Slack works as before, and the page says why under the switch.
 
@@ -58,7 +58,7 @@ The approval mode has three values. They are stored as `ask`, `trust_reads` and 
 |---|---|
 | Normal | Look-ups such as file reads, web searches and read-only shell commands. Everything else waits for approval. |
 | Reads | The same, plus searches of memory, past chats, skills and the knowledge library. |
-| Trust | Every tool. |
+| Trust | Every tool, except cloud commands that cannot be undone and deny rules you turned on. |
 
 Trust means anyone allowed to talk to the bot in the channel drives an agent whose tools run unprompted, and sessions it starts inherit that. Code channels answer only the owner, also when you share Slack access with other people, so that is you in practice. Still, pick Trust on purpose.
 
@@ -70,7 +70,7 @@ Ask the agent for one in a message to the bot.
 Open a code channel for fixing the flaky retry test in my payments repo.
 ```
 
-The channel gets a kickoff message. Two controls on it matter:
+The channel gets a kickoff message with two controls:
 
 - **An agent picker**, preselected with the agent the session runs.
 - **An Approval mode menu**, shown to the channel's owner.
@@ -106,7 +106,7 @@ A channel's binding survives a restart, so your next message still reaches the s
 - **I resumed where I left off**, with a **Stop** button. It stops the work the restart resumed.
 - **Kiro Crew restarted while I was working.**, with a **Resume** button, when the turn could not be resumed on its own. For example, it had already restarted once. Only you can press it.
 
-A turn is resumed automatically only once. A turn that takes the gateway down cannot loop.
+A turn is resumed automatically only once, so a turn that takes the gateway down cannot loop.
 
 ## Reconnect in the Slack panel
 
@@ -121,7 +121,7 @@ Since 0.17, each person has a name and a role:
 - **Guest**, the default: the agent's memory look-up is closed in their threads.
 - **Member**: the agent can look up your saved memory, list your lessons and save a lesson under their name.
 
-A role is not a wall. Either way, a person on the list can still reach your memory through the agent's other tools.
+A role does not fully protect your memory. With either role, a person on the list can still reach it through the agent's other tools.
 
 To change a role from Slack, write to the bot yourself, in a thread or in your DM with it:
 

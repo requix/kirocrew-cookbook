@@ -13,9 +13,9 @@ prerequisites:
   - Permission to install software for your own user (no admin needed on the common paths)
 ---
 
-Kiro Crew runs on your own machine. It is a gateway process that drives an agent engine and adds memory, schedules, subagents and a safety gate on top. This page is the full install: every prerequisite, what the installer actually does, where it writes, and how to keep the gateway alive after you close the terminal.
+Kiro Crew runs on your own machine. It is a gateway process that drives an agent engine and adds memory, schedules, subagents and a safety gate on top. This page covers the full install: every prerequisite, what the installer does, where it writes, and how to keep the gateway running after you close the terminal.
 
-If you only want to get to a first working task fast, [Your first hour](first-hour.md) is the short version. This page is the one to keep open when something does not install cleanly, or when you are setting up a server you will not be sitting in front of.
+If you only want a first working task, follow [Your first hour](first-hour.md). Use this page when something does not install cleanly, or when you set up a server that you only reach remotely.
 
 ## Supported systems
 
@@ -29,13 +29,13 @@ Kiro Crew runs on macOS, Linux and Windows. The install paths differ by platform
 
 ### How Windows differs
 
-Windows is natively supported, but three things work differently from macOS and Linux, and they are worth knowing before you start:
+Windows is natively supported, but three things work differently from macOS and Linux:
 
 - **No one-line `cli.sh` installer.** You install the signed desktop `.exe` or do a Python source install. The source build driver is `.\make.ps1` (the Windows counterpart of the Makefile), and the gateway launches as `.\.venv\Scripts\python.exe -m kiro_crew gateway`.
 - **No `kirocrew service install` backend.** `kirocrew service install` prints that service management is supported only on systemd and launchd. A gateway you start by hand stops when you sign out or close its window.
 - **No OS-level agent sandbox.** On Linux and macOS, agent subprocesses run inside a namespace or Seatbelt sandbox. Windows has no such backend. The default KAS chat harness runs unconfined; scripts, hooks, MCP probes and other spawned tools also run unconfined under the platform default. Credential environment variables are still scrubbed and every spawn is audited, but the OS is not confining the agent. To refuse the unconfined spawns instead, declare `agent.sandbox_allow_unsandboxed_exec: false` in `config.json` (this refuses a KAS chat rather than confining it).
 
-The rest of this page shows the Linux/macOS path first and calls out the Windows equivalent where it matters.
+The rest of this page shows the Linux/macOS path first and names the Windows equivalent where it differs.
 
 ## Prerequisites
 
@@ -76,7 +76,7 @@ Prefer another agent? Claude Code, Codex and others are under **Settings > Agent
 
 ### 1. Run the one-line installer (Linux and macOS)
 
-This fetches a signed, sha256-verified `kirocrew` wheel from the release CDN. No clone, no npm, no local build:
+This fetches a signed, sha256-verified `kirocrew` wheel from the release CDN, so you need no clone, no npm and no local build:
 
 ```bash
 curl -fsSL https://download.crew.kiro.dev/cli.sh | sh
@@ -89,7 +89,7 @@ curl -fsSL https://download.crew.kiro.dev/cli.sh | sh -s -- --channel insider
 curl -fsSL https://download.crew.kiro.dev/cli.sh | sh -s -- --version 0.6.0
 ```
 
-What the installer does, under the hood:
+The installer does the following:
 
 - **Verifies before it installs.** `--version` resolves an immutable per-version signed manifest, and the installer checks the wheel's digest against it. There is no checksum-only fallback; a mismatch fails closed. The minimum pinnable release is `0.1.2`.
 - **Picks an install layout.** It uses `pipx` when `pipx` is on your `PATH`. Otherwise it creates a managed venv *beside* the data home at `~/.kiro/crew-venv` (override with `KIROCREW_VENV`) and symlinks `~/.local/bin/kirocrew` at it. The venv is deliberately not nested inside `~/.kiro/crew`, so no whole-home cleanup can delete the live interpreter.
@@ -107,7 +107,7 @@ On Windows there is no `cli.sh`. Install the signed desktop `.exe` from `https:/
 kirocrew setup
 ```
 
-This interactive wizard says whether Kiro is signed in, installs the agent config to `~/.kiro/agents/kirocrew.json`, and walks through the workspace directory, timezone and dashboard URL. It configures no messaging channels — the dashboard and CLI need none. A few flags narrow it:
+This interactive wizard says whether Kiro is signed in, installs the agent config to `~/.kiro/agents/kirocrew.json`, and walks through the workspace directory, timezone and dashboard URL. It configures no messaging channels, because the dashboard and CLI need none. These flags change what it does:
 
 | Flag | Effect |
 |---|---|
@@ -125,7 +125,7 @@ From a source checkout, every subcommand runs as `PYTHONPATH=src python -m kiro_
 kirocrew gateway
 ```
 
-This starts the full server: the web dashboard, listeners for every configured messaging channel, the cron scheduler, the heartbeat and the update checker. The dashboard listens on `http://localhost:5476`. Leave this terminal open — closing it stops the gateway. [Step 5](#5-keep-the-gateway-running) replaces this with a supervised service.
+This starts the full server: the web dashboard, listeners for every configured messaging channel, the cron scheduler, the heartbeat and the update checker. The dashboard listens on `http://localhost:5476`. Leave this terminal open, because closing it stops the gateway. [Step 5](#5-keep-the-gateway-running) replaces this with a supervised service.
 
 If port 5476 is taken (often by a second gateway), bind an OS-assigned port:
 
@@ -149,7 +149,7 @@ You can change the sign-in later under **Settings > Kiro account**.
 
 ### 5. Keep the gateway running
 
-A foreground `kirocrew gateway` dies when you close the terminal. For anything always-on — channel bots, cron jobs, background tasks — install it as a service:
+A foreground `kirocrew gateway` stops when you close the terminal. Channel bots, cron jobs and background tasks need it running all the time, so install it as a service:
 
 ```bash
 kirocrew service install    # systemd unit on Linux, launchd LaunchAgent on macOS
@@ -157,7 +157,7 @@ kirocrew service status
 kirocrew service uninstall
 ```
 
-The service survives an SSH disconnect, restarts on crash, and starts on boot. Two platform details matter:
+The service survives an SSH disconnect, restarts on crash, and starts by itself: on boot on Linux, at login on macOS. The details differ by platform:
 
 - **Linux.** The installer writes `/etc/systemd/system/kirocrew.service` and prompts for `sudo` once for the unit file; the gateway itself runs as your own non-root user (it refuses to install a `User=root` service). The install also turns linger on for your account, so agent runtimes keep running after your last logout. If that step fails it only warns; turn it on yourself:
 
@@ -169,7 +169,7 @@ The service survives an SSH disconnect, restarts on crash, and starts on boot. T
 
 Tail the service output with `kirocrew logs -f`.
 
-To set the service port (a system service inherits none of your shell environment), bake it in at install time: `KIROCREW_PORT=5477 kirocrew service install`. To change it later, edit `/etc/kirocrew/kirocrew.env` and `sudo systemctl restart kirocrew`.
+A system service inherits none of your shell environment, so set its port at install time: `KIROCREW_PORT=5477 kirocrew service install`. To change it later, edit `/etc/kirocrew/kirocrew.env` and `sudo systemctl restart kirocrew`.
 
 On Windows, `kirocrew service install` has no backend and prints that service management is systemd/launchd only. Run the gateway in a terminal (or through the desktop app, which is a window around the same gateway), and reach the dashboard from a browser. The desktop app can start and stop its gateway with the app; the CLI path does not auto-start at boot.
 
@@ -181,13 +181,13 @@ Run the doctor:
 kirocrew doctor
 ```
 
-`doctor` walks your setup section by section: the resolved platform edition, the KAS engine and the Kiro sign-in, the project directory, the agent config and its MCP entries, the sandbox, services and channels, the gateway status, and the embedding runtime and model. Where a check fails it prints a specific fix command, and it repairs missing MCP entries where it can. It is the first stop for any "it won't start" problem.
+`doctor` walks your setup section by section: the resolved platform edition, the KAS engine and the Kiro sign-in, the project directory, the agent config and its MCP entries, the sandbox, services and channels, the gateway status, and the embedding runtime and model. Where a check fails it prints a specific fix command, and it repairs missing MCP entries where it can. Run it first when something does not start.
 
 You are installed when all of these hold:
 
 - `kirocrew doctor` reports no problems, and shows the engine installed and Kiro signed in.
 - The dashboard loads at `http://localhost:5476`.
-- A first real task comes back with an answer, not an error — that part is [Your first hour](first-hour.md).
+- A first real task comes back with an answer, not an error. [Your first hour](first-hour.md) has one to try.
 
 To collect everything for a bug report in one file (credentials redacted):
 
@@ -204,11 +204,11 @@ kirocrew restart     # restart the gateway onto the new version
 
 For a managed-venv install, `update` builds the new version as its own tree and switches the `crew-venv-current` link. For a source checkout it updates the checkout and rebuilds it. Clicking **Update Available** in the dashboard topbar runs the same path. The signed desktop apps update themselves through the app's own updater.
 
-If `kirocrew restart` reports the replacement gateway did not become ready in time, a slow host can need longer than the default 60 seconds — set `KIROCREW_RESTART_READY_TIMEOUT` (clamped to 15–180 seconds) for the shell running the restart, then run `kirocrew logs -f` to watch the new gateway start.
+A slow host can need longer than the default 60 seconds to restart. If `kirocrew restart` reports the replacement gateway did not become ready in time, set `KIROCREW_RESTART_READY_TIMEOUT` (clamped to 15–180 seconds) for the shell running the restart, then run `kirocrew logs -f` to watch the new gateway start.
 
 ## Uninstalling
 
-Uninstalling removes the binary and runtime but **preserves your data home** (`~/.kiro/crew`) — config, credentials, memory, sessions and the audit chain stay intact, so a reinstall picks up where you left off. Stop the gateway and remove the service first:
+Uninstalling removes the binary and runtime but **preserves your data home** (`~/.kiro/crew`). Config, credentials, memory, sessions and the audit chain stay intact, so a reinstall finds them again. Stop the gateway and remove the service first:
 
 ```bash
 kirocrew stop
@@ -227,14 +227,14 @@ Then remove the binary by install method:
 | Linux AppImage | Delete the AppImage file |
 | Windows | Settings > Apps > Installed apps > Kiro Crew > Uninstall |
 
-To also remove all user data — config, credentials, session history, memory and the model cache — back up first, because it is irreversible, then delete the data home:
+You can also remove all user data: config, credentials, session history, memory and the model cache. This is irreversible, so back up first, then delete the data home:
 
 ```bash
 cp -a "${KIROCREW_HOME:-$HOME/.kiro/crew}" ~/kirocrew-backup \
   && rm -rf "${KIROCREW_HOME:-$HOME/.kiro/crew}"
 ```
 
-Store that backup outside the data home and somewhere the agent cannot reach — it holds your `.env` credentials and signing keys, with none of the live home's path protections.
+Store that backup outside the data home and somewhere the agent cannot reach, because it holds your `.env` credentials and signing keys and has none of the live home's path protections.
 
 ## Alternatives: Docker and remote
 
@@ -247,11 +247,11 @@ docker run -d --name kirocrew \
   ghcr.io/kirodotdev/kirocrew:stable
 ```
 
-Two one-time steps follow: `docker exec -it kirocrew kirocrew kas login` to sign in to Kiro, then `docker exec kirocrew kirocrew token --ttl 2h` to mint a dashboard login link (boot-time links in `docker logs` usually expire before you read them). The `-p 127.0.0.1:5476:5476` mapping keeps the port host-local. Inside the container the gateway binds all interfaces (`KIROCREW_BIND=0.0.0.0`) because a loopback bind would be unreachable from the host — the dashboard still requires a token regardless.
+Two one-time steps follow: `docker exec -it kirocrew kirocrew kas login` to sign in to Kiro, then `docker exec kirocrew kirocrew token --ttl 2h` to create a dashboard login link (boot-time links in `docker logs` usually expire before you read them). The `-p 127.0.0.1:5476:5476` mapping keeps the port host-local. Inside the container the gateway binds all interfaces (`KIROCREW_BIND=0.0.0.0`) because a loopback bind would be unreachable from the host. The dashboard still requires a token.
 
-The Docker sandbox has its own wrinkles: on first run the entrypoint probes whether the inner user-namespace sandbox works under the runtime's seccomp/AppArmor policy, and if no backend works, agent execution stays fail-closed until you either permit user namespaces (the repo ships `docker/seccomp/kirocrew-seccomp.json`) or restart with `-e KIROCREW_ALLOW_UNSANDBOXED=1`. The [Docker guide](https://github.com/kirodotdev/KiroCrew/blob/main/docs/guides/docker.md) has the full matrix, including Kubernetes and WSL2.
+The sandbox may need one more step in Docker. On first run the entrypoint probes whether the inner user-namespace sandbox works under the runtime's seccomp/AppArmor policy. If no backend works, agent execution stays fail-closed until you either permit user namespaces (the repo ships `docker/seccomp/kirocrew-seccomp.json`) or restart with `-e KIROCREW_ALLOW_UNSANDBOXED=1`. The [Docker guide](https://github.com/kirodotdev/KiroCrew/blob/main/docs/guides/docker.md) has the full matrix, including Kubernetes and WSL2.
 
-For reaching a gateway on a remote host or from a phone, see the [remote and mobile guide](https://github.com/kirodotdev/KiroCrew/blob/main/docs/guides/remote-and-mobile.md). It is outside the scope of this page.
+This page does not cover reaching a gateway on a remote host or from a phone. See the [remote and mobile guide](https://github.com/kirodotdev/KiroCrew/blob/main/docs/guides/remote-and-mobile.md) for that.
 
 ## Gotchas
 
@@ -259,7 +259,7 @@ For reaching a gateway on a remote host or from a phone, see the [remote and mob
 |---|---|---|
 | A chat says "Not signed in to Kiro" or "Access denied. Please check your authentication." | Kiro Crew has no working sign-in; it does not read a `kiro-cli` login | Sign in under **Settings > Kiro account** or with `kirocrew kas login`, then send the message again |
 | A chat cannot start because the engine is missing | The background download did not finish | `kirocrew kas status`, then `kirocrew kas install` to retry |
-| `AcpTimeoutError: ACP prompt timed out` | Not signed in, or a stale MCP config eating the init window | Check `kirocrew kas whoami`; rebuild the agent config with `kirocrew setup --agent-only --clean` |
+| `AcpTimeoutError: ACP prompt timed out` | Not signed in, or a stale MCP config using up the init window | Check `kirocrew kas whoami`; rebuild the agent config with `kirocrew setup --agent-only --clean` |
 | Dashboard won't load | The gateway is not running, or the port is taken | Start `kirocrew gateway`; if 5476 is busy, `kirocrew gateway --port auto` |
 | Dashboard asks for sign-in although you have a `KIRO_API_KEY` | The key is only in your shell, not the gateway's environment, or a stored sign-in goes first | Save it with **Use a Kiro API key** under **Settings > Kiro account**, or add it to `~/.kiro/crew/.env` (chmod 600 first) and run `kirocrew restart`. `kirocrew kas logout` removes a stored sign-in |
 | `sandbox: unshare(NEWNS) failed: errno 1` on Ubuntu 23.10+ | AppArmor restricts unprivileged user namespaces | `kirocrew service install` adds and loads the `kirocrew-userns` profile; for an AppImage, `kirocrew sandbox install-profile --path <AppImage>` |
@@ -270,4 +270,4 @@ For reaching a gateway on a remote host or from a phone, see the [remote and mob
 | Windows: "Python was not found" (Microsoft Store) | A bare `python` resolved the Store alias stub | Install a real CPython 3.12 and put it ahead of the stub on `PATH` |
 | Enterprise (work) account: MCP tools absent, every server reports healthy | The engine connects only to registry-marked servers in MCP registry mode | `kirocrew config set agent.mcp_registry_mode true`, `kirocrew restart`, and have an admin add the servers to the registry |
 
-When in doubt, run `kirocrew doctor` first — it checks the whole chain end to end and prints a fix command for anything it finds.
+If your symptom is not in the table, run `kirocrew doctor`. It checks the whole setup and prints a fix command for anything it finds.

@@ -12,9 +12,9 @@ prerequisites:
   - An existing ~/.kiro with your agents, steering, skills, or MCP servers
 ---
 
-You already have a `~/.kiro` tree: steering files, a few custom agents, skills, MCP servers, maybe some hooks. Kiro Crew reads the same folders, so most of that tree carries over untouched. The parts that behave differently are worth knowing before you wonder why a skill you rely on is not loading.
+You already have a `~/.kiro` tree: steering files, a few custom agents, skills, MCP servers, maybe some hooks. Kiro Crew reads the same folders, so most of that tree carries over untouched. A few parts behave differently, and skills are one of them: yours do not load until you add their path.
 
-The short version: your agent files, steering and MCP servers carry over, and your `kiro-cli` login does not. Since 0.17, Kiro Crew runs only its own copy of the Kiro engine (KAS) on its own sign-in, and you do not need `kiro-cli` installed. A new chat also runs Kiro Crew's own `kirocrew` agent with its own prompt, and skills follow a different root than the kiro-cli default.
+Your agent files, steering and MCP servers carry over, and your `kiro-cli` login does not. Since 0.17, Kiro Crew runs only its own copy of the Kiro engine (KAS) on its own sign-in, and you do not need `kiro-cli` installed. A new chat also runs Kiro Crew's own `kirocrew` agent with its own prompt, and skills follow a different root than the kiro-cli default.
 
 ## What carries over
 
@@ -31,21 +31,21 @@ The short version: your agent files, steering and MCP servers carry over, and yo
 | Hooks | Partly | the Hooks tab, or `agent.kiro_hooks` in config | Kiro CLI's five events run; the IDE's extra triggers are stored, not fired. |
 | Prompts | Yes | `~/.kiro/prompts`, `<project>/.kiro/prompts` | Mention with `@<name>` in the composer. |
 
-The rest of this page is the detail behind each row, and the gotchas you only hit once you depend on something.
+The sections below explain each row, followed by steps to move your setup and the problems you may run into.
 
 ## Steering
 
-Nothing to move. The engine loads both steering roots itself: the global `~/.kiro/steering/**/*.md` for every session, and `<project>/.kiro/steering/**/*.md` because the session subprocess runs with the chat slot's project directory as its working directory. A workspace steering file therefore needs a project bound to the chat — set it with the project button in the message box, or start the chat in a sidebar folder that has a linked project. With no project, the Steering files tab offers only the global root and a workspace document is refused with `steering_workspace_unavailable`.
+You do not have to move anything. The engine loads both steering roots itself: the global `~/.kiro/steering/**/*.md` for every session, and `<project>/.kiro/steering/**/*.md` because the session subprocess runs with the chat slot's project directory as its working directory. A workspace steering file therefore needs a project bound to the chat. Set it with the project button in the message box, or start the chat in a sidebar folder that has a linked project. With no project, the Steering files tab offers only the global root and a workspace document is refused with `steering_workspace_unavailable`.
 
-Inclusion modes are Kiro's format, not Kiro Crew's: `inclusion` is one of `always`, `fileMatch`, `manual`, `auto` (absent or misspelled reads as `always`), and `fileMatchPattern` is a glob that only means anything beside `inclusion: fileMatch`. Kiro Crew reports and edits the declaration but does not decide delivery from it — what a mode causes is the harness's behavior, it differs from the Kiro IDE, and it has changed between releases. The one row every measurement agrees on is `manual`: there is no way to pull a `manual` document into a turn over ACP. Treat a steering file as reliably reaching a session when it declares `always` (or declares nothing) and lives in a root that session loads.
+Inclusion modes belong to Kiro's own steering format. `inclusion` is one of `always`, `fileMatch`, `manual`, `auto` (absent or misspelled reads as `always`), and `fileMatchPattern` is a glob that only means anything beside `inclusion: fileMatch`. Kiro Crew reports and edits the declaration but does not decide delivery from it. The harness decides what a mode does, which differs from the Kiro IDE and has changed between releases. `manual` is the one mode that gave the same result in every measurement: there is no way to pull a `manual` document into a turn over ACP. You can rely on a steering file reaching a session when it declares `always` (or declares nothing) and lives in a root that session loads.
 
-One asymmetry to know about: on the Claude Code backend, which does not read an agent spec's `resources` array, the gateway loads the global root explicitly (`_load_steering_resources` in `src/kiro_crew/context_assembly/agent_spec.py` globs `file://.kiro/steering/**/*.md` against `$HOME`) — but only the global root, not the workspace one.
+The Claude Code backend does not read an agent spec's `resources` array, so there the gateway loads the global root explicitly (`_load_steering_resources` in `src/kiro_crew/context_assembly/agent_spec.py` globs `file://.kiro/steering/**/*.md` against `$HOME`). It loads only the global root, not the workspace one.
 
 Steering sits ahead of memory in context assembly: steering resources are injected before thread history, before memory, before lessons, and an earlier layer outranks a later one. Where a steering file and a stored memory disagree, the steering file is the one the agent follows.
 
 ## Custom agents
 
-Your agents in `~/.kiro/agents/*.json` and a project's `.kiro/agents/*.json` are listed and runnable. Switch a chat to one with the agent chip under the message box or `/agent <name>`; a project agent needs the chat to have that project as its folder. A name no agent answers to is refused rather than silently running the default.
+Your agents in `~/.kiro/agents/*.json` and a project's `.kiro/agents/*.json` are listed and runnable. Switch a chat to one with the agent chip under the message box or `/agent <name>`; a project agent needs the chat to have that project as its folder. If no agent has that name, Kiro Crew refuses the switch and does not silently run the default.
 
 ### Running on your own agent instead of `kirocrew`
 
@@ -57,29 +57,29 @@ A new chat runs Kiro Crew's own `kirocrew` agent, not kiro-cli's `kiro_default`.
 
 You can also pin an agent per cron job (at creation time) and per crew member.
 
-Even on your own agent, Kiro Crew still adds memory, learned corrections and the dashboard reply rules. A custom agent in `~/.kiro/agents/` can set `"includeCrewContext": false` to drop Kiro Crew's block of dashboard rules and its dashboard-tool reminders, though some reply-format guidance still rides each turn.
+Even on your own agent, Kiro Crew still adds memory, learned corrections and the dashboard reply rules. A custom agent in `~/.kiro/agents/` can set `"includeCrewContext": false` to drop Kiro Crew's block of dashboard rules and its dashboard-tool reminders, though some reply-format guidance is still added to each turn.
 
 ### What Kiro Crew adds to or overrides in the prompt
 
-Kiro Crew's own managed default spec (`~/.kiro/agents/kirocrew.json`) does **not** point `prompt` at a file. It carries a short native-prompt stub, and Kiro Crew injects the resolved operating contract itself on session start, so the persona reaches every backend exactly once. A custom or forked agent that sets its own `prompt` keeps it — the stub is the managed default's value only. Your own agent's prompt is loaded and appended as the `[AGENT SYSTEM PROMPT]` block, on every harness, with no backend condition.
+Kiro Crew's own managed default spec (`~/.kiro/agents/kirocrew.json`) does **not** point `prompt` at a file. It carries a short native-prompt stub, and Kiro Crew injects the resolved operating contract itself on session start, so the persona reaches every backend exactly once. A custom or forked agent that sets its own `prompt` keeps it, because only the managed default uses the stub. Your own agent's prompt is loaded and appended as the `[AGENT SYSTEM PROMPT]` block, on every harness, with no backend condition.
 
-The agent spec is a large surface and most of its fields behave differently per harness. If you are porting a spec that relies on per-tool restrictions, hooks, or `resources`, read [agent-spec-fields.md](https://github.com/kirodotdev/KiroCrew/blob/main/src/kiro_crew/docs/agent-spec-fields.md) in the repo — the per-field table is the authority, and the degradations on harnesses other than KAS are predictable but not obvious (a `@server/tool` ref mounts one tool on KAS and the whole server on Claude Code or Codex, for example).
+The agent spec has many fields, and most of them behave differently per harness. If you are porting a spec that relies on per-tool restrictions, hooks, or `resources`, read [agent-spec-fields.md](https://github.com/kirodotdev/KiroCrew/blob/main/src/kiro_crew/docs/agent-spec-fields.md) in the repo. Its per-field table is the authority. On harnesses other than KAS the fields degrade in predictable ways that are not obvious. For example, a `@server/tool` ref mounts one tool on KAS and the whole server on Claude Code or Codex.
 
 ### Markdown vs JSON agents
 
 A markdown agent (YAML frontmatter plus a prompt body) is a form KAS and Kiro IDE both read. It is listed in pickers and runs like a JSON agent. The dashboard cannot edit it, so change the file yourself.
 
-`<name>.json` and `<name>.md` side by side is the same agent twice. In Kiro Crew the JSON wins and the markdown is not read (the gateway log warns which file is shadowed); kiro-cli v3's own loader resolves the pair the other way. Keep one file per name to get the same agent everywhere.
+`<name>.json` and `<name>.md` side by side count as the same agent. In Kiro Crew the JSON wins and the markdown is not read (the gateway log warns which file is shadowed); kiro-cli v3's own loader resolves the pair the other way. Keep one file per name to get the same agent everywhere.
 
 ## Skills
 
-This is the row most likely to surprise you. The default `kirocrew` agent reads skills from `~/.kiro/crew/skills/`, **not** `~/.kiro/skills/`. Your terminal skills in `~/.kiro/skills/` are not read by the default agent until you tell Kiro Crew where they are.
+Skills are the part most likely to surprise you, because the default `kirocrew` agent reads them from `~/.kiro/crew/skills/`, **not** `~/.kiro/skills/`. Your terminal skills in `~/.kiro/skills/` are not read by the default agent until you tell Kiro Crew where they are.
 
 Skill sources and precedence, highest first:
 
-1. `~/.kiro/crew/skills/` — Kiro Crew's global skills.
-2. `skills.extra_paths` — read-only extra directories; a global skill wins on a duplicate name.
-3. `<active-project>/.kiro/skills/` — loaded last, only when project skills are enabled and you have granted that exact project directory trust.
+1. `~/.kiro/crew/skills/`: Kiro Crew's global skills.
+2. `skills.extra_paths`: read-only extra directories; a global skill wins on a duplicate name.
+3. `<active-project>/.kiro/skills/`: loaded last, only when project skills are enabled and you have granted that exact project directory trust.
 
 To use your existing `~/.kiro/skills` with the default agent, add it under **Settings > Skills > Extra skill paths** (one path per line), or from a terminal:
 
@@ -89,11 +89,11 @@ kirocrew config set skills.extra_paths '["/home/me/.kiro/skills"]'
 
 A custom agent does not inherit `~/.kiro/skills` either. Map the skills it needs in its **Skills** section under **Customize > Custom agents**.
 
-A skill is any directory holding a `SKILL.md`. The frontmatter that matters: `always: true` injects the whole body every session, `triggers` is a comma-separated phrase list, and `repo_scope` restricts a skill to a project tree. `SKILL.md` must be UTF-8; a UTF-16 file (PowerShell's default redirect) is skipped with a log warning.
+A skill is any directory holding a `SKILL.md`. In its frontmatter, `always: true` injects the whole body every session, `triggers` is a comma-separated phrase list, and `repo_scope` restricts a skill to a project tree. `SKILL.md` must be UTF-8; a UTF-16 file (PowerShell's default redirect) is skipped with a log warning.
 
 ## MCP servers
 
-Kiro Crew never writes to your provider globals. `~/.kiro/settings/mcp.json` is user-owned: Kiro Crew reads it and merges it into the per-agent file it fully owns, `~/.kiro/agents/kirocrew.json`, at render time. That keeps Kiro Crew-scoped tools out of every interactive kiro-cli and Kiro IDE session you run outside Kiro Crew.
+Kiro Crew never writes to your provider's global config. `~/.kiro/settings/mcp.json` belongs to you: Kiro Crew reads it and merges it into the per-agent file it fully owns, `~/.kiro/agents/kirocrew.json`, at render time. That keeps Kiro Crew-scoped tools out of every interactive kiro-cli and Kiro IDE session you run outside Kiro Crew.
 
 Three config files are in play:
 
@@ -105,9 +105,9 @@ Three config files are in play:
 
 Kiro Crew's own managed servers (`kirocrew-core`, `kirocrew-cron`, and the others) sit **beside** yours in the generated agent file. They are refreshed on every rebuild, their `command`/`args` rewritten from the live `kirocrew` binary. A custom agent keeps its own `mcpServers`; on KAS it also loads `~/.kiro/settings/mcp.json` and the project's `.kiro/settings/mcp.json` only when it sets `"includeMcpJson": true`. An agent file you already had when this rule reached KAS, and that does not set the key, keeps loading them.
 
-Two things to know:
+Two details about the global file:
 
-- **`includeMcpJson` is pinned `false` on every agent Kiro Crew manages.** The gateway already merged the global into the agent file, so the agent file is the superset. With `true`, the engine would load the global a second time and a stale path there could shadow the fresh one the gateway resolved. A crew's fork of a custom template gets the same pin, so a server a fork reached only through the global `mcp.json` is not loaded for it — list it in the fork's own `mcpServers` instead.
+- **`includeMcpJson` is pinned `false` on every agent Kiro Crew manages.** The gateway already merged the global file into the agent file, so the agent file holds both. With `true`, the engine would load the global file a second time and a stale path there could shadow the fresh one the gateway resolved. A crew's fork of a custom template gets the same pin, so a server a fork reached only through the global `mcp.json` is not loaded for it. List it in the fork's own `mcpServers` instead.
 - **If `kirocrew-core` / `kirocrew-cron` show up in your provider global, that is leftover state from an older install.** Clean it from the dashboard MCP panel or run `kirocrew setup`.
 
 Reference tokens as `${ENV_VAR}` in a server entry, never a literal value. On the KAS wire, `headers` are withheld from every entry and `env` is filtered per key, because those routinely hold credentials.
@@ -140,7 +140,7 @@ kirocrew config get skills.extra_paths     # where your skills come from
 kirocrew config defaults                   # values holding a superseded default
 ```
 
-Your terminal `kiro-cli` config is separate. Kiro Crew's config is about the gateway: the harness, memory, schedules, channels, sandbox. One key worth setting early is `agent.acp_backend` if you want another harness, such as `claude` or `codex` (`kas` is the default).
+Your terminal `kiro-cli` config is separate. Kiro Crew's config is about the gateway: the harness, memory, schedules, channels, sandbox. If you want another harness, such as `claude` or `codex`, set `agent.acp_backend` early (`kas` is the default).
 
 ## Kiro IDE specifics
 
@@ -148,7 +148,7 @@ Two parts of a project's `.kiro/` folder are shared with the IDE: project steeri
 
 ## Steps: move into Kiro Crew in 15 minutes
 
-Verify each piece is actually seen before you trust it.
+Each step moves or checks one piece, so you know Kiro Crew sees it before you depend on it.
 
 ### 1. Confirm the harness and the sign-in
 
@@ -167,7 +167,7 @@ Start a chat with your project as its folder and ask it something your steering 
 What are the steering rules you're currently following for this project?
 ```
 
-If a project rule is missing, the chat has no project bound — set it with the project button in the message box.
+If a project rule is missing, the chat has no project bound. Set it with the project button in the message box.
 
 ### 3. Point the default agent at your skills
 
@@ -185,7 +185,7 @@ Search your skills for "<name of one of my skills>" and tell me where it loaded 
 
 ### 4. Confirm your MCP servers merged
 
-Open **Customize > MCP Servers** and check the **Servers** list: the servers from your `~/.kiro/settings/mcp.json` should be listed beside Kiro Crew's own. A red "0 tools" row on a server that works in your terminal is usually a probe limitation on a host with no OS sandbox, not a broken server — the error text says so.
+Open **Customize > MCP Servers** and check the **Servers** list: the servers from your `~/.kiro/settings/mcp.json` should be listed beside Kiro Crew's own. A red "0 tools" row on a server that works in your terminal is usually a probe limitation on a host with no OS sandbox, not a broken server. The error text says so.
 
 ### 5. Run your own agent
 
@@ -195,7 +195,7 @@ Switch one chat to a custom agent and confirm the switch:
 /agent my-reviewer
 ```
 
-A name no agent answers to is refused, so a clean switch means the spec loaded.
+An unknown name is refused, so a switch without an error means the spec loaded.
 
 ### 6. Carry over the hooks that matter
 
@@ -203,11 +203,11 @@ Move any `kiro-cli` hooks you want to keep into `agent.kiro_hooks` (config) or t
 
 ## Gotchas
 
-- **Your skills do not load until you add the path.** The default agent reads `~/.kiro/crew/skills/`, so `~/.kiro/skills/` is invisible to it until you add it under Extra skill paths. This is the single most common "my setup isn't here" surprise.
+- **Your skills do not load until you add the path.** The default agent reads `~/.kiro/crew/skills/`, so it does not see `~/.kiro/skills/` until you add it under Extra skill paths. This is the most common reason a setup looks incomplete.
 - **Your kiro-cli login does not count.** Kiro Crew keeps its own sign-in, so after an update to 0.17 you may have to sign in once more.
 - **Two agent files with one name are one agent.** A `.json` beside a `.md` of the same name shadows the markdown entirely.
 - **A forked agent loses a server it only had through the global `mcp.json`.** Forks pin `includeMcpJson: false` on every refresh, so list the server in the fork's own `mcpServers`.
 - **Project steering needs a project bound to the chat.** Without one, the chat works in Kiro Crew's own workspace and your workspace steering never loads.
 - **A hook's environment is not your shell's.** `VIRTUAL_ENV`, `PYTHONPATH`, `JAVA_HOME`, `AWS_PROFILE` and the like are not forwarded; set them inside the command.
-- **The default chat runs `kirocrew`, not `kiro_default`.** Different prompt, plus injected memory and rules. If you want an agent closer to the one in your terminal, switch the chat to your own agent.
+- **The default chat runs `kirocrew`, not `kiro_default`.** It has a different prompt, plus injected memory and rules. If you want an agent closer to the one in your terminal, switch the chat to your own agent.
 - **Steering outranks memory.** A steering rule wins over a stored memory where they conflict, so do not teach a lesson that only duplicates a steering file.

@@ -13,7 +13,7 @@ prerequisites:
   - Linux or macOS for the read-only folders. The pending-edit review applies to a Linux host with the sandbox.
 ---
 
-**Problem.** The agent runs with write access to far more of your disk than it needs. A mounted Windows drive, a folder of finished work or a shared archive is somewhere you want it to read and never change. At the same time, a settings file that confines the agent should not be something a stray script can quietly rewrite. This recipe covers the knobs 0.13.0 gives you for both, plus two switches that decide how firm the command deny rules and the write guard are.
+**Problem.** The agent runs with write access to far more of your disk than it needs. It should be able to read a mounted Windows drive, a folder of finished work or a shared archive, and never change them. You also do not want a stray script to rewrite the settings file that confines the agent without you noticing. This recipe covers the settings 0.13.0 gives you for both, plus two switches that decide how strict the command deny rules and the write guard are.
 
 For how the layers fit together, read [How Kiro Crew keeps you safe](../concepts/security.md) first. This page only sets values.
 
@@ -80,9 +80,9 @@ kirocrew config pending apply config.json <signature>
 kirocrew config pending discard config.json <signature>
 ```
 
-The first command lists each held file with what changed and prints the exact apply and discard lines, signature included. The signature names the version you were shown, so an edit made after you looked cannot ride your decision. Both commands refuse to run inside the agent sandbox. The agent cannot approve its own edits.
+The first command lists each held file with what changed and prints the exact apply and discard lines, signature included. The signature names the version you were shown, so your decision never covers an edit made after you looked. Both commands refuse to run inside the agent sandbox, so the agent cannot approve its own edits.
 
-This is why step 1 matters on a Linux host. If you edit `config.json` in a text editor instead of using `kirocrew config set` or the dashboard, your fence waits for your own approval too.
+The review also applies to the lists from step 1 on a Linux host. If you edit `config.json` in a text editor instead of using `kirocrew config set` or the dashboard, your fence waits for your own approval too.
 
 ### 3. Decide whether a deny rule can be overridden
 
@@ -96,13 +96,13 @@ When a rule that is on matches a shell command in a dashboard chat you are drivi
 kirocrew config set agent.deny_override false
 ```
 
-Turn it off on a machine where nobody sits at the dashboard to judge a card, or where you want the rules you turned on to mean exactly what they say.
+Turn it off on a machine where nobody sits at the dashboard to judge a card, or where you want the rules you turned on to apply without exceptions.
 
 ### 4. Keep the batch write guard on
 
 `hooks.batch_write_guard` (shown as **Batch write guard**) is on by default in 0.13.0. It refuses a write sent in the same parallel tool batch as a read, but only when the write quotes an id or value the agent has not seen yet. That catches a guessed commit sha or issue number written before the read that would have returned it. A write beside a read that quotes nothing unseen goes through.
 
-The guard is a discipline control, not a security control. The security floor runs first and is unchanged. `hooks.batch_write_guard_commands` (**Batch write guard commands**) is an empty list where you can add write-command prefixes the guard should treat as writes, such as `myctl apply`. It has no effect unless the guard is on.
+The guard catches careless writes and is not a security control. The security floor runs first and is unchanged. `hooks.batch_write_guard_commands` (**Batch write guard commands**) is an empty list where you can add write-command prefixes the guard should treat as writes, such as `myctl apply`. It has no effect unless the guard is on.
 
 You can still turn the guard off by setting `hooks.batch_write_guard` to `false` in `config.json`. The rest of this recipe assumes you leave it on.
 

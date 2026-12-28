@@ -6,7 +6,7 @@ difficulty: intermediate
 time: 20 min, plus a few days' wait the first time
 surfaces: [dashboard]
 tags: [connections, google, oauth]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew 0.13.0 or later
@@ -14,9 +14,7 @@ prerequisites:
   - The gcloud CLI, for the setup script
 ---
 
-**Problem.** You want the agent to read your mail, find a file in Drive, or check your calendar. Google does not let Kiro Crew register itself as an app on the fly, so there is no one-click Connect for these services. You register your own OAuth app once, paste it into Kiro Crew once, and all six Google products use it.
-
-This is a private setup: your own Google account, your own Kiro Crew.
+**Problem.** You want the agent to read your mail, find a file in Drive, or check your calendar. Google does not let Kiro Crew register itself as an app at runtime, so there is no one-click Connect for these services. You register your own OAuth app once, paste its ID and secret into Kiro Crew once, and all six Google products use it. This is a private setup with your own Google account and your own Kiro Crew.
 
 ## What you get
 

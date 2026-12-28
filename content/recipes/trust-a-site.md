@@ -74,7 +74,7 @@ The agent cannot add entries for itself while its sandbox is on. Add them yourse
 
 ### 5. Keep Trust all tools for short bursts
 
-**Trust all tools** (the Trust approval mode) and **YOLO** lift every browser card, `cdp` and `http_get` included. Use a site grant when one site is all the agent needs. Switch back when the burst is over: YOLO covers every chat and ends after 6 hours by default.
+**Trust all tools** (the Trust approval mode) and **YOLO** lift every browser card, `cdp` and `http_get` included. Use a site grant when one site is all the agent needs. Switch back when the burst is over: YOLO covers one chat or the whole gateway, and ends after 6 hours by default.
 
 ## What can go wrong
 

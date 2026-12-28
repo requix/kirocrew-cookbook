@@ -13,9 +13,9 @@ prerequisites:
   - You have used the default agent for real work
 ---
 
-Every Kiro Crew session starts with the `kirocrew` agent: a managed prompt, every MCP tool, and the memory store you share across sessions. That is a sensible default until you want something more focused — a code reviewer that only reads files, a background worker with a stripped-down prompt, or a translator that always answers in one specific style. A custom agent is a spec file you write, usually JSON; it sets the prompt, narrows the tools, and picks a default model. Kiro Crew's memory, learned corrections, and reply rules still ride every session on top of your spec unless you explicitly turn them off.
+Every Kiro Crew session starts with the `kirocrew` agent: a managed prompt, every MCP tool, and the memory store you share across sessions. That is a sensible default until you want something more focused: a code reviewer that only reads files, a background worker with a short prompt, or a translator that always answers in one specific style. A custom agent is a spec file you write, usually JSON; it sets the prompt, narrows the tools, and picks a default model. Kiro Crew still adds its memory, learned corrections, and reply rules to every session on top of your spec unless you explicitly turn them off.
 
-If what you actually want is memory isolation — a separate store that stays out of your main chat — that is a [bot](bots.md), not a custom agent. A bot uses a spec too, but it gets its own memory and a standing thread. A custom agent shapes the session; a bot shapes the identity.
+If you want memory isolation (a separate store that stays out of your main chat), use a [bot](bots.md), not a custom agent. A bot uses a spec too, but it also gets its own memory and a standing thread, while a custom agent only changes how a session behaves.
 
 ## What a custom agent is made of
 
@@ -48,11 +48,11 @@ An agent can be JSON (`<name>.json`) or a Markdown file (`<name>.md` with YAML f
 
 Both forms run on **KAS**, the default harness. The difference is editing: Kiro Crew treats a Markdown agent as read-only, so you change it in your own editor, while a JSON agent of yours can also be edited under **Customize > Custom agents**.
 
-When a `.json` and a `.md` of the same name exist side by side, the JSON wins and the Markdown is silently dropped — the gateway logs which file was shadowed. Keep one file per name.
+When a `.json` and a `.md` of the same name exist side by side, the JSON wins and the Markdown is silently dropped. The gateway logs which file was shadowed. Keep one file per name.
 
 ## Choosing a harness
 
-The harness is the engine that runs your agent's turns. You pick it under **Settings > Agent Harness**, and your spec's prompt arrives the same way on all of them. These are the options you will meet:
+The harness is the engine that runs your agent's turns. You pick it under **Settings > Agent Harness**, and your spec's prompt arrives the same way on all of them. These are the options:
 
 | Harness | What you need | Notes |
 |---|---|---|
@@ -69,9 +69,9 @@ A bot can run on a different harness than the rest of your sessions. The bot's p
 
 ## What Kiro Crew adds to every session
 
-Your spec's prompt arrives as the `[AGENT SYSTEM PROMPT]` block in every turn, on every harness. That is a separate injection from everything else Kiro Crew adds: the session's memory and learned corrections, and — for dashboard sessions — the reply rules that control formatting and tool reminders.
+Your spec's prompt arrives as the `[AGENT SYSTEM PROMPT]` block in every turn, on every harness. Kiro Crew adds everything else separately: the session's memory and learned corrections, and, for dashboard sessions, the reply rules that control formatting and tool reminders.
 
-Setting `"includeCrewContext": false` in your spec removes the reply rules and reminders. Memory and learned corrections are not affected; those belong to the session, not the spec. Use `includeCrewContext: false` when you need a clean prompt surface for a background worker or a specialized agent you are testing:
+Setting `"includeCrewContext": false` in your spec removes the reply rules and reminders. Memory and learned corrections are not affected; those belong to the session, not the spec. Use `includeCrewContext: false` when you need a prompt with fewer additions for a background worker or a specialized agent you are testing:
 
 ```json
 {
@@ -86,10 +86,10 @@ If you want an agent whose sessions get no stored memory from your other chats, 
 
 ## When a custom agent is the right tool
 
-| You want | Reach for |
+| You want | Use |
 |---|---|
 | A different prompt for one kind of work | Custom agent |
-| A narrower or different MCP tool surface | Custom agent |
+| Fewer or different MCP tools | Custom agent |
 | A specific default model for this kind of session | Custom agent |
 | Memory that stays separate from your main chat | [Bot](bots.md) |
 | A standing thread you return to over days | [Bot](bots.md) |
@@ -113,7 +113,7 @@ A custom agent gets only the tools its `tools` field names. `"*"` grants every t
 }
 ```
 
-`"tools": []` means mount nothing from the MCP array. This does not block the harness's own native tools (Bash and file access on the claude harness, for example), because those sit outside the array. On the claude and codex harnesses, native tools can still run even on a `tools: []` spec, so `tools: []` is a starting point, not a hard guarantee.
+`"tools": []` means mount nothing from the MCP array. This does not block the harness's own native tools (Bash and file access on the claude harness, for example), because those sit outside the array. On the claude and codex harnesses, native tools can still run even on a `tools: []` spec, so `tools: []` does not guarantee an agent without tools there.
 
 To block one specific tool rather than narrowing the whole list, use `excludedTools`:
 
@@ -126,7 +126,7 @@ To block one specific tool rather than narrowing the whole list, use `excludedTo
 
 On Claude Code, an `excludedTools` entry `@builtin/<Name>` turns off one of its own built-in tools, for example `@builtin/Workflow` (0.17+). Write the exact name with its capital letter; a pattern such as `@builtin/Web*` does nothing.
 
-One thing to know about `@server/tool` refs: on KAS, a ref like `@my-server/one_tool` mounts just that one tool. On the other harnesses that are handed a server list, such as Claude Code and Codex, it mounts the whole server. If you need a tight surface there, block specific calls instead: `excludedTools` for Kiro Crew's own servers, and the `disabledTools` list inside your own server's `mcpServers` entry for yours.
+`@server/tool` refs depend on the harness. On KAS, a ref like `@my-server/one_tool` mounts just that one tool. On the other harnesses that are handed a server list, such as Claude Code and Codex, it mounts the whole server. If you need to limit the tools there, block specific calls instead: `excludedTools` for Kiro Crew's own servers, and the `disabledTools` list inside your own server's `mcpServers` entry for yours.
 
 ## Steps: write a focused code-review agent
 
@@ -135,7 +135,7 @@ One thing to know about `@server/tool` refs: on KAS, a ref like `@my-server/one_
 ```bash
 cat > ~/.kiro/agents/reviewer.json << 'EOF'
 {
-  "name": "Reviewer",
+  "name": "reviewer",
   "prompt": "You review code changes. For each problem: name the file, name the line, state the class of bug or concern, and suggest the fix in one sentence. If there are no problems, say so in one line. Do not summarize what the code does.",
   "tools": [
     "fs_read",
@@ -146,11 +146,11 @@ cat > ~/.kiro/agents/reviewer.json << 'EOF'
 EOF
 ```
 
-No `includeCrewContext: false` here — the dashboard rules keep the output formatted cleanly. If this were a background worker, you would drop them.
+We leave out `includeCrewContext: false` here because the dashboard rules keep the output formatted cleanly. For a background worker, you would drop them.
 
 ### 2. Switch a chat to the new agent
 
-Pick **Reviewer** in the agent chip under the composer, or type:
+Pick **reviewer** in the agent chip under the composer, or type:
 
 ```prompt
 /agent reviewer
@@ -170,7 +170,7 @@ Review the changes in src/auth/login.py against the main branch.
 List the tools you have available.
 ```
 
-You should see only the read tools from the spec. If the full tool set appears, the spec did not load — check the filename and path.
+You should see only the read tools from the spec. If the full tool set appears, the spec did not load, so check the filename and path.
 
 ### 5. Set it as the default (optional)
 
@@ -184,7 +184,7 @@ kirocrew config set agent.default_agent ""
 
 - The agent chip shows your agent name, not `kirocrew`.
 - `List the tools you have available` returns only what the spec declares.
-- Memory works normally — the store belongs to the session, not the spec, so the agent answers from your full history.
+- Memory works normally: the store belongs to the session, not the spec, so the agent answers from your full history.
 - If the agent does not appear in the picker, run `kirocrew agent validate`. It checks the specs in `~/.kiro/agents/` without starting a session and prints one line per problem.
 
 ## Gotchas
@@ -195,7 +195,7 @@ kirocrew config set agent.default_agent ""
 - **Memory is the session's, not the spec's.** Switching to a custom agent does not reset or isolate memory. To keep other chats' memory out, set `includeCrossSessionContext: false`; for a separate store, create a bot.
 - **A `.json` beside a `.md` of the same name shadows the Markdown.** Keep one file per name.
 - **An agent that exists only in a project brings no MCP servers on KAS.** Its prompt and tools load, but the `mcpServers` in `<project>/.kiro/agents/` do not, because a cloned repo is untrusted. Put the agent in `~/.kiro/agents/` if it needs its own servers.
-- **`includeCrewContext: false` removes the reply-rules block, not all Kiro Crew context.** Memory, briefing, and learned corrections still arrive. Use this flag for background workers or when you need a clean prompt surface, not when you want a blank slate.
+- **`includeCrewContext: false` removes the reply-rules block, not all Kiro Crew context.** Memory, briefing, and learned corrections still arrive. Use this flag for background workers or when you need fewer additions to the prompt. It does not give you an empty context.
 - **`@server/tool` does not narrow to one tool on every harness.** On harnesses handed a server list, such as Claude Code and Codex, it mounts the whole server. Use `excludedTools` (Kiro Crew's own servers) or a server's own `disabledTools` list when you need to block specific tools reliably across harnesses.
 
 For the memory model behind sessions, see [make-it-remember.md](../recipes/make-it-remember.md). When memory isolation is the goal, see [bots.md](bots.md). For how existing agent files carry over from kiro-cli, see [bring-your-kiro-setup.md](../start/bring-your-kiro-setup.md).

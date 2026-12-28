@@ -10,7 +10,7 @@ updated: 2026-12-28
 featured: false
 ---
 
-Preview features are finished enough to use but not yet stable. Almost all ship off, and you turn each one on in **Settings > Developer > Feature Previews**. Expect changes between releases — the UI, the behavior, and sometimes the whole approach can shift before a feature goes GA.
+Preview features are finished enough to use but not yet stable. Almost all are off by default, and you turn each one on in **Settings > Developer > Feature Previews**. Expect changes between releases, because the UI, the behavior and sometimes the whole approach can change before a feature is generally available (GA).
 
 ## What's in preview now
 
@@ -40,10 +40,10 @@ Some previews need more than a switch. Session Environments, for example, also n
 
 ## What "preview" means
 
-- **It works.** The feature is not a stub. You can use it for real work.
+- **It works.** You can use the feature for real work.
 - **It may change.** The team can rename things, move controls, change defaults, or rethink the design between releases.
-- **Feedback matters.** The preview period is when the team wants to hear what's awkward, missing, or broken. Use **Request a Feature** in the dashboard.
-- **It will graduate or be dropped.** A preview either becomes GA (and the switch goes away) or is removed. Nothing stays in preview forever.
+- **The team wants feedback.** Tell them what is awkward, missing or broken while the feature is still in preview. Use **Request a Feature** in the dashboard.
+- **It does not stay a preview.** It either becomes GA (and the switch goes away) or is removed.
 
 ## See also
 

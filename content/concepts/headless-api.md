@@ -17,7 +17,7 @@ Most of this cookbook assumes you sit in front of the dashboard. A CI job does n
 
 ## What headless mode is
 
-The gateway normally serves the dashboard and the API together. A headless gateway starts without the dashboard. What remains is the Crew API, so the gateway is something you call from code instead of something you open in a tab.
+The gateway normally serves the dashboard and the API together. A headless gateway starts without the dashboard. What remains is the Crew API, so you call the gateway from code and there is no page to open.
 
 Start it in the foreground:
 
@@ -40,7 +40,7 @@ The Crew API answers OpenAI-style clients. Two routes cover most uses:
 
 Any client that already speaks the OpenAI Responses format can point at the gateway's address and work without changes beyond the base URL and the credential.
 
-The owner routes of the API also list the tool approvals that are waiting and let you answer them. That matters when a turn stops on a tool call that needs a yes.
+The owner routes of the API also list the tool approvals that are waiting and let you answer them. You need this when a turn stops on a tool call that waits for approval.
 
 ## Bearer tokens
 
@@ -50,7 +50,7 @@ The API needs a credential. Create one with:
 kirocrew token --bearer
 ```
 
-Give the printed value to your client as its API key. It is sent as a bearer token in the `Authorization` header. Treat it like a password. Anyone who holds it can run turns on your gateway.
+Give the printed value to your client as its API key. It is sent as a bearer token in the `Authorization` header. Treat it like a password, because anyone who holds it can run turns on your gateway.
 
 ## Conversations
 

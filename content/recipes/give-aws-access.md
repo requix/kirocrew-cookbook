@@ -48,7 +48,7 @@ The agent runs `aws` plainly first. That uses your default setup when it is visi
 
 If credentials are missing, the agent calls `aws_access`. A card appears with the account and the role.
 
-Read both before you answer. A card for the wrong account is the one case where Yes costs you something.
+Read both before you answer. If the card names the wrong account, a Yes gives the agent access you did not want it to have.
 
 ### 3. Approve
 
@@ -56,7 +56,7 @@ Answer Yes on the card. The agent reruns its `aws` command and it works. You do 
 
 ### 4. Know when it ends
 
-Access ends when Kiro Crew restarts. After a restart the agent asks again and you get a new card. Nothing from yesterday carries over.
+Access ends when Kiro Crew restarts. An earlier Yes does not carry over, so after a restart the agent asks again and you get a new card.
 
 ## Close the ways around the card
 

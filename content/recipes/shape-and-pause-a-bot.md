@@ -14,7 +14,7 @@ prerequisites:
   - A Bot you own (see Design your first bot)
 ---
 
-**Problem.** A Bot that works on its own keeps working when you would rather it did not. Its Heartbeat fires every hour, its schedules run, and people keep sending it messages. During an incident, a release freeze or a week off, you want it quiet. You do not want to delete it, and you do not want to lose the turn it was halfway through. You also want it to sound like itself, and to know what it costs you.
+**Problem.** A Bot that works on its own keeps working when you would rather it did not. Its Heartbeat fires every hour, its schedules run, and people keep sending it messages. During an incident, a release freeze or a week off, you want it quiet, but without deleting it or losing the turn it was halfway through. You also want to decide how it talks, and to know what it costs you.
 
 This recipe sets up how a Bot sounds and looks, shows where its credits go, and pauses it. For what a Bot is made of, read [Bots: agents with their own job](../concepts/bots.md).
 
@@ -37,7 +37,7 @@ Three rules decide every event:
 
 ### 1. Give it a Soul
 
-Open the bot editor and find the **Soul** section. Write who the Bot is in your words: its personality, what it cares about, how it talks. Up to 4,000 characters. For example:
+Open the bot editor and find the **Soul** section. Write who the Bot is in your words: its personality, what it cares about, how it talks. You have up to 4,000 characters. For example:
 
 ```text
 Short, plain sentences. Says what changed and what needs a person. No greetings.
@@ -76,7 +76,7 @@ The Usage card adds up credits or cost, model calls, input tokens and output tok
 
 It does not count a removed job's runs, workers that its scheduled runs start, channel threads or sub-agent turns. A value nothing measured reads **Not reported**, not zero. **By model** splits credits and cost per model.
 
-A busy Heartbeat is the usual surprise. If the card climbs while nobody talks to the Bot, look at the Heartbeat interval on its Schedules tab. Since 0.17, out-of-date fields on its Dashboard tab also start short turns; see [the dashboard tab](../concepts/bots.md#the-dashboard-tab) for how to stop them.
+When the number is higher than you expected, the usual reason is a busy Heartbeat. If the card climbs while nobody talks to the Bot, look at the Heartbeat interval on its Schedules tab. Since 0.17, out-of-date fields on its Dashboard tab also start short turns; see [the dashboard tab](../concepts/bots.md#the-dashboard-tab) for how to stop them.
 
 ### 5. Pause it
 

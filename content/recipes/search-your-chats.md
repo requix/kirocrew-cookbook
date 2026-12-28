@@ -6,13 +6,13 @@ difficulty: beginner
 time: 5 min
 surfaces: [dashboard]
 tags: [search, history, find]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew 0.14.0 or later
 ---
 
-**Problem.** You said something last week. You need the exact words. Scrolling back is slow and you might miss it. Kiro Crew 0.14.0 has two searches for this: one across all your chats and one inside the chat you have open. This recipe shows both, and how to turn on a third mode that finds a chat from a description.
+**Problem.** You need the exact words of something you said last week. Scrolling back is slow and you might miss it. Kiro Crew 0.14.0 has two searches for this: one across all your chats and one inside the chat you have open. This recipe shows both, and how to turn on a third mode that finds a chat from a description.
 
 ```widget search-modes
 ```
@@ -33,13 +33,13 @@ Click a result. The chat opens at that message, so you read it in context and do
 
 Inside a chat, press Cmd+F (Ctrl+F). This opens **Search this chat**. It searches the whole history of that chat, not only what is on screen.
 
-Before you type anything, it works as a browser. You can browse by:
+Before you type anything, you can browse the chat by:
 
 - **Date**
 - **Images**, **Files**, **Links**, **Videos**, **PDFs**, **HTML** and **Widgets**
 - **Pinned**
 
-Use this when you do not remember the words but you remember the kind of thing. A link you pasted, or a file the agent made.
+Use this when you do not remember the words but you remember what it was, such as a link you pasted or a file the agent made.
 
 ### 4. Find a chat by describing it (optional)
 

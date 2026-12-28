@@ -13,7 +13,7 @@ prerequisites:
   - The Kiro Agent engine, because the budget counts only credits
 ---
 
-**Problem.** You ask for a review of three packages and the chat sends three sub-agents. Two come back in ten minutes. The third keeps trying to turn a red test green, and since 0.17.0 a sub-agent has no turn limit and no time limit by default. What it has is a budget of 5000 credits, and that budget is checked less often than you might think.
+**Problem.** You ask for a review of three packages and the chat sends three sub-agents. Two come back in ten minutes. The third keeps trying to make a failing test pass, and since 0.17.0 a sub-agent has no turn limit and no time limit by default. It does have a budget of 5000 credits, but Kiro Crew checks that budget only between prompts.
 
 This recipe sets the budget, gives each kind of work its own model, and shows how to check what you got for the credits.
 
@@ -112,7 +112,7 @@ You get one row per model and kind of work: how many runs ended clean, partial o
 
 When a sub-agent has no output for more than two minutes on two checks in a row, the parent chat gets a `[Subagent health notice]` with the running time, idle time, tool calls and credits. Nothing is stopped. The parent looks at the run, then steers it, stops it or leaves it alone.
 
-A long run that is still working sends no notice, however long it takes. A run waiting on its own tool call sends none either. Only a dashboard chat gets notices, so a sub-agent of a scheduled job or a Slack thread can stall unseen. Set the deadline from step 2 if you run those.
+A long run that is still working sends no notice, however long it takes. A run waiting on its own tool call sends none either. Only a dashboard chat gets notices, so a sub-agent of a scheduled job or a Slack thread can stall without anyone noticing. Set the deadline from step 2 if you run those.
 
 ## When your plan runs out first
 

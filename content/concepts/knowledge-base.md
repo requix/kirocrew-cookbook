@@ -15,29 +15,29 @@ prerequisites:
 
 You have a folder of runbooks, an architecture spec, a wiki export. You want the agent to answer from them instead of guessing, and to tell you which document an answer came from. That is the knowledge library: a local index of your own documents that the agent searches by meaning and cites back to source.
 
-The first thing to get straight is what it is not. People reach for the knowledge library when they mean memory, and the two solve opposite problems. Memory is the small, distilled picture injected into every prompt — lossy by design, it dedups and paraphrases. The knowledge library holds the verbatim, cited detail memory can only approximate, and the agent pulls it on demand through one tool. The [comparison table](#knowledge-library-vs-memory-vs-skills-vs-steering) below draws the full line.
+People often use the knowledge library when they mean memory, but the two solve opposite problems. Memory is the small, distilled picture injected into every prompt. It is lossy by design, because it dedups and paraphrases. The knowledge library holds the verbatim, cited detail that memory can only approximate, and the agent pulls it on demand through one tool. The [comparison table](#knowledge-library-vs-memory-vs-skills-vs-steering) below adds skills and steering.
 
 ## What it stores, and how
 
-Everything lives in one SQLite database at `~/.kiro/crew/workspace/knowledge/knowledge.db`. Three layers sit inside it:
+Everything lives in one SQLite database at `~/.kiro/crew/workspace/knowledge/knowledge.db`. It has three layers:
 
-- **Sources** — where content comes from: a folder you registered (`local_folder`), an uploaded file, the saved-artifacts source, the agent's "Auto-added" source, a fetched web page. A source is the unit you add, pause, sync and remove.
-- **Documents and items** — a source holds documents; each document's text is split into overlapping **chunks** (the `HeadingAwareChunker` targets about 800 tokens with 200 tokens of overlap). Chunks are the rows that get searched, so a match can be quoted in the context it appeared in.
-- **A graph** — entity and relation rows extracted from each chunk by a bounded LLM worker pool, linking passages that mention the same thing across different files.
+- **Sources**: where content comes from: a folder you registered (`local_folder`), an uploaded file, the saved-artifacts source, the agent's "Auto-added" source, a fetched web page. A source is the unit you add, pause, sync and remove.
+- **Documents and items**: a source holds documents; each document's text is split into overlapping **chunks** (the `HeadingAwareChunker` targets about 800 tokens with 200 tokens of overlap). Chunks are the rows that get searched, so a match can be quoted in the context it appeared in.
+- **A graph**: entity and relation rows extracted from each chunk by a bounded LLM worker pool, linking passages that mention the same thing across different files.
 
 ### Hybrid retrieval
 
-Search is not one index. `HybridRetriever` runs three legs and fuses them with reciprocal-rank fusion (RRF):
+`HybridRetriever` runs three searches, called legs, and merges their rankings with reciprocal-rank fusion (RRF):
 
-1. **Keyword** — FTS5 full-text over the chunks. Always available; no model behind it.
-2. **Graph** — traversal over the extracted entities, which is what connects a multi-hop answer spread across two documents.
-3. **Vector** — semantic similarity from embeddings, weighted `2.0` in the fusion so a meaning match outranks an incidental keyword hit.
+1. **Keyword**: FTS5 full-text over the chunks. It is always available, because it needs no model.
+2. **Graph**: traversal over the extracted entities, which connects an answer spread across two documents.
+3. **Vector**: semantic similarity from embeddings, weighted `2.0` in the fusion so a meaning match outranks an incidental keyword hit.
 
-This degrades in a defined order rather than failing. When the embedding model is still downloading or unloaded, the vector leg drops and you get keyword-and-graph results; the agent's answer notes that only keyword results were used. Embeddings run in-process against a vendored runtime (the same `qwen3-embedding:0.6b` model the memory subsystem uses), so nothing leaves the machine and there is no inference endpoint to stand up.
+Search keeps working without the embedding model. When the model is still downloading or unloaded, the vector leg drops out and you get keyword-and-graph results; the agent's answer notes that only keyword results were used. Embeddings run in-process against a vendored runtime (the same `qwen3-embedding:0.6b` model the memory subsystem uses), so nothing leaves the machine and there is no inference endpoint to set up.
 
 ### Namespaces
 
-Each item can carry a `namespace` label (up to 64 characters). It is an organisational filter you can scope a search to — not a security boundary. Graph traversal still crosses namespaces to surface connections.
+Each item can carry a `namespace` label (up to 64 characters). You can limit a search to one namespace to keep things organised, but it is not a security boundary: graph traversal still crosses namespaces to find connections.
 
 ### One Bot or every Bot
 
@@ -51,16 +51,16 @@ A document a Bot adds itself goes to that Bot's own "Auto-added" source. A Bedro
 |---|---|---|
 | Upload | Add Source > a file or archive you upload | No |
 | Synced folder | Add Source > a local folder; `FolderWatcher` scans it recursively and re-ingests on change | No |
-| Web page | Add Source > Web Page, then paste an `https://` link | Yes — the gateway fetches it once itself |
+| Web page | Add Source > Web Page, then paste an `https://` link | Yes, the gateway fetches it once itself |
 | Saved artifacts | Opt-in: `knowledge.auto_ingest_artifacts` | No |
-| Agent-added documents | Opt-in: `knowledge.auto_add_documents` | No — the agent fetches with its own tools |
+| Agent-added documents | Opt-in: `knowledge.auto_add_documents` | No, the agent fetches with its own tools |
 
-A folder scan only ingests files whose extension is in the reader's `SUPPORTED` set — Markdown, text, the common source-code extensions, `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.html`, AsciiDoc, CSV, JSON/JSONL, YAML and more. Directories like `.git`, `node_modules`, `__pycache__`, `.venv`, `dist` and `build` are never walked, and a source caps at 5000 files, newest first.
+A folder scan only ingests files whose extension is in the reader's `SUPPORTED` set: Markdown, text, the common source-code extensions, `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.html`, AsciiDoc, CSV, JSON/JSONL, YAML and more. Directories like `.git`, `node_modules`, `__pycache__`, `.venv`, `dist` and `build` are never walked, and a source caps at 5000 files, newest first.
 
 Two inputs are gated and off by default:
 
-- `knowledge.auto_ingest_artifacts` (default `false`) indexes saved artifacts as a searchable "Artifacts" source and keeps them in sync. Enabling it backfills the artifacts you already have. The eligible kinds are `knowledge.auto_ingest_artifact_kinds` (default `["markdown", "text", "html", "json"]` — `widget` is UI, not a document, and `svg` has no reader).
-- `knowledge.auto_add_documents` (default `false`) lets the agent add documents it reads while working, as one aggregate "Auto-added" source. The agent fetches the content with its own tools under your approval; the gateway fetches nothing on this path. This is the setting behind the `knowledge_add_document` tool — with it off, that tool refuses and names the key.
+- `knowledge.auto_ingest_artifacts` (default `false`) indexes saved artifacts as a searchable "Artifacts" source and keeps them in sync. Enabling it backfills the artifacts you already have. The eligible kinds are `knowledge.auto_ingest_artifact_kinds` (default `["markdown", "text", "html", "json"]`; `widget` is left out because it is UI, not a document, and `svg` because it has no reader).
+- `knowledge.auto_add_documents` (default `false`) lets the agent add documents it reads while working, as one aggregate "Auto-added" source. The agent fetches the content with its own tools under your approval; the gateway fetches nothing on this path. The `knowledge_add_document` tool depends on this setting: with it off, that tool refuses and names the key.
 
 Web-page sources are the one path where the gateway itself fetches. It only fetches hosts listed in `knowledge.doc_ingest_hosts`, which is **empty by default**, so nothing is fetched until you add a host:
 
@@ -81,13 +81,13 @@ The agent reaches the library through four MCP tools, never through per-turn con
 | `knowledge_add_document` | Adds a document the agent read (gated by `auto_add_documents`). |
 | `knowledge_dedup` | Collapses cross-source duplicates; dry-run by default. |
 
-The agent does not search on every message, and that is intentional. `local_knowledge_search` is meant for an explicit signal — "what do we know about X", "check the knowledge base", a named document, "according to our runbooks" — not for general coding questions it can answer from the open files. Scoping by `source_id` narrows a search to one source; `namespace` narrows it to one organisational label. Both are relevance filters applied before the keyword/vector seeding; graph traversal can still surface a connected item outside the scope.
+The agent does not search on every message, and that is intentional. `local_knowledge_search` is meant for an explicit signal ("what do we know about X", "check the knowledge base", a named document, "according to our runbooks"), not for general coding questions it can answer from the open files. Scoping by `source_id` narrows a search to one source; `namespace` narrows it to one organisational label. Both are relevance filters applied before the keyword/vector seeding; graph traversal can still return a connected item outside the scope.
 
-Each result carries a citation naming where it came from: `**Source:**` for a document, `**File:**` for a file inside a synced folder, `**Artifact:**` for a saved artifact, `**Link:**` for a URL. Below the retriever's score floor (`0.012`) nothing is returned, so an absent answer comes back as "No relevant knowledge found." rather than a false near-match.
+Each result carries a citation naming where it came from: `**Source:**` for a document, `**File:**` for a file inside a synced folder, `**Artifact:**` for a saved artifact, `**Link:**` for a URL. Below the retriever's score floor (`0.012`) nothing is returned, so when the library has no answer you get "No relevant knowledge found." and not a false near-match.
 
 ## Deduplication
 
-Two gates keep duplicates out. The per-write gate catches byte-identical documents immediately — so uploading the same file directly and through a folder sync does not double every hit. A fuller cross-source pass runs every Nth watcher sweep (`knowledge.dedup_every_n_sweeps`, default 12) to collapse near-identical passages that are not byte-identical. You can also run it on demand:
+Two gates keep duplicates out. The per-write gate catches byte-identical documents immediately, so uploading the same file directly and through a folder sync does not double every hit. A fuller cross-source pass runs every Nth watcher sweep (`knowledge.dedup_every_n_sweeps`, default 12) to collapse near-identical passages that are not byte-identical. You can also run it on demand:
 
 ```bash
 kirocrew knowledge dedup
@@ -97,10 +97,10 @@ Without `--apply` this is a dry run: it opens the database read-only, lists the 
 
 ## Limits and costs
 
-- **Per-file size cap** — `knowledge.max_ingest_file_mb` (default `100.0`); oversized files are skipped. `0` disables it.
-- **Ingestion pacing** — a folder you add ingests `knowledge.folder_ingest_chunk_budget` chunks per sweep (default 300); nothing is dropped, the rest continue on later sweeps. `knowledge.sweep_chunk_budget` (default 500) caps chunks across all sources per sweep.
-- **Extraction** — entity extraction runs a pool of `knowledge.extraction_pool_size` LLM workers (default 3) at reasoning effort `knowledge.extraction_effort` (default `high`). This spends model tokens, because extraction is an LLM turn per chunk.
-- **Embedding** — in-process, no server; `knowledge.embed_rate_limit` caps generations per minute (default 120). The model needs ~610 MB on disk and ~700 MB RAM when loaded, shared with memory, and downloads in the background on first gateway start.
+- **Per-file size cap**: `knowledge.max_ingest_file_mb` (default `100.0`); oversized files are skipped. `0` disables it.
+- **Ingestion pacing**: a folder you add ingests `knowledge.folder_ingest_chunk_budget` chunks per sweep (default 300); nothing is dropped, the rest continue on later sweeps. `knowledge.sweep_chunk_budget` (default 500) caps chunks across all sources per sweep.
+- **Extraction**: entity extraction runs a pool of `knowledge.extraction_pool_size` LLM workers (default 3) at reasoning effort `knowledge.extraction_effort` (default `high`). This spends model tokens, because extraction is an LLM turn per chunk.
+- **Embedding**: in-process, no server; `knowledge.embed_rate_limit` caps generations per minute (default 120). The model needs ~610 MB on disk and ~700 MB RAM when loaded, shared with memory, and downloads in the background on first gateway start.
 
 ## Knowledge library vs memory vs skills vs steering
 
@@ -113,7 +113,7 @@ These four feed the agent different things at different times. Confusing them is
 | **Skills** | Markdown procedures for a tool or task | You, or installed from the registry | Loaded when the task matches, by the agent |
 | **Steering** | Standing instructions for a project (`.kiro/steering/**/*.md`, `AGENTS.md`) | You | Loaded as always-on context by the harness |
 
-The short version: memory shapes every answer and is lossy; the knowledge library is pulled only when asked and is exact; skills tell it *how* to do a thing; steering tells it the rules of *this* project. See [Make it remember](../recipes/make-it-remember.md) for the memory side of this line.
+Memory shapes every answer and is lossy, while the knowledge library is exact and is pulled only when asked. Skills tell the agent *how* to do a thing, and steering tells it the rules of *this* project. For more about memory, see [Make it remember](../recipes/make-it-remember.md).
 
 ## Steps
 
@@ -145,7 +145,7 @@ It calls `local_knowledge_search`, pulls the ranked passages, and answers from t
 
 ### 4. Confirm the answer cites the source
 
-The answer should name where each passage came from — a `**File:**` citation for a file inside your synced folder. If the agent answered without a citation, it probably did not search; re-ask with a clearer signal ("check the knowledge base") or point it at the source.
+The answer should name where each passage came from, with a `**File:**` citation for a file inside your synced folder. If the agent answered without a citation, it probably did not search; re-ask with a clearer signal ("check the knowledge base") or point it at the source.
 
 ## Verify
 
@@ -155,8 +155,8 @@ The answer should name where each passage came from — a `**File:**` citation f
 
 ## Gotchas
 
-- **Stale content.** The library is a point-in-time index of the files as scanned. A synced folder re-ingests on change, but an uploaded file does not update itself — re-upload it, or sync the source, after the underlying document changes.
+- **Stale content.** The library is a point-in-time index of the files as scanned. A synced folder re-ingests on change, but an uploaded file does not update itself. Re-upload it, or sync the source, after the underlying document changes.
 - **Duplicates inflate results.** Adding the same document both directly and through a folder is the common case. The per-write gate catches byte-identical copies; run `kirocrew knowledge dedup` (dry run first) to collapse the near-identical ones, or let the periodic sweep do it.
-- **Do not put code, secrets or generated files in it.** The library is for durable prose that explains intent — specs, runbooks, design docs, wiki pages. Source code belongs in the project, not re-indexed as prose; generated and machine-readable files add noise that makes every search worse; and anything with a credential in it should never be ingested, because the chunks are searchable and quoted back verbatim. A polluted library degrades recall for everything else in it.
-- **It only searches when asked.** The agent will not consult the library for a general coding question it can answer from the open files. If you want it grounded in your docs, say so — name the source, or use words like "according to our docs" / "check the knowledge base".
+- **Do not put code, secrets or generated files in it.** The library is for long-lived prose that explains intent: specs, runbooks, design docs, wiki pages. Source code belongs in the project, not re-indexed as prose. Generated and machine-readable files add noise that makes every search worse, for the good documents too. Never ingest anything with a credential in it, because the chunks are searchable and quoted back verbatim.
+- **It only searches when asked.** The agent will not consult the library for a general coding question it can answer from the open files. If you want an answer from your docs, say so: name the source, or use words like "according to our docs" / "check the knowledge base".
 - **Web pages need an allow-listed host first.** A Web Page source is refused until its host is in `knowledge.doc_ingest_hosts`, and the match is exact with no subdomain wildcard.

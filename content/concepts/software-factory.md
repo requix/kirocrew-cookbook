@@ -6,23 +6,23 @@ difficulty: intermediate
 time: 20 min
 surfaces: [dashboard, channels, cli]
 tags: [software-factory, agentic-coding, conductor-mode, work-ledger, worktree, governance]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: true
 prerequisites:
   - Kiro Crew 0.13.0 or later
   - A git repository the agent may work on
 ---
 
-"Software factory" is what people call a setup where issues go in at one end and pull requests come out at the other, with agents doing most of the steps between. Kiro Crew has no feature with that name. It has the parts, so the useful question is which part does which job.
+"Software factory" is what people call a setup where issues go in at one end and pull requests come out at the other, with agents doing most of the steps between. Kiro Crew has no feature with that name. It has the parts, and this page shows which part does which job.
 
-I leaned on five papers from 2025 and 2026 about building software with agents. Each section below says what the papers ask for and which Kiro Crew feature answers it. Click a part to see both at once.
+I used five papers from 2025 and 2026 about building software with agents. Each section below says what the papers ask for and which Kiro Crew feature answers it. Click a part to see both at once.
 
 ```widget factory-map
 ```
 
 ## What the papers agree on
 
-The five sources come from different places: two model vendors, a consultancy, Google's DORA research program and an independent architect. They still land on the same handful of rules, which I find more convincing than any single one of them:
+The five sources come from different places: two model vendors, a consultancy, Google's DORA research program and an independent architect. They still arrive at the same few rules, which I find more convincing than any single one of them:
 
 | Rule | Sources |
 |---|---|
@@ -36,7 +36,7 @@ The five sources come from different places: two model vendors, a consultancy, G
 | Security is designed in from the start | Anthropic, OpenAI |
 | AI makes an organization's existing strengths and weaknesses larger | DORA |
 
-That last one frames the rest. DORA's 2025 report says AI's "primary role is as an amplifier, magnifying an organization's existing strengths and weaknesses." A factory with weak gates produces bad pull requests faster, so most of this page is about the gates.
+The last rule decides what the rest of this page focuses on. DORA's 2025 report says AI's "primary role is as an amplifier, magnifying an organization's existing strengths and weaknesses." A factory with weak gates produces bad pull requests faster, so most of this page is about the gates.
 
 ## 1. Orders come in
 
@@ -61,7 +61,7 @@ Work reaches a factory in two ways here:
 
 ## 2. Planning turns an order into work
 
-**Conductor mode** plans from a goal. Start it as a dashboard chat with the **Conductor mode** switch on, rather than as a background subagent or a scheduled job. The conductor keeps the goal and a list of items, and hands each item to its own worker chat. An item qualifies only when it is independent of the others, has a completion condition you can name up front, and runs long enough to be worth watching. With fewer than two such items, one plain session is the better shape. See [Conductor mode](conductor-mode.md).
+**Conductor mode** plans from a goal. Start it as a dashboard chat with the **Conductor mode** switch on, rather than as a background subagent or a scheduled job. The conductor keeps the goal and a list of items, and hands each item to its own worker chat. An item qualifies only when it is independent of the others, has a completion condition you can name up front, and runs long enough to be worth watching. With fewer than two such items, one plain session fits better. See [Conductor mode](conductor-mode.md).
 
 ```flow
 - box: Goal
@@ -71,7 +71,7 @@ Work reaches a factory in two ways here:
 - box: Work that a worker can pick up
 ```
 
-> **What the papers say.** Sogeti puts it plainly: "Specifications — not prompts — become the enduring contract between humans and agents." OpenAI's guide pushes the other way on size: "maximize a single agent's capabilities first," and split into several agents only when one agent fails to follow complicated instructions or keeps picking the wrong tools. Kiro Crew's own rule about two qualifying items says the same thing.
+> **What the papers say.** Sogeti puts it plainly: "Specifications — not prompts — become the enduring contract between humans and agents." OpenAI's guide warns against splitting too early: "maximize a single agent's capabilities first," and split into several agents only when one agent fails to follow complicated instructions or keeps picking the wrong tools. Kiro Crew's own rule about two qualifying items says the same thing.
 
 
 ## 3. Work orders say what done means
@@ -127,7 +127,7 @@ Each worker is its own chat with its own context. For code, its bench is a **git
 
 When a worker reports `done`, the item stays open. The conductor runs an acceptance check against the item's own condition and records `pass`, `fail` or `pending`. Only `pass` closes it.
 
-The `file` kind has a catch: it checks that a file exists, and the worker writes that file itself. A worker that writes it too early passes the check, so make the worker write it only after the tests pass and the commit is made.
+The `file` kind is easy to pass by mistake: it checks that a file exists, and the worker writes that file itself. A worker that writes it too early passes the check, so make the worker write it only after the tests pass and the commit is made.
 
 Add a second reader for each change. A separate agent that wrote none of it reads the branch against the issue and approves or rejects it. A **monitor loop** keeps one conversation watching for a condition, such as a file appearing, and stops when it is met.
 
@@ -219,7 +219,7 @@ A session that owns a ledger has **Crew board** in its session actions menu. It 
   note: One turn, drawn as a waterfall
 ```
 
-> **What the papers say.** If AI amplifies what is already there, as DORA finds, you need to see what is there before you speed it up. Anthropic's report notes that engineers "fully delegate" only 0 to 20 percent of tasks even while using AI in about 60 percent of their work, so the gauges that matter show where people still spend their time.
+> **What the papers say.** If AI amplifies what is already there, as DORA finds, you need to see what is there before you speed it up. Anthropic's report notes that engineers "fully delegate" only 0 to 20 percent of tasks even while using AI in about 60 percent of their work, so look at the gauges that show where people still spend their time.
 
 
 ## 10. Getting better every run

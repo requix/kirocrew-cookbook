@@ -14,7 +14,7 @@ prerequisites:
   - A dashboard chat in Normal approval mode
 ---
 
-**Problem.** The thing you want done lives in a desktop app. There is no API, no command and no web page, so the agent can only tell you where to click. Computer Use lets it read the app's window and work the controls itself.
+**Problem.** Some tasks can only be done in a desktop app. There is no API, no command and no web page, so the agent can only tell you where to click. Computer Use lets it read the app's window and work the controls itself.
 
 It acts in your real apps, as you. If your mail app is signed in, the agent can send mail from it. Computer Use is off until you turn it on, and you should start with an app where a wrong click costs nothing.
 

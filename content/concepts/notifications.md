@@ -12,7 +12,7 @@ prerequisites:
   - Kiro Crew 0.16.0 or later
 ---
 
-Kiro Crew sends notifications when work finishes, when something needs your attention, and when things go wrong. Some of these you want to see right away. Others can wait. Do not disturb lets you decide which is which.
+Kiro Crew sends notifications when work finishes, when something needs your attention, and when things go wrong. Some of these you want to see right away, and others can wait. Do not disturb holds back the ones that can wait.
 
 ## The notification sources
 

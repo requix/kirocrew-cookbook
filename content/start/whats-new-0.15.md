@@ -6,13 +6,13 @@ difficulty: beginner
 time: 8 min
 surfaces: [dashboard, cli]
 tags: [release, upgrade, whats-new]
-updated: 2026-12-21
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew 0.15.0 or later
 ---
 
-**Problem.** You upgraded to 0.15 and you want to know what is new before you go looking for it. Some of it is a new page, some of it is a default that changed under you.
+**Problem.** You upgraded to 0.15 and you want to know what is new before you go looking for it. Some of it is on new pages, and some defaults changed without you touching them.
 
 Scan the list below and follow the links for the parts you use.
 

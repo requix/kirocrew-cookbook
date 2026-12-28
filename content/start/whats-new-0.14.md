@@ -6,17 +6,17 @@ difficulty: beginner
 time: 7 min
 surfaces: [dashboard, cli]
 tags: [release, upgrade, whats-new]
-updated: 2026-12-02
+updated: 2026-12-28
 featured: false
 prerequisites:
   - Kiro Crew 0.14.0 or later
 ---
 
-**Problem.** You upgraded to 0.14 and you want to know what is new before you go looking for it. Some of it is a new page, some of it is a default that changed under you.
+**Problem.** You upgraded to 0.14 and you want to know what is new before you go looking for it. Some of it is on new pages, and some defaults changed without you touching them.
 
 Scan the list below and follow the links for the parts you use. 0.14.1 is a hot patch on top of 0.14.0, and its changes are listed at the end.
 
-## Find it, sketch it
+## Search, canvas and context
 
 ### Search all chats and Search this chat
 Press Cmd+Shift+F (Ctrl+Shift+F) to search every message across all your chats. Results are grouped by chat, and picking one opens that chat at that message. The same search is in the sidebar's Sort and filter sessions menu as Search all chats.
@@ -27,7 +27,7 @@ Inside a chat, Cmd+F (Ctrl+F) opens Search this chat. Before you type anything i
 The Artifacts page has a New canvas button. A canvas is a whiteboard of shapes, stickies, connectors and text that saves as you go, and an agent can save one too. It opens on its own full page. Option+drag (Alt+drag) drags a copy, Ctrl skips snapping, and a sticky comes from the dock or the S key.
 
 ### Prompt as sent
-The side panel's Context breakdown tab adds Prompt as sent. Select a turn and it shows the text that turn actually sent, with credentials masked.
+The side panel's Context breakdown tab adds Prompt as sent. Select a turn and it shows the text that turn sent, with credentials masked.
 
 ## Memory gets its own page
 

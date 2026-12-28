@@ -13,15 +13,13 @@ prerequisites:
   - A Kiro account you can sign in with
 ---
 
-**Problem.** You installed nothing yet, or you installed it and the dashboard is a wall of panels. You want one real task done, fast.
-
-This gets you from zero to a first useful result.
+**Problem.** You have not installed Kiro Crew yet, or you have and the dashboard shows more panels than you can place. You want to get one real task done. The steps below go from the install to a first answer about your own project.
 
 ## Steps
 
 ### 1. Install Kiro Crew
 
-One line. It fetches a signed, verified build. No clone, no npm, and it brings its own Python 3.12. You do not need `kiro-cli` either: since 0.17, Kiro Crew runs only its own engine.
+One command fetches a signed, verified build. You need no clone and no npm, and it brings its own Python 3.12. You do not need `kiro-cli` either: since 0.17, Kiro Crew runs only its own engine.
 
 ```bash
 curl -fsSL https://download.crew.kiro.dev/cli.sh | sh
@@ -41,7 +39,7 @@ For every install option, Windows, and what the installer writes where, see [Ins
 kirocrew gateway
 ```
 
-The gateway is the one process that runs everything. Leave it running.
+The gateway is the one process that runs everything, so leave it running.
 
 ### 3. Open the dashboard and sign in
 
@@ -61,13 +59,13 @@ To switch account or use an API key later, open **Settings > Kiro account**.
 
 ### 4. Send one real task
 
-Do not test it with "hello". Give it something true and small from your own work. Example:
+A "hello" does not show whether it can work with your files, so give it a small task from your own work. For example:
 
 ```prompt
 Read package.json in this project and list every dependency that is a major version behind.
 ```
 
-Watch it read the file and answer. That is the loop: you ask, it uses tools, it answers.
+Watch it read the file and answer. Other tasks work the same way: you ask, it uses tools, and then it answers.
 
 ### 5. Point it at your project
 
@@ -91,7 +89,7 @@ You are set up when all three are true:
 kirocrew doctor
 ```
 
-`doctor` walks through your setup section by section: the engine and your Kiro sign-in, config, MCP servers, memory and connectivity. It is your first stop for any "it won't start" problem.
+`doctor` walks through your setup section by section: the engine and your Kiro sign-in, config, MCP servers, memory and connectivity. Run it first when something does not start.
 
 ## Gotchas
 
@@ -102,4 +100,4 @@ kirocrew doctor
 
 ## What you learned
 
-Install, start the gateway, open the dashboard, sign in, run a first task, point it at a project. That is the whole first hour. Everything else builds on this.
+You installed Kiro Crew, started the gateway, opened the dashboard and signed in. Then you ran a first task and pointed the chat at a project. The rest of the cookbook builds on this setup.

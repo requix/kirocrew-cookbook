@@ -30,7 +30,7 @@ The Kiro Crew dashboard opens with five columns of controls and explains none of
 | Message box | What you type, plus attachments, goals and the approval mode |
 | Under the message box | This chat's agent, project folder, context and model |
 
-The last row is the one people miss. Every chat has its own agent, project folder and model, and you change all three right there, under the message box.
+The last row is easy to miss. Every chat has its own agent, project folder and model, and you change all three under the message box.
 
 ## Every part in one table
 

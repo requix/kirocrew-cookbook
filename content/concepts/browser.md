@@ -13,9 +13,9 @@ prerequisites:
   - A dashboard chat session
 ---
 
-Before 0.12.0, a browsing agent was a black box. It opened pages somewhere you could not see, and you found out what happened from its summary. When a page needed a login, you had no good way to help, and you could not stop a wrong click until after it landed.
+Before 0.12.0, a browsing agent opened pages somewhere you could not see, and you found out what happened from its summary. When a page needed a login, you had no good way to help, and you could not stop a wrong click before it happened.
 
-The live browser changes that. When the agent uses a browser, the chat shows the page in the transcript while it works. You watch it navigate, read and click, and you can step in at any point.
+With the live browser, the chat shows the page in the transcript while the agent works. You watch it navigate, read and click, and you can step in at any point.
 
 ## What you see
 
@@ -66,7 +66,7 @@ If you take over while an operation is in flight, the agent sees that it was int
 
 The browser's upload and script (`js`) approval cards now have a **Trust** choice for the site beside Allow and Deny. Trusting a site lets the agent read, click, type in and script that site for the rest of the chat without asking again for each action. The trust ends when the chat ends.
 
-This is useful when you are working with a site the agent needs to interact with repeatedly, such as a dashboard, an admin panel or a documentation site. Instead of approving each upload or script, trust it once and let the agent work. An agent that asks before every step offers the same grant in its Trust menu, split into reading and acting. See [Trust a site](../recipes/trust-a-site.md) for what each grant covers.
+Use it for a site the agent has to work with repeatedly, such as a dashboard, an admin panel or a documentation site. You trust the site once instead of approving each upload or script. An agent that asks before every step offers the same grant in its Trust menu, split into reading and acting. See [Trust a site](../recipes/trust-a-site.md) for what each grant covers.
 
 ## The sign-in sheet
 
