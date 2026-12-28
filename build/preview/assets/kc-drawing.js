@@ -35,7 +35,6 @@ const ICON = {
   target: '<circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2.5"/>',
   shield: '<path d="M8 2l5 2v4c0 3-2.3 5.2-5 6-2.7-.8-5-3-5-6V4z"/><path d="M5.8 8l1.6 1.6 3-3"/>',
   mic: '<rect x="6" y="2" width="4" height="7.5" rx="2"/><path d="M3.5 8a4.5 4.5 0 0 0 9 0M8 12.5V14"/>',
-  sparkle: '<path d="M7 2.5l1.2 3.3 3.3 1.2-3.3 1.2L7 11.5 5.8 8.2 2.5 7l3.3-1.2zM12 10l.6 1.4 1.4.6-1.4.6L12 14l-.6-1.4L10 12l1.4-.6z"/>',
   up: '<path d="M8 12.5V3.5M4.5 7 8 3.5 11.5 7"/>',
   bot: '<rect x="3" y="5" width="10" height="8" rx="2"/><path d="M8 2.5V5M6 9h.1M10 9h.1"/>',
   folder: '<path d="M2 4.5h4.5l1.5 1.5h6v7H2z"/>',
@@ -52,10 +51,10 @@ const RAIL_ICON = {
 }
 // Settings tabs carry a colored tile in the real dashboard.
 const TILE = {
-  overview: 'gray', imports: 'blue', agent: 'teal', chat: 'green', display: 'indigo', voice: 'pink', notifications: 'red',
-  shortcuts: 'purple', skills: 'orange', channels: 'teal', browser: 'blue', 'computer-use': 'indigo', webhooks: 'orange',
-  instances: 'gray', privacy: 'blue', security: 'red', connections: 'green', secrets: 'gray', developer: 'gray',
-  releases: 'purple', about: 'gray',
+  'kiro-account': 'purple', general: 'gray', usage: 'green', agent: 'teal', chat: 'green', display: 'indigo', voice: 'pink', notifications: 'red',
+  shortcuts: 'purple', skills: 'orange', memory: 'purple', channels: 'teal', browser: 'blue', 'computer-use': 'indigo', webhooks: 'orange',
+  instances: 'gray', people: 'teal', privacy: 'blue', security: 'red', connections: 'green', secrets: 'gray', 'session-environments': 'blue', developer: 'gray',
+  about: 'gray',
 }
 // Schedule controls that live in an open job's panel, and ones that exist only before the first job.
 const JOB_ACTIONS = new Set(['schedule.run-now', 'schedule.pause', 'schedule.delete', 'schedule.cancel-run', 'schedule.secret-approve', 'schedule.edit-when'])
@@ -130,16 +129,16 @@ export function createDrawing({ canvas, frame, D }) {
       h('span', { class: 'd-pill', loc: 'x.feedback' }, ico('bulb'), 'Request a Feature'),
       h('span', { class: 'd-iconbtn', loc: 'shell.notifications' }, ico('bell'))))
 
-  function drawRail(mates) {
+  function drawRail(want) {
     const item = it => h('span', { class: 'd-nav', loc: it.loc }, ico(RAIL_ICON[it.loc] || 'doc'), h('span', {}, it.label))
-    // The Mates page is a preview: it is only in the rail once its switch is on.
-    const main = D.rail.main.filter(it => it.loc !== 'page.members' || mates)
+    // Task Runner is off on a new install: it is only in the rail once its switch is on.
+    const shown = it => !it.off || want.includes(it.loc)
     $rail.replaceChildren(
       h('div', { class: 'd-logo' }, h('span', { class: 'd-logo__ghost' }, ico('ghost')),
         h('span', { class: 'd-logo__word' }, 'KIRO ', h('b', {}, 'CREW')), h('span', { class: 'd-spacer' }), ico('collapse', 'd-muted')),
-      ...main.map(item),
+      ...D.rail.main.filter(shown).map(item),
       h('span', { class: 'd-nav__label', loc: 'x.apps-group' }, 'Apps'),
-      ...D.rail.apps.map(item),
+      ...D.rail.apps.filter(shown).map(item),
       h('span', { class: 'd-spacer' }),
       ...D.rail.bottom.map(item),
       h('div', { class: 'd-rail__foot' }, 'Star us · Report issue'))
@@ -147,10 +146,10 @@ export function createDrawing({ canvas, frame, D }) {
 
   // ------------------------------------------------------------ render one state of the dashboard
   // state: { screen, sidetab, subnav, ctab, menu, panel, job }
-  // opts:  { want: locs that must be drawn, empty: chat before its first message, mates: Mates preview on, next }
+  // opts:  { want: locs that must be drawn, empty: chat before its first message, next }
   function render(s, opts = {}) {
-    const o = { want: [], empty: false, mates: false, next: null, ...opts }
-    drawRail(o.mates || s.screen === 'page.members')
+    const o = { want: [], empty: false, next: null, ...opts }
+    drawRail([...o.want, s.screen])
     $main.replaceChildren(...(s.screen === 'page.chat' ? chatScreen(s, o) : pageScreen(s, o.want)))
     $layer.replaceChildren()
     for (const el of $head.querySelectorAll('.is-hot, .is-visited, .is-hover')) el.classList.remove('is-hot', 'is-visited', 'is-hover')
@@ -211,15 +210,16 @@ export function createDrawing({ canvas, frame, D }) {
             h('span', { class: 'd-bubble' }, 'The login test fails on CI. Can you find out why?'),
             h('span', { class: 'd-reply' }), h('span', { class: 'd-reply d-reply--short' })),
       empty ? h('span', { class: 'd-memchip', loc: 'chat.memory-mode' }, ico('history'), 'Persistent', ico('down')) : null,
+      o.want.includes('x.tasks-bar') ? h('span', { class: 'd-tasksbar', loc: 'x.tasks-bar' }, ico('terminal'), h('b', {}, 'Background tasks'),
+        h('span', { class: 'd-spacer' }), '1', ico('down')) : null,
       h('div', { class: 'd-composer', loc: 'x.message-box' },
-        h('span', { class: 'd-composer__text' }, 'Message Kiro… (/command · @file · $skill · ! shell command)'),
+        h('span', { class: 'd-composer__text' }, 'Message Kiro Crew… (/command · @file · $skill · ! shell command)'),
         h('div', { class: 'd-composer__row' },
           h('span', { class: 'd-cbtn', loc: 'composer.add-menu' }, ico('plus')),
           h('span', { class: 'd-cbtn', loc: 'composer.automation' }, ico('target')),
           h('span', { class: 'd-cbtn d-cbtn--text', loc: 'composer.approval-mode' }, ico('shield'), 'Normal'),
           h('span', { class: 'd-spacer' }),
           h('span', { class: 'd-cbtn', loc: 'composer.voice' }, ico('mic')),
-          h('span', { class: 'd-cbtn', loc: 'x.optimize' }, ico('sparkle')),
           h('span', { class: 'd-send', loc: 'composer.send' }, ico('up')))),
       h('div', { class: 'd-under' },
         h('span', { class: 'd-under__item', loc: 'x.agent-selector' }, ico('bot'), 'kirocrew'),
@@ -250,7 +250,7 @@ export function createDrawing({ canvas, frame, D }) {
         h('div', { class: 'd-roster', loc: 'members.roster-list' }, mate('Ops Buddy', 'Watches the on-call queue'),
           mate('Terraform Pal', 'Reviews plans before apply'), mate('Docs Writer', 'Keeps the README honest'))),
         h('div', { class: 'd-convo' }, h('div', { class: 'd-welcome' }, h('span', { class: 'd-welcome__ghost' }, ico('users')),
-          h('span', { class: 'd-pagebody__hint' }, 'Pick a mate to open its chat')))]
+          h('span', { class: 'd-pagebody__hint' }, 'Pick a bot to open its chat')))]
     }
     if (page === 'page.capabilities' || page === 'page.settings') {
       const isSettings = page === 'page.settings'
@@ -322,6 +322,7 @@ export function createDrawing({ canvas, frame, D }) {
     const acts = ['schedule.run-now', 'schedule.pause', ...(want.includes('schedule.secret-approve') ? ['schedule.secret-approve'] : [])]
     return h('div', { class: 'd-jobsplit' }, list, h('div', { class: 'd-jobpanel' }, h('b', {}, 'Weekday standup'),
       want.includes('schedule.secret-approve') ? h('span', { class: 'd-jobpanel__note' }, 'Asks to use a secret') : null,
+      want.includes('x.job-approval') ? h('span', { class: 'd-jobpanel__field', loc: 'x.job-approval' }, h('b', {}, 'Approval'), h('span', { class: 'd-spacer' }), 'Normal', ico('down')) : null,
       h('div', { class: 'd-toolbar d-jobpanel__acts' }, ...acts.map((a, i) => h('span', { class: `d-btn${i === 0 ? ' d-btn--primary' : ''}`, loc: a }, label(a))))))
   }
 

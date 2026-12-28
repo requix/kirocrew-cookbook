@@ -2,8 +2,8 @@
 
 Every zone names a part of the drawn dashboard. This module checks each one
 exists (in KiroCrew's UI index, or as one of the drawing's own x.* parts),
-fills the Customize and Settings tabs with the descriptions the dashboard
-itself shows, and works out which screen each zone lives on.
+fills the Customize tabs with the descriptions the dashboard itself shows (most
+Settings tabs have none, so map.yaml describes those), and works out which screen each zone lives on.
 
 The drawing takes no clicks: the reader picks a part from the list beside it,
 and the drawing highlights that part.
@@ -22,7 +22,7 @@ esc = html.escape
 
 # Parts of the drawing the UI index does not list (kc-drawing.js draws them with these ids).
 DRAWN = {"x.history-nav", "x.status", "x.feedback", "x.apps-group", "x.session-row", "x.transcript",
-         "x.message-box", "x.optimize", "x.agent-selector", "x.project-pill", "x.side-panel"}
+         "x.message-box", "x.agent-selector", "x.project-pill", "x.side-panel"}
 # Description keys for Customize tabs, by UI-index id (website/src/pages/CapabilitiesPage.tsx).
 CUSTOMIZE_TEXT = {
     "tab.capabilities.crews": "crews", "tab.capabilities.templates": "templates", "tab.capabilities.skills": "skills",
@@ -67,19 +67,26 @@ def load(project: Path, docs_by_slug: dict[str, dict], finder: dict | None) -> d
         if g.get("auto") == "customize":
             for _, ids in where_is.CUSTOMIZE:
                 for at in ids:
+                    if at in where_is.PREVIEW_TABS:
+                        continue
                     key = CUSTOMIZE_TEXT[at]
                     zones.append({"at": at, "name": idx.label(at),
                                   "text": _fill(strings.get(f"pages.capabilitiesPage.{key}_description")),
                                   "state": {"sidetab": at}})
         elif g.get("auto") == "settings":
+            texts = g.get("texts") or {}
+            known = {key for _, keys in where_is.SETTINGS for key in keys}
+            if unknown := sorted(set(texts) - known):
+                raise MapError(f"map.yaml: texts for unknown Settings tabs {unknown}")
             for _, keys in where_is.SETTINGS:
                 for key in keys:
                     at = f"settings.tab.{key}"
                     if at not in idx.locs or at in where_is.PREVIEW_TABS:
                         continue
                     camel = key.split("-")[0] + "".join(p.capitalize() for p in key.split("-")[1:])
-                    desc = _fill(strings.get(f"settings.tabs.{camel}.description")
-                                 or (strings.get("privacyDisclosure.settingsDescription") if key == "privacy" else None))
+                    desc = _fill(texts.get(key) or strings.get(f"settings.tabs.{camel}.description"))
+                    if not desc:
+                        raise MapError(f"map.yaml: the Settings group needs a text for '{key}'")
                     zones.append({"at": at, "name": idx.label(at), "text": desc, "state": {"sidetab": at}})
         else:
             for z in g["zones"]:

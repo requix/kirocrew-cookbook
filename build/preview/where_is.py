@@ -21,40 +21,45 @@ RAIL = {
     "apps": ["page.apps", "page.apps-library", "page.projects"],
     "bottom": ["shell.terminal", "page.capabilities", "page.settings"],
 }
+# Pages whose sidebar row is off on a new install: drawn only for a pick that needs them, with the switch that shows them.
+OFF_PAGES = {"page.projects": "setting:display.show-task-runner"}
+# Sidebar rows the dashboard labels differently from the page's name in the index.
+RAIL_LABEL = {"page.settings": "Account & Settings"}
 # Customize tabs and their groups (website/src/pages/CapabilitiesPage.tsx).
 CUSTOMIZE = [
     ("Agent", ["tab.capabilities.crews", "tab.capabilities.templates", "tab.capabilities.skills",
                "tab.capabilities.mcp-servers", "tab.capabilities.powers"]),
     ("Knowledge & instructions", ["tab.capabilities.knowledge", "tab.capabilities.prompts", "tab.capabilities.steering"]),
-    ("Automation", ["tab.capabilities.hooks", "tab.capabilities.workflows"]),
+    ("Automation", ["tab.capabilities.hooks", "tab.capabilities.workflows", "tab.capabilities.automations"]),
 ]
 # Settings tabs and their groups (website/src/pages/SettingsPage.tsx); tabs the pinned index lacks are skipped.
 SETTINGS = [
-    ("", ["overview", "imports"]),
-    ("Preferences", ["agent", "chat", "display", "voice", "notifications", "shortcuts", "skills"]),
+    ("", ["kiro-account", "general", "usage"]),
+    ("Preferences", ["agent", "chat", "display", "voice", "notifications", "shortcuts", "skills", "memory"]),
     ("", ["channels"]),
     ("System", ["browser", "computer-use", "webhooks", "instances", "people", "privacy", "security", "connections", "secrets",
-                "session-environments", "developer", "advanced"]),
+                "session-environments", "developer"]),
     ("", ["about"]),
 ]
 # Sub-section order inside Settings tabs (website/src/pages/settings/*Panel.tsx); the index lists them A-Z.
 SUB_ORDER = {
     "chat": ["transcript", "composer", "sessions", "sidepanel", "models", "aboutyou", "discovery", "advanced"],
-    "display": ["view", "zoom", "terminal", "theme", "sidebar"],
+    "display": ["appearance", "dock", "terminal", "remote-editor"],
     "notifications": ["sources", "alerts", "sound", "percategory", "custom"],
-    "security": ["posture", "approval", "rules", "tailnet", "apps", "registries", "redaction", "bodyFields", "safety", "layers",
-                 "governance", "docs"],
+    "security": ["posture", "approvalFlow", "rules", "soft_confirm", "tailnet", "apps", "registries", "redaction", "bodyFields",
+                 "safety", "browser", "ssh_agent", "layers", "governance", "docs", "approval"],
+    "developer": ["feature-previews", "logs", "system", "telemetry", "storage", "config", "debug-tools", "archive"],
     "channels": ["slack", "discord", "telegram", "webex", "wecom", "feishu", "teams", "weixin", "imessage", "whatsapp"],
 }
-# Settings tabs that exist only behind a preview switch: drawn only for a task that needs them.
-PREVIEW_TABS = {"settings.tab.webhooks", "settings.tab.people", "settings.tab.session-environments"}
+# Settings and Customize tabs that exist only behind a preview switch: drawn only for a task that needs them.
+PREVIEW_TABS = {"tab.capabilities.automations", "settings.tab.webhooks", "settings.tab.people", "settings.tab.session-environments"}
 SHORT = {
     "chat.session-title": "Chat title",
     "chat.model-picker": "Model, under the message box",
     "chat.memory-mode": "Memory mode, above the message box",
     "composer.approval-mode": "Approval mode (Normal)",
     "composer.voice": "Microphone",
-    "members.roster-list": "Pick a mate in the list",
+    "members.roster-list": "Pick a bot in the list",
     "shell.search": "Search bar (Cmd+K / Ctrl+K)",
 }
 # Conditions the drawing can show as a click of their own: (drawn element, step label).
@@ -63,14 +68,14 @@ CONDITION_STEPS = {"job_open": ("x.job-row", "Pick the job in the list")}
 CLICKABLE_REVEALS = {"chat.side-panel-open"}
 # Conditions every reader of this page meets, or that only add noise.
 QUIET_CONDITIONS = {"mouse_input", "full_dashboard", "session_open", "has_open_sessions", "pointer_on_session_row",
-                    "search_bar_unclaimed"}
+                    "search_bar_unclaimed", "topbar_search_shown", "page_switched_on", "job_details_tab"}
 # The drawn chat screen has these; anything else in the chat surface is drawn generically.
 CHAT_DRAWN = {
     "chat.new-session", "sessions.create-menu", "sessions.list-menu", "sessions.list", "sessions.row-menu",
     "sessions.row-duplicate", "sessions.row-close", "chat.older-sessions", "chat.session-title",
     "chat.side-panel-open", "chat.side-panel.add", "composer.add-menu", "chat.model-picker",
     "composer.approval-mode", "composer.automation", "composer.context-usage", "composer.voice",
-    "composer.send", "composer.attach-files", "chat.memory-mode",
+    "composer.send", "chat.memory-mode",
 }
 MENUS = {"composer.add-menu", "sessions.create-menu", "sessions.list-menu", "sessions.row-menu", "chat.side-panel.add",
          "composer.automation", "members.add-menu", "members.switcher", "apps.sources"}
@@ -177,6 +182,9 @@ def resolve_at(task: dict, idx: Index, by_target: dict[str, str]) -> dict:
                 needs.append({"text": f"If you cannot see it, open {idx.label(r['location'])} first"})
         elif r["kind"] == "condition" and r["id"] in CONDITION_STEPS:
             extra.append(CONDITION_STEPS[r["id"]])
+        elif r["kind"] == "condition" and r["id"] == "page_turned_on" and target in OFF_PAGES:
+            switch = OFF_PAGES[target]
+            needs.append({"text": f"Turn the page on first: {idx.path(switch)}", "task": by_target.get(switch)})
         elif r["kind"] == "condition" and r["id"] not in QUIET_CONDITIONS:
             text = idx.conditions.get(r["id"])
             if text:
@@ -261,8 +269,10 @@ def drawing_data(idx: Index, used: set[str], labels: dict[str, str] | None = Non
     for kids in children.values():
         every.update({k["loc"]: k["label"] for k in kids})
     return {
-        "rail": {k: [lab(i) for i in v] for k, v in RAIL.items()},
-        "customize": [{"group": g, "tabs": [lab(i) for i in ids_ if i in idx.locs]} for g, ids_ in CUSTOMIZE],
+        "rail": {k: [{"loc": i, "label": RAIL_LABEL.get(i) or idx.label(i), "off": i in OFF_PAGES} for i in v]
+                 for k, v in RAIL.items()},
+        "customize": [{"group": g, "tabs": [{**lab(i), "preview": i in PREVIEW_TABS} for i in ids_ if i in idx.locs]}
+                      for g, ids_ in CUSTOMIZE],
         "settings": [{"group": g, "tabs": [{**lab(f"settings.tab.{k}"), "preview": f"settings.tab.{k}" in PREVIEW_TABS}
                                            for k in keys if f"settings.tab.{k}" in idx.locs]}
                      for g, keys in SETTINGS],
